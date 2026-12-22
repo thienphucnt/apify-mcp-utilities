@@ -1,0 +1,95 @@
+name: OpenAPI Breaking Change Check
+
+on:
+  pull_request:
+    paths:
+      - "openapi.json"
+      - "openapi.yaml"
+      - "openapi.yml"
+      - "**/openapi*.json"
+      - "**/openapi*.yaml"
+  workflow_dispatch:
+    inputs:
+      spec_url:
+        description: "Public target OpenAPI spec URL"
+        required: true
+        default: "https://petstore3.swagger.io/api/v3/openapi.json"
+      baseline_spec_url:
+        description: "Public baseline OpenAPI spec URL"
+        required: true
+        default: "https://petstore3.swagger.io/api/v3/openapi.json"
+
+jobs:
+  openapi-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run OpenAPI breaking-change diff via Apify
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          SPEC_URL: ${{ github.event.inputs.spec_url }}
+          BASELINE_SPEC_URL: ${{ github.event.inputs.baseline_spec_url }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const { execSync } = require("node:child_process");
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const payload = {};
+              if (process.env.SPEC_URL && process.env.BASELINE_SPEC_URL) {
+                payload.specUrl = process.env.SPEC_URL;
+                payload.baselineSpecUrl = process.env.BASELINE_SPEC_URL;
+              } else {
+                const candidate = ["openapi.json", "openapi.yaml", "openapi.yml"].find((f) => fs.existsSync(f));
+                if (!candidate) {
+                  throw new Error("No openapi.json/yaml file found in repo root and no spec_url input provided.");
+                }
+                payload.specContent = fs.readFileSync(candidate, "utf8");
+                const baseRef = process.env.GITHUB_BASE_REF ? "origin/" + process.env.GITHUB_BASE_REF : "HEAD~1";
+                payload.baselineSpecContent = execSync("git show " + baseRef + ":" + candidate, { encoding: "utf8" });
+              }
+
+              const url = "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?token=" + encodeURIComponent(token);
+              const res = await fetch(url, {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify(payload),
+              });
+              if (!res.ok) {
+                throw new Error("Apify API error: HTTP " + res.status + " " + (await res.text()));
+              }
+
+              const items = await res.json();
+              const first = Array.isArray(items) ? items[0] : null;
+              const diff = first && first.diff ? first.diff : null;
+              if (!diff) {
+                console.log("No baseline diff returned.");
+                return;
+              }
+
+              console.log("Breaking changes:", diff.breakingCount, "Non-breaking changes:", diff.nonBreakingCount);
+              if (diff.hasBreakingChanges) {
+                console.error(JSON.stringify(diff.breakingChanges, null, 2));
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '
