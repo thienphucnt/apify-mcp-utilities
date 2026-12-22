@@ -6,13 +6,13 @@ All five utilities query public business data or public developer/government end
 
 ## Live Actors & MCP Endpoints
 
-| Utility | Apify Store | Standby MCP Endpoint | Demo Task |
-|---|---|---|---|
-| **Shopify Catalog & Tech-Stack MCP** | [Store Page](https://apify.com/thienphucnt/shopify-catalog-techstack-mcp) | `https://thienphucnt--shopify-catalog-techstack-mcp.apify.actor/mcp` | [Allbirds Demo](https://apify.com/thienphucnt/shopify-catalog-techstack-mcp/examples/demo-allbirds-shopify-catalog) |
-| **B2B SaaS Pricing & Changelog Monitor** | [Store Page](https://apify.com/thienphucnt/saas-pricing-changelog-monitor) | `https://thienphucnt--saas-pricing-changelog-monitor.apify.actor/mcp` | [Linear Demo](https://apify.com/thienphucnt/saas-pricing-changelog-monitor/examples/demo-linear-pricing-changelog) |
-| **OpenAPI Docs & Breaking-Change Diff MCP** | [Store Page](https://apify.com/thienphucnt/openapi-docs-diff-mcp) | `https://thienphucnt--openapi-docs-diff-mcp.apify.actor/mcp` | [Petstore Demo](https://apify.com/thienphucnt/openapi-docs-diff-mcp/examples/demo-petstore-openapi-summary) |
-| **Vendor Status Page & SLA Monitor** | [Store Page](https://apify.com/thienphucnt/status-page-sla-monitor) | `https://thienphucnt--status-page-sla-monitor.apify.actor/mcp` | [GitHub Status Demo](https://apify.com/thienphucnt/status-page-sla-monitor/examples/demo-github-status-sla-monitor) |
-| **Regulatory Feed Structurer (SEC & Federal Register)** | [Store Page](https://apify.com/thienphucnt/regulatory-feed-structurer) | `https://thienphucnt--regulatory-feed-structurer.apify.actor/mcp` | [SEC/FR Demo](https://apify.com/thienphucnt/regulatory-feed-structurer/examples/demo-federal-register-sec-edgar) |
+| Utility | Apify Store | Glama Connector | Standby MCP Endpoint | Demo Task |
+|---|---|---|---|---|
+| **Shopify Catalog & Tech-Stack MCP** | [Store Page](https://apify.com/thienphucnt/shopify-catalog-techstack-mcp) | [Glama](https://glama.ai/mcp/connectors/actor.apify.thienphucnt--shopify-catalog-techstack-mcp/shopify-catalog-pricing-and-tech-stack-extractor) | `https://thienphucnt--shopify-catalog-techstack-mcp.apify.actor/mcp` | [Allbirds Demo](https://apify.com/thienphucnt/shopify-catalog-techstack-mcp/examples/demo-allbirds-shopify-catalog) |
+| **B2B SaaS Pricing & Changelog Monitor** | [Store Page](https://apify.com/thienphucnt/saas-pricing-changelog-monitor) | [Glama](https://glama.ai/mcp/connectors/actor.apify.thienphucnt--saas-pricing-changelog-monitor/b2b-saa-s-pricing-tiers-and-changelog-diff-monitor) | `https://thienphucnt--saas-pricing-changelog-monitor.apify.actor/mcp` | [Linear Demo](https://apify.com/thienphucnt/saas-pricing-changelog-monitor/examples/demo-linear-pricing-changelog) |
+| **OpenAPI Docs & Breaking-Change Diff MCP** | [Store Page](https://apify.com/thienphucnt/openapi-docs-diff-mcp) | [Glama](https://glama.ai/mcp/connectors/actor.apify.thienphucnt--openapi-docs-diff-mcp/open-apiswagger-summarizer-and-breaking-change-diff) | `https://thienphucnt--openapi-docs-diff-mcp.apify.actor/mcp` | [Petstore Demo](https://apify.com/thienphucnt/openapi-docs-diff-mcp/examples/demo-petstore-openapi-summary) |
+| **Vendor Status Page & SLA Monitor** | [Store Page](https://apify.com/thienphucnt/status-page-sla-monitor) | [Glama](https://glama.ai/mcp/connectors/actor.apify.thienphucnt--status-page-sla-monitor/status-page-and-sla-incident-monitor) | `https://thienphucnt--status-page-sla-monitor.apify.actor/mcp` | [GitHub Status Demo](https://apify.com/thienphucnt/status-page-sla-monitor/examples/demo-github-status-sla-monitor) |
+| **Regulatory Feed Structurer (SEC & Federal Register)** | [Store Page](https://apify.com/thienphucnt/regulatory-feed-structurer) | [Glama](https://glama.ai/mcp/connectors/actor.apify.thienphucnt--regulatory-feed-structurer/regulatory-feed-structurer-federal-register-and-sec-edgar) | `https://thienphucnt--regulatory-feed-structurer.apify.actor/mcp` | [SEC/FR Demo](https://apify.com/thienphucnt/regulatory-feed-structurer/examples/demo-federal-register-sec-edgar) |
 
 ## Quickstart: Claude Desktop / Cursor MCP
 
