@@ -25,6 +25,7 @@ Import any workflow JSON via **Workflows -> Import from File** and set `APIFY_TO
 1. `n8n/saas-pricing-slack-alert.json`: Polls `thienphucnt~saas-pricing-changelog-monitor` every 24 hours and posts to Slack when `diff.hasChanged` is true.
 2. `n8n/status-page-sla-incident-alert.json`: Polls `thienphucnt~status-page-sla-monitor` every 15 minutes and alerts on degraded status or new incidents.
 3. `n8n/sec-edgar-compliance-digest.json`: Polls `thienphucnt~regulatory-feed-structurer` every 24 hours and posts new SEC EDGAR / Federal Register alerts.
+4. `n8n/sec-edgar-async-webhook-digest.json`: Starts `thienphucnt~regulatory-feed-structurer` asynchronously via `POST /v2/acts/.../runs` with an `ACTOR.RUN.SUCCEEDED` webhook (avoiding open HTTP connections on larger multi-CIK batches). Also set `N8N_WEBHOOK_URL` (your n8n Webhook Trigger URL) and `APIFY_WEBHOOK_SECRET` (validated via the `x-apify-webhook-secret` header before fetching dataset items).
 
 ## Quickstart: GitHub Actions CI (`github-actions/`)
 
