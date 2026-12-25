@@ -6,8 +6,32 @@
   },
   "nodes": [
     {
+      "id": "sticky-reg-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 10],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## SEC EDGAR & Federal Register Async Digest\nStarts a scheduled regulatory scan asynchronously on Apify (no long-lived HTTP connection), waits for the `ACTOR.RUN.SUCCEEDED` callback, validates the webhook secret header and dataset ID, and posts only new alerts to Slack.\n\n1. Set `APIFY_TOKEN`, `N8N_WEBHOOK_URL`, `APIFY_WEBHOOK_SECRET`, and `SLACK_WEBHOOK_URL`.\n2. Replace `secUserAgent` with your organization name and contact email per SEC fair-access policy."
+      }
+    },
+    {
+      "id": "sticky-reg-setup-1",
+      "name": "Webhook Security Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 10],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Security Checklist\n- **Webhook auth:** Verifies `x-apify-webhook-secret === $env.APIFY_WEBHOOK_SECRET`.\n- **Input guard:** Validates `defaultDatasetId` regex before calling the Apify Dataset API.\n- **Memory:** Pinned to `memory=256` (0.25 CU).\n- **Docs:** https://apify.com/thienphucnt/regulatory-feed-structurer"
+      }
+    },
+    {
       "id": "schedule-trigger-async-1",
-      "name": "Schedule Trigger",
+      "name": "Daily Regulatory Scan Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [240, 220],
@@ -30,7 +54,7 @@
       "position": [500, 220],
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/runs",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/runs?memory=256",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
@@ -188,7 +212,7 @@
     }
   ],
   "connections": {
-    "Schedule Trigger": {
+    "Daily Regulatory Scan Trigger": {
       "main": [
         [
           {

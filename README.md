@@ -4,6 +4,13 @@ Five browserless TypeScript Apify Actors with built-in Standby Streamable HTTP M
 
 All five utilities query public business data or public developer/government endpoints only, with zero headless browsers (under 130 MB RSS in local benchmarks) and zero fixed monthly subscription fees.
 
+## Free Browser Tools & 1-Click IDE Installers
+
+- **1-Click Cursor & VS Code MCP Installers + Cost Calculator:** https://thienphucnt.github.io/apify-mcp-utilities/
+- **OpenAPI 3.0 / 3.1 Breaking-Change Diff Playground (zero signup):** https://thienphucnt.github.io/apify-mcp-utilities/diff.html
+- **SaaS Pricing Diff & SLA Uptime Calculator (zero signup):** https://thienphucnt.github.io/apify-mcp-utilities/tools.html
+- **Standalone GitHub Action (`thienphucnt/openapi-diff-action`):** https://github.com/thienphucnt/openapi-diff-action
+
 ## Live Actors & MCP Endpoints
 
 | Utility | Apify Store | Glama Connector | Standby MCP Endpoint | Demo Task |
@@ -139,6 +146,22 @@ Zero-plugin Terraform (`>= 1.5.0`) / OpenTofu (`>= 1.6.0`) module (`terraform-ap
 
 ```bash
 node terraform-apify-tasks/validate_tf.mjs
+```
+
+## Quickstart: Kubernetes CronJobs (`k8s-cronjobs/`)
+
+Hardened `batch/v1` Kubernetes `CronJob` manifests (`k8s-cronjobs/cronjob-status-sla.yaml`, `k8s-cronjobs/cronjob-saas-pricing.yaml`, `k8s-cronjobs/cronjob-regulatory-feed.yaml`) with `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, `capabilities.drop: ["ALL"]`, `Secret` `envFrom` injection, and `memory=256` (`0.25 CU`) pins:
+
+```bash
+node k8s-cronjobs/validate_k8s.mjs
+```
+
+## Quickstart: POSIX Shell & PowerShell CLI (`shell-cli/`)
+
+Zero-dependency CLI wrappers (`shell-cli/apify-mcp.sh` for POSIX `sh` + `curl` and `shell-cli/apify-mcp.ps1` for Windows PowerShell 5.1+/7+) supporting `health`, `tools-list`, `tools-call`, and `batch` (`memory=256`, `0.25 CU`) across all five Actors using `Authorization: Bearer` headers:
+
+```bash
+node shell-cli/test_offline.mjs
 ```
 
 ## Quickstart: Prometheus & Grafana (`prometheus-grafana/`)

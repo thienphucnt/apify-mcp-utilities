@@ -1,16 +1,40 @@
 {
-  "name": "SaaS Pricing & Changelog Slack Alert",
+  "name": "SaaS Pricing & Changelog Diff Slack Alert",
   "active": false,
   "settings": {
     "executionOrder": "v1"
   },
   "nodes": [
     {
+      "id": "sticky-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## SaaS Pricing & Changelog Diff Alert\nMonitors public B2B SaaS pricing pages and changelogs once every 24 hours using semantic JSON diffing (ignores CSS/HTML noise).\n\n1. Set environment variables `APIFY_TOKEN` and `SLACK_WEBHOOK_URL`.\n2. Edit the `targets` array in **Fetch & Diff SaaS Pricing (Apify)** with your competitors.\n3. Run once manually to save your baseline snapshot before activating the schedule."
+      }
+    },
+    {
+      "id": "sticky-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth header:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff.hasChanged` is `false` on run #1).\n- **Docs:** https://apify.com/thienphucnt/saas-pricing-changelog-monitor"
+      }
+    },
+    {
       "id": "schedule-trigger-1",
-      "name": "Schedule Trigger",
+      "name": "Daily Pricing Check Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [240, 300],
+      "position": [240, 320],
       "parameters": {
         "rule": {
           "interval": [
@@ -24,19 +48,19 @@
     },
     {
       "id": "apify-run-1",
-      "name": "Run Apify Actor",
+      "name": "Fetch & Diff SaaS Pricing (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 300],
+      "position": [480, 320],
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items",
-        "sendQuery": true,
-        "queryParameters": {
+        "url": "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
           "parameters": [
             {
-              "name": "token",
-              "value": "={{ $env.APIFY_TOKEN }}"
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
             }
           ]
         },
@@ -53,7 +77,7 @@
       "name": "IF Pricing or Changelog Changed",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [720, 300],
+      "position": [740, 320],
       "parameters": {
         "conditions": {
           "options": {
@@ -79,10 +103,10 @@
     },
     {
       "id": "slack-webhook-1",
-      "name": "Send Slack Alert",
+      "name": "Post Pricing Diff to Slack",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [980, 240],
+      "position": [1000, 280],
       "parameters": {
         "method": "POST",
         "url": "={{ $env.SLACK_WEBHOOK_URL }}",
@@ -93,18 +117,18 @@
     }
   ],
   "connections": {
-    "Schedule Trigger": {
+    "Daily Pricing Check Trigger": {
       "main": [
         [
           {
-            "node": "Run Apify Actor",
+            "node": "Fetch & Diff SaaS Pricing (Apify)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Run Apify Actor": {
+    "Fetch & Diff SaaS Pricing (Apify)": {
       "main": [
         [
           {
@@ -119,7 +143,7 @@
       "main": [
         [
           {
-            "node": "Send Slack Alert",
+            "node": "Post Pricing Diff to Slack",
             "type": "main",
             "index": 0
           }

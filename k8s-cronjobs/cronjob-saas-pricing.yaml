@@ -1,0 +1,65 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: apify-saas-pricing-changelog-monitor
+  labels:
+    app.kubernetes.io/name: apify-saas-pricing-changelog-monitor
+    app.kubernetes.io/part-of: apify-mcp-utilities
+spec:
+  schedule: "0 9 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 120
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: trigger-actor
+              image: curlimages/curl:8.11.1
+              imagePullPolicy: IfNotPresent
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                runAsNonRoot: true
+                capabilities:
+                  drop:
+                    - ALL
+              envFrom:
+                - secretRef:
+                    name: apify-mcp-utilities-secret
+              resources:
+                requests:
+                  cpu: "50m"
+                  memory: "32Mi"
+                limits:
+                  cpu: "200m"
+                  memory: "64Mi"
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+              command:
+                - /bin/sh
+                - -eu
+                - -c
+                - |
+                  curl -fsS -X POST \
+                    "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256&timeout=60" \
+                    -H "Content-Type: application/json" \
+                    -H "Authorization: Bearer ${APIFY_TOKEN}" \
+                    -d '{"targets":[{"domain":"linear.app","pricingUrl":"https://linear.app/pricing","changelogUrl":"https://linear.app/changelog"}],"snapshotStoreKey":"saas-pricing-changelog-snapshots","computeDiff":true,"maxEntriesPerChangelog":10,"requestDelayMs":300,"requestTimeoutMs":15000}'
+          volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 8Mi

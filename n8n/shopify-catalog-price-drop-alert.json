@@ -6,11 +6,35 @@
   },
   "nodes": [
     {
+      "id": "sticky-shopify-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Shopify Price-Drop & App-Stack Alert\nScans public Shopify storefronts once every 24 hours without headless browsers to detect discounted products, theme changes, and installed public apps/pixels.\n\n1. Set `APIFY_TOKEN` and `SLACK_WEBHOOK_URL` in your n8n environment.\n2. Replace `https://allbirds.com` in **Scan Public Shopify Store (Apify)** with your target stores.\n3. Activate the workflow once a manual test run completes."
+      }
+    },
+    {
+      "id": "sticky-shopify-setup-1",
+      "name": "Setup & Filtering Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth header:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}`.\n- **Memory:** Pinned to `memory=256` (0.25 CU) for fast, low-cost runs.\n- **Filtering:** Triggers on `store-summary` records with discounts/apps or `product` records with `discountPercent > 0`.\n- **Docs:** https://apify.com/thienphucnt/shopify-catalog-techstack-mcp"
+      }
+    },
+    {
       "id": "schedule-trigger-shopify-1",
-      "name": "Schedule Trigger",
+      "name": "Daily Storefront Scan Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [240, 300],
+      "position": [240, 320],
       "parameters": {
         "rule": {
           "interval": [
@@ -24,13 +48,13 @@
     },
     {
       "id": "apify-run-shopify-1",
-      "name": "Run Shopify Catalog Extractor",
+      "name": "Scan Public Shopify Store (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 300],
+      "position": [480, 320],
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/thienphucnt~shopify-catalog-techstack-mcp/run-sync-get-dataset-items",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~shopify-catalog-techstack-mcp/run-sync-get-dataset-items?memory=256",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -53,7 +77,7 @@
       "name": "IF Discount or App-Stack Signal",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [740, 300],
+      "position": [740, 320],
       "parameters": {
         "conditions": {
           "options": {
@@ -79,10 +103,10 @@
     },
     {
       "id": "slack-webhook-shopify-1",
-      "name": "Send Slack Alert",
+      "name": "Post Shopify Alert to Slack",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1000, 240],
+      "position": [1000, 280],
       "parameters": {
         "method": "POST",
         "url": "={{ $env.SLACK_WEBHOOK_URL }}",
@@ -93,18 +117,18 @@
     }
   ],
   "connections": {
-    "Schedule Trigger": {
+    "Daily Storefront Scan Trigger": {
       "main": [
         [
           {
-            "node": "Run Shopify Catalog Extractor",
+            "node": "Scan Public Shopify Store (Apify)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Run Shopify Catalog Extractor": {
+    "Scan Public Shopify Store (Apify)": {
       "main": [
         [
           {
@@ -119,7 +143,7 @@
       "main": [
         [
           {
-            "node": "Send Slack Alert",
+            "node": "Post Shopify Alert to Slack",
             "type": "main",
             "index": 0
           }

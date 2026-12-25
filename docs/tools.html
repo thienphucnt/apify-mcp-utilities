@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SaaS Pricing Diff &amp; SLA Uptime Calculator | Apify MCP Utilities</title>
+  <meta name="description" content="Free 100% client-side SaaS pricing JSON/text diff tool and Statuspage SLA uptime and error-budget calculator. Automate monitoring with saas-pricing-changelog-monitor and status-page-sla-monitor on Apify.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SaaS Pricing Diff &amp; SLA Uptime Calculator">
+  <meta property="og:description" content="Compare SaaS pricing tiers or text in your browser and calculate 99.0% to 99.999% SLA downtime budgets.">
+  <meta property="og:url" content="https://thienphucnt.github.io/apify-mcp-utilities/tools.html">
+  <link rel="canonical" href="https://thienphucnt.github.io/apify-mcp-utilities/tools.html">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html">apify-mcp-utilities</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./index.html">Home</a>
+        <a href="#pricing-diff">Pricing Diff</a>
+        <a href="#sla-calculator">SLA Calculator</a>
+        <a href="./diff.html">OpenAPI Diff</a>
+        <a href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Apify Store</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <p class="eyebrow">100% Client-Side Browser Utilities | Zero Server Uploads</p>
+        <h1>SaaS Pricing Diff &amp; SLA Uptime Calculator</h1>
+        <p class="hero-sub">
+          Compare baseline vs. current SaaS pricing JSON or text snapshots, and calculate exact downtime budgets from 99.0% to 99.999% directly in your browser.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor" target="_blank" rel="noopener noreferrer">Automate Pricing Diffs</a>
+          <a class="btn btn-secondary" href="https://apify.com/thienphucnt/status-page-sla-monitor" target="_blank" rel="noopener noreferrer">Automate SLA Monitoring</a>
+          <a class="btn btn-ghost" href="./index.html">All 5 MCP Utilities</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-diff" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Side-by-Side SaaS Pricing Diff</h2>
+          <p>Paste structured pricing JSON (<code>tiers</code> or <code>plans</code>) or plain-text pricing lines. Runs locally with zero network calls.</p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left">
+              <button type="button" id="btn-compare-pricing" class="btn btn-primary">Compare Pricing</button>
+              <button type="button" id="btn-sample-pricing" class="btn btn-secondary">Load Sample Diff</button>
+              <button type="button" id="btn-swap-pricing" class="btn btn-ghost">Swap</button>
+              <button type="button" id="btn-clear-pricing" class="btn btn-ghost">Clear</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <button type="button" id="btn-copy-pricing-md" class="btn-copy">Copy Markdown Report</button>
+              <button type="button" id="btn-copy-pricing-json" class="btn-copy">Copy Diff JSON</button>
+            </div>
+          </div>
+
+          <div id="pricing-error" class="error-banner" role="alert" hidden></div>
+
+          <div class="diff-editors">
+            <label class="field">
+              <span>Baseline Pricing (Old JSON or Text)</span>
+              <textarea id="pricing-baseline" class="diff-textarea" spellcheck="false" rows="14" placeholder="Paste baseline SaaS pricing JSON or text here..."></textarea>
+            </label>
+            <label class="field">
+              <span>Current Pricing (New JSON or Text)</span>
+              <textarea id="pricing-current" class="diff-textarea" spellcheck="false" rows="14" placeholder="Paste current SaaS pricing JSON or text here..."></textarea>
+            </label>
+          </div>
+        </div>
+
+        <div class="stats-row diff-stats" aria-live="polite">
+          <div class="stat-card">
+            <span class="stat-value" id="pricing-stat-status">READY</span>
+            <span class="stat-label">Diff Status</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="pricing-stat-alerts">0</span>
+            <span class="stat-label">Price Increases / Removals</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="pricing-stat-updates">0</span>
+            <span class="stat-label">Additions / Reductions</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="pricing-stat-mode">JSON</span>
+            <span class="stat-label">Detected Format</span>
+          </div>
+        </div>
+
+        <div class="diff-results-grid">
+          <div class="panel">
+            <div class="diff-list-head">
+              <h3>Price Increases &amp; Removals</h3>
+              <span id="badge-pricing-alerts" class="diff-badge diff-badge-breaking">0</span>
+            </div>
+            <ul id="list-pricing-alerts" class="change-list">
+              <li class="change-empty">Run a comparison to inspect price increases or removed tiers.</li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <div class="diff-list-head">
+              <h3>New Tiers, Features &amp; Price Drops</h3>
+              <span id="badge-pricing-updates" class="diff-badge diff-badge-safe">0</span>
+            </div>
+            <ul id="list-pricing-updates" class="change-list">
+              <li class="change-empty">Run a comparison to inspect additions and price reductions.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top: 1.15rem;">
+          <div class="diff-list-head">
+            <h3>Automate Scheduled Pricing Checks</h3>
+            <a class="btn btn-secondary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor" target="_blank" rel="noopener noreferrer">Open saas-pricing-changelog-monitor</a>
+          </div>
+          <p class="calc-note" style="margin: 0;">
+            Track vendor pricing pages and RSS/Atom changelogs automatically at 256 MB memory ($0.01 per pricing page checked, $0.002 per MCP tool call).
+            Import <a href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-slack-alert.json" target="_blank" rel="noopener noreferrer">n8n/saas-pricing-slack-alert.json</a> for Slack alerts.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="sla-calculator" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Statuspage SLA Uptime &amp; Error Budget Calculator</h2>
+          <p>Convert SLA targets (99.0% to 99.999%) into exact downtime allowances and verify whether recent incidents breached your error budget.</p>
+        </div>
+
+        <div class="panel calc-grid">
+          <div class="calc-controls">
+            <label class="field">
+              <span>SLA Target Preset</span>
+              <select id="sla-preset">
+                <option value="99.0">99.0% (Two Nines)</option>
+                <option value="99.5">99.5% (Standard SaaS)</option>
+                <option value="99.9" selected>99.9% (Three Nines)</option>
+                <option value="99.95">99.95% (Enterprise)</option>
+                <option value="99.99">99.99% (Four Nines)</option>
+                <option value="99.999">99.999% (Five Nines)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Custom SLA Target (%)</span>
+              <input id="sla-target" type="number" min="50" max="100" step="0.001" value="99.9">
+            </label>
+
+            <label class="field">
+              <span>Reporting Window</span>
+              <select id="sla-window">
+                <option value="7">7-Day Week</option>
+                <option value="30" selected>30-Day Month</option>
+                <option value="90">90-Day Quarter</option>
+                <option value="365">365-Day Year</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Observed Downtime in Window (minutes)</span>
+              <input id="sla-downtime" type="number" min="0" max="525600" step="0.5" value="18">
+            </label>
+
+            <div class="diff-toolbar-left" style="margin-top: 0.25rem;">
+              <button type="button" id="btn-copy-sla-md" class="btn-copy">Copy SLA Report (Markdown)</button>
+            </div>
+          </div>
+
+          <div class="calc-results" aria-live="polite">
+            <div class="result-card">
+              <span class="result-label">Allowed Downtime (30-Day Month / Selected Window)</span>
+              <strong id="sla-window-budget" class="result-value">43m 12s</strong>
+              <span id="sla-breakdown" class="result-sub">Day: 1m 26s | Week: 10m 5s | Year: 8h 45m 36s</span>
+            </div>
+
+            <div class="result-card">
+              <span class="result-label">Observed Uptime in Window</span>
+              <strong id="sla-observed-pct" class="result-value">99.9583%</strong>
+              <span id="sla-observed-sub" class="result-sub">18m 0s downtime out of 30 days</span>
+            </div>
+
+            <div class="result-card result-highlight" id="sla-status-card">
+              <span class="result-label">Error Budget Status</span>
+              <strong id="sla-budget-status" class="result-value">WITHIN BUDGET</strong>
+              <span id="sla-budget-remaining" class="result-sub">Remaining: 25m 12s (58.3% left)</span>
+            </div>
+
+            <p class="calc-note">
+              Automate vendor status-page tracking across Statuspage.io, Instatus, and RSS/Atom feeds with
+              <a href="https://apify.com/thienphucnt/status-page-sla-monitor" target="_blank" rel="noopener noreferrer">status-page-sla-monitor</a>
+              ($0.004 per status page checked, $0.008 per diff computed, $0.002 per MCP tool call at 256 MB).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>MIT Licensed. 100% client-side browser utilities. Public business data only.</p>
+      <p>
+        <a href="./index.html">Home</a>
+        <span>|</span>
+        <a href="./diff.html">OpenAPI Diff</a>
+        <span>|</span>
+        <a href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Apify Store</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="./tools.js"></script>
+</body>
+</html>

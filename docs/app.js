@@ -231,6 +231,37 @@
     return "$" + amount.toFixed(2);
   }
 
+  function buildCursorDeepLink(actor) {
+    const configObj = {
+      url: actor.mcpEndpoint,
+      headers: {
+        Authorization: "Bearer <APIFY_TOKEN>",
+      },
+    };
+    const b64 =
+      typeof btoa === "function"
+        ? btoa(JSON.stringify(configObj))
+        : "";
+    return (
+      "cursor://anysphere.cursor-deeplink/mcp/install?name=" +
+      encodeURIComponent(actor.slug) +
+      "&config=" +
+      encodeURIComponent(b64)
+    );
+  }
+
+  function buildVsCodeDeepLink(actor) {
+    const configObj = {
+      name: actor.slug,
+      type: "http",
+      url: actor.mcpEndpoint,
+      headers: {
+        Authorization: "Bearer <APIFY_TOKEN>",
+      },
+    };
+    return "vscode:mcp/install?" + encodeURIComponent(JSON.stringify(configObj));
+  }
+
   function renderActors() {
     const grid = document.getElementById("actor-grid");
     if (!grid) return;
@@ -239,9 +270,11 @@
       const toolsHtml = actor.tools
         .map((tool) => `<span class="tool-chip">${tool}</span>`)
         .join("");
+      const cursorHref = buildCursorDeepLink(actor);
+      const vscodeHref = buildVsCodeDeepLink(actor);
 
       return `
-        <article class="actor-card">
+        <article class="actor-card" id="install-${actor.slug}">
           <div class="actor-top">
             <h3>${actor.name}</h3>
             <span class="price-pill">$${actor.mcpCallUsd.toFixed(3)}/call</span>
@@ -251,6 +284,10 @@
           <p class="actor-meta">
             Registry: <code>${actor.registryName}</code> | RSS: ${actor.rssMb} | Guard: 10/min, 50/session
           </p>
+          <div class="actor-links" style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+            <a class="btn btn-primary" style="padding:0.4rem 0.7rem;font-size:0.8rem;" href="${cursorHref}">Install in Cursor</a>
+            <a class="btn btn-secondary" style="padding:0.4rem 0.7rem;font-size:0.8rem;" href="${vscodeHref}">Install in VS Code</a>
+          </div>
           <div class="actor-links">
             <a href="${actor.storeUrl}" target="_blank" rel="noopener noreferrer">Store Page</a>
             <a href="${actor.demoTaskUrl}" target="_blank" rel="noopener noreferrer">Demo Task</a>
