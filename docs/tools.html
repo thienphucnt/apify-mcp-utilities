@@ -39,6 +39,7 @@
         <a href="#sla-calculator">SLA Calculator</a>
         <a href="#mcp-validator">MCP Validator</a>
         <a href="#mcp-config-builder">MCP Config Builder</a>
+        <a href="#mcp-curl-builder">MCP Curl Builder</a>
         <a href="./diff.html">OpenAPI Diff</a>
         <a href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Apify Store</a>
       </nav>
@@ -389,6 +390,128 @@
               <pre style="margin: 0; max-height: 320px; overflow: auto;"><code id="mcp-cli-output"></code></pre>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="mcp-curl-builder" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>1-Click Standby MCP JSON-RPC Curl &amp; Fetch Builder</h2>
+          <p>
+            Pick any of the 15 tools across all 5 Standby MCP Actors to generate ready-to-run <code>curl</code> and Node.js <code>fetch()</code> <code>tools/call</code> snippets using <code>Authorization: Bearer &lt;APIFY_TOKEN&gt;</code>.
+          </p>
+        </div>
+
+        <div id="mcp-preset-bar" class="panel" style="margin-bottom: 1.25rem;">
+          <div class="diff-list-head">
+            <div>
+              <h3 style="margin: 0;">Standby MCP Presets &amp; 256 MB Launch Bar</h3>
+              <p class="calc-note" style="margin: 0.25rem 0 0;">Load a Standby MCP preset, check live PPE cost ($0.002-$0.003/call, 256 MB / 0.25 CU), or open the Actor on Apify at 256 MB.</p>
+            </div>
+            <span class="badge">256 MB (0.25 CU)</span>
+          </div>
+
+          <div class="preset-row" aria-label="Standby MCP presets" style="margin-top: 0.85rem;">
+            <button type="button" class="tab-btn active" data-mcp-preset="openapi-diff">OpenAPI Diff (openapi-docs-diff-mcp)</button>
+            <button type="button" class="tab-btn" data-mcp-preset="saas-pricing">SaaS Pricing Diff (saas-pricing-changelog-monitor)</button>
+            <button type="button" class="tab-btn" data-mcp-preset="shopify-catalog">Shopify Catalog (shopify-catalog-techstack-mcp)</button>
+          </div>
+
+          <div id="mcp-preset-meta" class="actor-meta" style="margin-top: 0.75rem;" aria-live="polite"></div>
+
+          <div class="hero-actions" style="margin-top: 0.85rem; margin-bottom: 0;">
+            <a id="mcp-preset-run-link" class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a id="mcp-preset-builder-link" class="btn btn-secondary" href="./quickstart.html?actor=openapi-docs-diff-mcp">Run Builder</a>
+            <button type="button" id="mcp-preset-copy-curl" class="btn btn-ghost">Copy MCP curl</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left">
+              <label class="field" style="min-width: 240px;">
+                <span>Actor</span>
+                <select id="curl-actor-select">
+                  <option value="all" selected>All 5 Actors (15 tools)</option>
+                  <option value="shopify-catalog-techstack-mcp">shopify-catalog-techstack-mcp</option>
+                  <option value="saas-pricing-changelog-monitor">saas-pricing-changelog-monitor</option>
+                  <option value="openapi-docs-diff-mcp">openapi-docs-diff-mcp</option>
+                  <option value="status-page-sla-monitor">status-page-sla-monitor</option>
+                  <option value="regulatory-feed-structurer">regulatory-feed-structurer</option>
+                </select>
+              </label>
+              <label class="field" style="min-width: 260px;">
+                <span>MCP Tool (<code>tools/call</code>)</span>
+                <select id="curl-tool-select">
+                  <option value="get_shopify_catalog" selected>get_shopify_catalog</option>
+                  <option value="detect_shopify_stack">detect_shopify_stack</option>
+                  <option value="compare_shopify_catalog_summary">compare_shopify_catalog_summary</option>
+                  <option value="check_saas_pricing">check_saas_pricing</option>
+                  <option value="check_saas_changelog">check_saas_changelog</option>
+                  <option value="diff_pricing_snapshots">diff_pricing_snapshots</option>
+                  <option value="diff_openapi_specs">diff_openapi_specs</option>
+                  <option value="summarize_openapi_spec">summarize_openapi_spec</option>
+                  <option value="check_openapi_breaking_changes">check_openapi_breaking_changes</option>
+                  <option value="check_status_page">check_status_page</option>
+                  <option value="get_status_incidents">get_status_incidents</option>
+                  <option value="diff_status_snapshot">diff_status_snapshot</option>
+                  <option value="fetch_federal_register">fetch_federal_register</option>
+                  <option value="fetch_sec_edgar_filings">fetch_sec_edgar_filings</option>
+                  <option value="diff_regulatory_feeds">diff_regulatory_feeds</option>
+                </select>
+              </label>
+              <button type="button" id="btn-curl-reset-args" class="btn btn-secondary">Reset Sample Args</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <button type="button" id="btn-copy-curl-snippet" class="btn-copy">Copy curl</button>
+              <button type="button" id="btn-copy-fetch-snippet" class="btn-copy">Copy fetch()</button>
+            </div>
+          </div>
+
+          <div id="curl-builder-error" class="error-banner" role="alert" hidden></div>
+
+          <label class="field" style="margin-top: 0.75rem;">
+            <span>Tool Arguments JSON (<code>params.arguments</code>)</span>
+            <textarea id="curl-args-json" class="diff-textarea" spellcheck="false" rows="5" placeholder='{"storeUrl": "https://www.allbirds.com"}'></textarea>
+          </label>
+
+          <div class="stats-row diff-stats" aria-live="polite" style="margin-top: 0.85rem;">
+            <div class="stat-card">
+              <span class="stat-value" id="curl-stat-actor">shopify-catalog-techstack-mcp</span>
+              <span class="stat-label">Target Standby Actor</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="curl-stat-price">$0.002</span>
+              <span class="stat-label">PPE Charge / Call</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="curl-stat-rate">10/min | 50/sess</span>
+              <span class="stat-label">-32029 Rate Guard</span>
+            </div>
+          </div>
+
+          <div class="diff-results-grid" style="margin-top: 1rem;">
+            <div class="code-panel" style="margin: 0;">
+              <div class="code-head">
+                <span>Standby <code>curl</code> (<code>tools/call</code>)</span>
+                <span>Bearer &lt;APIFY_TOKEN&gt;</span>
+              </div>
+              <pre style="margin: 0; max-height: 320px; overflow: auto;"><code id="curl-snippet-output"></code></pre>
+            </div>
+
+            <div class="code-panel" style="margin: 0;">
+              <div class="code-head">
+                <span>Node.js <code>fetch()</code> (<code>tools/call</code>)</span>
+                <span>-32029 Guard Aware</span>
+              </div>
+              <pre style="margin: 0; max-height: 320px; overflow: auto;"><code id="fetch-snippet-output"></code></pre>
+            </div>
+          </div>
+
+          <p class="calc-note" style="margin-top: 0.9rem; margin-bottom: 0;">
+            Rate guard note: Standby MCP servers enforce 10 calls/min and 50 calls/session per container. Calls blocked with JSON-RPC <code>-32029</code> return <code>retryAfterSeconds</code> or <code>sessionLimitReached: true</code> before <code>Actor.charge()</code> runs ($0.000 billed).
+          </p>
         </div>
       </div>
     </section>

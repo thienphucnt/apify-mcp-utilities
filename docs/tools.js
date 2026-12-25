@@ -680,7 +680,170 @@ function initToolsPage() {
   });
 
   updateMcpClientConfig();
+
+  // 1-Click Standby MCP JSON-RPC Curl & Fetch Builder wiring
+  const curlActorEl = document.getElementById("curl-actor-select");
+  const curlToolEl = document.getElementById("curl-tool-select");
+  const curlArgsEl = document.getElementById("curl-args-json");
+  const curlErrEl = document.getElementById("curl-builder-error");
+  const curlStatActor = document.getElementById("curl-stat-actor");
+  const curlStatPrice = document.getElementById("curl-stat-price");
+  const curlOutEl = document.getElementById("curl-snippet-output");
+  const fetchOutEl = document.getElementById("fetch-snippet-output");
+
+  function populateCurlToolsForActor(actorFilter) {
+    const prevTool = curlToolEl.value;
+    const tools = Object.keys(MCP_TOOL_CATALOG).filter((name) => {
+      if (actorFilter === "all") return true;
+      return MCP_TOOL_CATALOG[name].actor === actorFilter;
+    });
+    curlToolEl.innerHTML = "";
+    for (const name of tools) {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      curlToolEl.appendChild(opt);
+    }
+    if (tools.includes(prevTool)) {
+      curlToolEl.value = prevTool;
+    } else if (tools.length > 0) {
+      curlToolEl.value = tools[0];
+    }
+  }
+
+  function loadSampleArgsForTool(toolName) {
+    const sample = MCP_TOOL_SAMPLES[toolName] || {};
+    curlArgsEl.value = JSON.stringify(sample, null, 2);
+  }
+
+  function updateCurlBuilder() {
+    const toolName = curlToolEl.value;
+    try {
+      const built = buildMcpCurlAndFetch(toolName, curlArgsEl.value);
+      curlErrEl.textContent = "";
+      curlErrEl.hidden = true;
+      curlStatActor.textContent = built.actorSlug;
+      curlStatPrice.textContent = built.price;
+      curlOutEl.textContent = built.curlSnippet;
+      fetchOutEl.textContent = built.fetchSnippet;
+    } catch (err) {
+      curlErrEl.textContent = err instanceof Error ? err.message : String(err);
+      curlErrEl.hidden = false;
+    }
+  }
+
+  curlActorEl.addEventListener("change", () => {
+    populateCurlToolsForActor(curlActorEl.value);
+    loadSampleArgsForTool(curlToolEl.value);
+    updateCurlBuilder();
+  });
+  curlToolEl.addEventListener("change", () => {
+    loadSampleArgsForTool(curlToolEl.value);
+    updateCurlBuilder();
+  });
+  curlArgsEl.addEventListener("input", updateCurlBuilder);
+  document.getElementById("btn-curl-reset-args").addEventListener("click", () => {
+    loadSampleArgsForTool(curlToolEl.value);
+    updateCurlBuilder();
+  });
+  document.getElementById("btn-copy-curl-snippet").addEventListener("click", (e) => {
+    copyWithFeedback(e.currentTarget, curlOutEl.textContent || "");
+  });
+  document.getElementById("btn-copy-fetch-snippet").addEventListener("click", (e) => {
+    copyWithFeedback(e.currentTarget, fetchOutEl.textContent || "");
+  });
+
+  populateCurlToolsForActor(curlActorEl.value);
+  loadSampleArgsForTool(curlToolEl.value);
+  updateCurlBuilder();
+
+  // Standby MCP Preset & 256 MB Launch Bar wiring
+  const mcpPresetBarEl = document.getElementById("mcp-preset-bar");
+  const mcpPresetMetaEl = document.getElementById("mcp-preset-meta");
+  const mcpPresetRunLink = document.getElementById("mcp-preset-run-link");
+  const mcpPresetBuilderLink = document.getElementById("mcp-preset-builder-link");
+  const mcpPresetCopyCurlBtn = document.getElementById("mcp-preset-copy-curl");
+  const mcpPresetBtns = Array.from(document.querySelectorAll("[data-mcp-preset]"));
+
+  let activeMcpPresetId = "openapi-diff";
+
+  function applyMcpPreset(id) {
+    const resolved = Object.prototype.hasOwnProperty.call(STANDBY_MCP_PRESETS, id)
+      ? id
+      : "openapi-diff";
+    activeMcpPresetId = resolved;
+    const preset = STANDBY_MCP_PRESETS[resolved];
+
+    mcpPresetBtns.forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-mcp-preset") === resolved);
+    });
+
+    if (mcpPresetMetaEl) {
+      mcpPresetMetaEl.innerHTML =
+        `<span><strong>${preset.label}:</strong> ${preset.summary}</span>` +
+        `<span>PPE: <strong>${preset.ppeCost}</strong> | Container: <strong>256 MB (0.25 CU)</strong> | Peak RSS: ${preset.peakRss}</span>`;
+    }
+    if (mcpPresetRunLink) {
+      mcpPresetRunLink.href = `https://apify.com/thienphucnt/${preset.actor}?memory=256`;
+    }
+    if (mcpPresetBuilderLink) {
+      mcpPresetBuilderLink.href = `./quickstart.html?actor=${preset.actor}`;
+    }
+
+    curlActorEl.value = preset.actor;
+    populateCurlToolsForActor(preset.actor);
+    curlToolEl.value = preset.tool;
+    loadSampleArgsForTool(preset.tool);
+    updateCurlBuilder();
+  }
+
+  if (mcpPresetBarEl && mcpPresetBtns.length > 0) {
+    mcpPresetBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-mcp-preset") || "openapi-diff";
+        applyMcpPreset(id);
+      });
+    });
+    if (mcpPresetCopyCurlBtn) {
+      mcpPresetCopyCurlBtn.addEventListener("click", () => {
+        const preset = STANDBY_MCP_PRESETS[activeMcpPresetId] || STANDBY_MCP_PRESETS["openapi-diff"];
+        const built = buildMcpCurlAndFetch(preset.tool, MCP_TOOL_SAMPLES[preset.tool] || {});
+        copyWithFeedback(mcpPresetCopyCurlBtn, built.curlSnippet);
+      });
+    }
+    applyMcpPreset(activeMcpPresetId);
+  }
 }
+
+const STANDBY_MCP_PRESETS = {
+  "openapi-diff": {
+    id: "openapi-diff",
+    label: "OpenAPI Diff (openapi-docs-diff-mcp)",
+    actor: "openapi-docs-diff-mcp",
+    tool: "diff_openapi_specs",
+    ppeCost: "$0.002/call",
+    peakRss: "71.87 MB",
+    summary: "Compare two OpenAPI 3.x/Swagger specs for breaking changes over Standby MCP (memory=256).",
+  },
+  "saas-pricing": {
+    id: "saas-pricing",
+    label: "SaaS Pricing Diff (saas-pricing-changelog-monitor)",
+    actor: "saas-pricing-changelog-monitor",
+    tool: "check_saas_pricing",
+    ppeCost: "$0.003/call",
+    peakRss: "122.24 MB",
+    summary: "Extract structured pricing tiers and billing units from a SaaS pricing page over Standby MCP (memory=256).",
+  },
+  "shopify-catalog": {
+    id: "shopify-catalog",
+    label: "Shopify Catalog (shopify-catalog-techstack-mcp)",
+    actor: "shopify-catalog-techstack-mcp",
+    tool: "get_shopify_catalog",
+    ppeCost: "$0.002/call",
+    peakRss: "122.80 MB",
+    summary: "Fetch normalized Shopify product catalog JSON and storefront signals over Standby MCP (memory=256).",
+  },
+};
 
 const MCP_TOOL_CATALOG = {
   get_shopify_catalog: { actor: "shopify-catalog-techstack-mcp", price: "$0.002", required: ["storeUrl"] },
@@ -1133,6 +1296,107 @@ function buildMcpClientConfig(client, selectedSlugs) {
   };
 }
 
+const MCP_TOOL_SAMPLES = {
+  get_shopify_catalog: { storeUrl: "https://www.allbirds.com", maxProducts: 5 },
+  detect_shopify_stack: { storeUrl: "https://www.allbirds.com" },
+  compare_shopify_catalog_summary: { storeUrl: "https://www.allbirds.com", maxProducts: 10 },
+  check_saas_pricing: { pricingUrl: "https://linear.app/pricing" },
+  check_saas_changelog: { changelogUrl: "https://linear.app/changelog" },
+  diff_pricing_snapshots: { pricingUrl: "https://linear.app/pricing" },
+  diff_openapi_specs: {
+    baselineSpecUrl: "https://petstore3.swagger.io/api/v3/openapi.json",
+    currentSpecUrl: "https://petstore3.swagger.io/api/v3/openapi.json",
+  },
+  summarize_openapi_spec: { specUrl: "https://petstore3.swagger.io/api/v3/openapi.json" },
+  check_openapi_breaking_changes: {
+    baselineSpecUrl: "https://petstore3.swagger.io/api/v3/openapi.json",
+    currentSpecUrl: "https://petstore3.swagger.io/api/v3/openapi.json",
+  },
+  check_status_page: { statusPageUrl: "https://www.githubstatus.com" },
+  get_status_incidents: { statusPageUrl: "https://www.githubstatus.com", maxIncidents: 5 },
+  diff_status_snapshot: { statusPageUrl: "https://www.githubstatus.com" },
+  fetch_federal_register: { query: "artificial intelligence", perPage: 5 },
+  fetch_sec_edgar_filings: { cik: "0000320193", form: "10-K", maxFilings: 3 },
+  diff_regulatory_feeds: { source: "federal_register", query: "cybersecurity" },
+};
+
+function buildMcpCurlAndFetch(toolName, rawArgs) {
+  const spec = MCP_TOOL_CATALOG[toolName];
+  if (!spec) {
+    throw new Error(`Unknown MCP tool: ${String(toolName || "")}`);
+  }
+
+  let parsedArgs = {};
+  if (typeof rawArgs === "string") {
+    const trimmed = rawArgs.trim();
+    if (trimmed) {
+      let parsed;
+      try {
+        parsed = JSON.parse(trimmed);
+      } catch (err) {
+        throw new Error(`Invalid arguments JSON: ${err instanceof Error ? err.message : String(err)}`);
+      }
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("Tool arguments must be a JSON object.");
+      }
+      parsedArgs = parsed;
+    }
+  } else if (rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs)) {
+    parsedArgs = rawArgs;
+  }
+
+  const endpoint = `https://thienphucnt--${spec.actor}.apify.actor/mcp`;
+  const payload = {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "tools/call",
+    params: {
+      name: toolName,
+      arguments: parsedArgs,
+    },
+  };
+  const compactPayload = JSON.stringify(payload);
+  const shellSafePayload = compactPayload.replace(/'/g, "'\\''");
+
+  const curlSnippet = [
+    `curl -sS -X POST "${endpoint}" \\`,
+    `  -H "Authorization: Bearer <APIFY_TOKEN>" \\`,
+    `  -H "Content-Type: application/json" \\`,
+    `  -H "Accept: application/json, text/event-stream" \\`,
+    `  -d '${shellSafePayload}'`,
+  ].join("\n");
+
+  const fetchSnippet = [
+    `const token = process.env.APIFY_TOKEN || "<APIFY_TOKEN>";`,
+    `const res = await fetch("${endpoint}", {`,
+    `  method: "POST",`,
+    `  headers: {`,
+    `    "Authorization": \`Bearer \${token}\`,`,
+    `    "Content-Type": "application/json",`,
+    `    "Accept": "application/json, text/event-stream",`,
+    `  },`,
+    `  body: JSON.stringify(${JSON.stringify(payload, null, 2)}),`,
+    `});`,
+    `const body = await res.json();`,
+    `if (body.error?.code === -32029) {`,
+    `  // Blocked before Actor.charge() ($0.000 billed): 10/min or 50/session guard`,
+    `  console.warn("Rate/session guard:", body.error.data);`,
+    `} else {`,
+    `  console.log(body.result);`,
+    `}`,
+  ].join("\n");
+
+  return {
+    toolName,
+    actorSlug: spec.actor,
+    price: spec.price,
+    endpoint,
+    payload,
+    curlSnippet,
+    fetchSnippet,
+  };
+}
+
 if (typeof document !== "undefined") {
   document.addEventListener("DOMContentLoaded", initToolsPage);
 }
@@ -1147,5 +1411,8 @@ if (typeof module !== "undefined" && module.exports) {
     validateMcpJsonRpc,
     buildMcpCurl,
     buildMcpClientConfig,
+    MCP_TOOL_CATALOG,
+    MCP_TOOL_SAMPLES,
+    buildMcpCurlAndFetch,
   };
 }

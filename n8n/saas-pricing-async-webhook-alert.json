@@ -1,0 +1,277 @@
+{
+  "name": "SaaS Pricing & Changelog Diff Alert (Async Webhook)",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-saas-async-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 10],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## SaaS Pricing & Changelog Async Alert\nStarts a scheduled competitor pricing and changelog scan asynchronously on Apify (no long-lived HTTP connection), waits for the `ACTOR.RUN.SUCCEEDED` callback, validates the webhook secret header and dataset ID, and posts diffs to Slack.\n\n1. Set `APIFY_TOKEN`, `N8N_WEBHOOK_URL`, `APIFY_WEBHOOK_SECRET`, and `SLACK_WEBHOOK_URL`.\n2. Edit `targets` in **Start Apify Run (Async)** with your competitor domains."
+      }
+    },
+    {
+      "id": "sticky-saas-async-setup-1",
+      "name": "Webhook Security Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 10],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Security Checklist\n- **Webhook auth:** Verifies `x-apify-webhook-secret === $env.APIFY_WEBHOOK_SECRET`.\n- **Input guard:** Validates `defaultDatasetId` regex before calling the Apify Dataset API.\n- **Memory:** Pinned to `memory=256` (0.25 CU).\n- **Docs:** https://apify.com/thienphucnt/saas-pricing-changelog-monitor"
+      }
+    },
+    {
+      "id": "schedule-saas-async-1",
+      "name": "Daily Pricing Scan Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 220],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-start-saas-async-1",
+      "name": "Start Apify Run (Async)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 220],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/runs?memory=256",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "webhooks",
+              "value": "={{ JSON.stringify([{ eventTypes: ['ACTOR.RUN.SUCCEEDED'], requestUrl: $env.N8N_WEBHOOK_URL, headersTemplate: JSON.stringify({ 'x-apify-webhook-secret': $env.APIFY_WEBHOOK_SECRET }) }]).base64Encode() }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"targets\": [\n    {\n      \"domain\": \"linear.app\",\n      \"pricingUrl\": \"https://linear.app/pricing\",\n      \"changelogUrl\": \"https://linear.app/changelog\"\n    }\n  ],\n  \"snapshotStoreKey\": \"saas-pricing-changelog-snapshots\",\n  \"computeDiff\": true,\n  \"maxEntriesPerChangelog\": 20\n}",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "apify-webhook-saas-async-1",
+      "name": "Apify Run Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 480],
+      "webhookId": "apify-saas-pricing-diff",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "apify-saas-pricing-diff",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "if-valid-saas-webhook-1",
+      "name": "IF Valid Webhook Secret & Dataset ID",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [500, 480],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-saas-webhook-secret",
+              "leftValue": "={{ Boolean($env.APIFY_WEBHOOK_SECRET && $json.headers && $json.headers['x-apify-webhook-secret'] === $env.APIFY_WEBHOOK_SECRET) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-saas-event-type",
+              "leftValue": "={{ Boolean($json.body && $json.body.eventType === 'ACTOR.RUN.SUCCEEDED') }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-saas-dataset-id",
+              "leftValue": "={{ /^[A-Za-z0-9_-]{8,64}$/.test(String(($json.body && $json.body.resource && $json.body.resource.defaultDatasetId) || '')) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "apify-fetch-saas-dataset-1",
+      "name": "Fetch Dataset Items",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [760, 440],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.apify.com/v2/datasets/' + $json.body.resource.defaultDatasetId + '/items' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "if-saas-diff-async-1",
+      "name": "IF Pricing or Changelog Changed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1020, 440],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-saas-diff-async",
+              "leftValue": "={{ Boolean($json.diff && $json.diff.hasChanged) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "slack-saas-async-1",
+      "name": "Post Pricing Diff to Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1280, 400],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: 'SaaS pricing/changelog update for ' + $json.domain + ' | priceChanges: ' + (($json.diff && $json.diff.priceChanges) ? $json.diff.priceChanges.length : 0) + ' | newChangelogEntries: ' + (($json.diff && $json.diff.newChangelogEntries) ? $json.diff.newChangelogEntries.length : 0) }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Pricing Scan Trigger": {
+      "main": [
+        [
+          {
+            "node": "Start Apify Run (Async)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify Run Webhook": {
+      "main": [
+        [
+          {
+            "node": "IF Valid Webhook Secret & Dataset ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Valid Webhook Secret & Dataset ID": {
+      "main": [
+        [
+          {
+            "node": "Fetch Dataset Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Fetch Dataset Items": {
+      "main": [
+        [
+          {
+            "node": "IF Pricing or Changelog Changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Pricing or Changelog Changed": {
+      "main": [
+        [
+          {
+            "node": "Post Pricing Diff to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

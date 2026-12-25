@@ -97,6 +97,36 @@
       </div>
     </section>
 
+    <section id="console-launcher" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>1-Click 256 MB Console Run &amp; Template Launcher</h2>
+          <p>Run any utility at <code>memory=256</code> (4x lower compute cost than the 1024 MB default) or jump straight to its matching demo task and automation template.</p>
+        </div>
+        <div class="panel calc-grid">
+          <div class="calc-controls">
+            <label class="field">
+              <span>Select Actor</span>
+              <select id="launcher-actor"></select>
+            </label>
+            <p id="launcher-meta" class="calc-note"></p>
+            <div class="hero-actions">
+              <a id="launcher-console-btn" class="btn btn-primary" href="https://console.apify.com/actors/thienphucnt~shopify-catalog-techstack-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run at 256 MB in Console</a>
+              <a id="launcher-demo-btn" class="btn btn-secondary" href="https://apify.com/thienphucnt/shopify-catalog-techstack-mcp/examples/demo-allbirds-shopify-catalog" target="_blank" rel="noopener noreferrer">Open Demo Task</a>
+              <a id="launcher-template-btn" class="btn btn-ghost" href="./quickstart.html">Open Template</a>
+            </div>
+          </div>
+          <div class="code-panel">
+            <div class="code-head">
+              <span id="launcher-curl-label">256 MB Batch Run API (<code>memory=256</code>)</span>
+              <button type="button" class="btn-copy" data-copy-target="launcher-curl">Copy</button>
+            </div>
+            <pre><code id="launcher-curl"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="samples" class="section section-alt">
       <div class="container">
         <div class="section-head">
@@ -295,6 +325,38 @@
               <a href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/scripts/test-mcp-endpoint.mjs" target="_blank" rel="noopener noreferrer">scripts/test-mcp-endpoint.mjs</a>
             </div>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="template-finder" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Interactive n8n &amp; GitHub Actions Template Finder</h2>
+          <p>Filter all 12 n8n workflows and 9 GitHub Actions workflows by Actor, target channel, or platform. Every template uses <code>memory=256</code> and <code>Authorization: Bearer</code> header auth.</p>
+        </div>
+        <div class="panel">
+          <div class="client-tabs" id="tf-platform-tabs" role="tablist" aria-label="Template Platforms">
+            <button type="button" class="tab-btn active" data-tf-platform="all">All (21)</button>
+            <button type="button" class="tab-btn" data-tf-platform="n8n">n8n (12)</button>
+            <button type="button" class="tab-btn" data-tf-platform="github-actions">GitHub Actions (9)</button>
+          </div>
+          <div class="calc-grid" style="margin-bottom: 1.25rem;">
+            <label class="field">
+              <span>Filter by Actor</span>
+              <select id="tf-actor">
+                <option value="all">All Actors (5)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Filter by Target Channel</span>
+              <select id="tf-channel">
+                <option value="all">All Channels</option>
+              </select>
+            </label>
+          </div>
+          <p id="tf-count" class="calc-note" style="margin-bottom: 1rem;">Showing 21 of 21 templates</p>
+          <div id="tf-grid" class="actor-grid"></div>
         </div>
       </div>
     </section>

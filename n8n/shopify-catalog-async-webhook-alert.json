@@ -1,0 +1,277 @@
+{
+  "name": "Shopify Catalog Price-Drop Alert (Async Webhook)",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-shopify-async-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 10],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Shopify Price-Drop & App-Stack Async Alert\nStarts a scheduled public Shopify storefront scan asynchronously on Apify (no long-lived HTTP connection), waits for the `ACTOR.RUN.SUCCEEDED` callback, validates the webhook secret header and dataset ID, and posts discounted products or app-stack summaries to Slack.\n\n1. Set `APIFY_TOKEN`, `N8N_WEBHOOK_URL`, `APIFY_WEBHOOK_SECRET`, and `SLACK_WEBHOOK_URL`.\n2. Replace `https://allbirds.com` in **Start Apify Run (Async)** with your target stores."
+      }
+    },
+    {
+      "id": "sticky-shopify-async-setup-1",
+      "name": "Webhook Security Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 10],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Security Checklist\n- **Webhook auth:** Verifies `x-apify-webhook-secret === $env.APIFY_WEBHOOK_SECRET`.\n- **Input guard:** Validates `defaultDatasetId` regex before calling the Apify Dataset API.\n- **Memory:** Pinned to `memory=256` (0.25 CU).\n- **Docs:** https://apify.com/thienphucnt/shopify-catalog-techstack-mcp"
+      }
+    },
+    {
+      "id": "schedule-shopify-async-1",
+      "name": "Daily Storefront Scan Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 220],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-start-shopify-async-1",
+      "name": "Start Apify Run (Async)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 220],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~shopify-catalog-techstack-mcp/runs?memory=256",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "webhooks",
+              "value": "={{ JSON.stringify([{ eventTypes: ['ACTOR.RUN.SUCCEEDED'], requestUrl: $env.N8N_WEBHOOK_URL, headersTemplate: JSON.stringify({ 'x-apify-webhook-secret': $env.APIFY_WEBHOOK_SECRET }) }]).base64Encode() }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"storeUrls\": [\n    \"https://allbirds.com\"\n  ],\n  \"maxProductsPerStore\": 50,\n  \"includeTechStack\": true,\n  \"includeCollections\": true,\n  \"requestDelayMs\": 250\n}",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "apify-webhook-shopify-async-1",
+      "name": "Apify Run Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 480],
+      "webhookId": "apify-shopify-catalog-alert",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "apify-shopify-catalog-alert",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "if-valid-shopify-webhook-1",
+      "name": "IF Valid Webhook Secret & Dataset ID",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [500, 480],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-shopify-webhook-secret",
+              "leftValue": "={{ Boolean($env.APIFY_WEBHOOK_SECRET && $json.headers && $json.headers['x-apify-webhook-secret'] === $env.APIFY_WEBHOOK_SECRET) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-shopify-event-type",
+              "leftValue": "={{ Boolean($json.body && $json.body.eventType === 'ACTOR.RUN.SUCCEEDED') }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-shopify-dataset-id",
+              "leftValue": "={{ /^[A-Za-z0-9_-]{8,64}$/.test(String(($json.body && $json.body.resource && $json.body.resource.defaultDatasetId) || '')) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "apify-fetch-shopify-dataset-1",
+      "name": "Fetch Dataset Items",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [760, 440],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.apify.com/v2/datasets/' + $json.body.resource.defaultDatasetId + '/items' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "if-shopify-signal-async-1",
+      "name": "IF Discount or App-Stack Signal",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1020, 440],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-shopify-signal-async",
+              "leftValue": "={{ Boolean(($json.recordType === 'store-summary' && ($json.discountedCount > 0 || ($json.detectedApps && $json.detectedApps.length > 0))) || ($json.recordType === 'product' && $json.discountPercent > 0)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "slack-shopify-async-1",
+      "name": "Post Shopify Alert to Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1280, 400],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.recordType === 'store-summary' ? ('Shopify Store Summary: ' + ($json.storeName || $json.storeUrl) + ' | discounted: ' + ($json.discountedCount || 0) + ' (avg ' + ($json.avgDiscountPercent || 0) + '%) | theme: ' + ($json.themeName || 'unknown') + ' | apps: ' + (($json.detectedApps && $json.detectedApps.length) ? $json.detectedApps.join(', ') : 'none')) : ('Shopify Price Drop: ' + $json.title + ' (' + $json.storeUrl + ') | price: ' + $json.minPrice + ' | compareAt: ' + $json.compareAtMaxPrice + ' | discount: ' + $json.discountPercent + '% | ' + $json.url) }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Storefront Scan Trigger": {
+      "main": [
+        [
+          {
+            "node": "Start Apify Run (Async)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify Run Webhook": {
+      "main": [
+        [
+          {
+            "node": "IF Valid Webhook Secret & Dataset ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Valid Webhook Secret & Dataset ID": {
+      "main": [
+        [
+          {
+            "node": "Fetch Dataset Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Fetch Dataset Items": {
+      "main": [
+        [
+          {
+            "node": "IF Discount or App-Stack Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Discount or App-Stack Signal": {
+      "main": [
+        [
+          {
+            "node": "Post Shopify Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

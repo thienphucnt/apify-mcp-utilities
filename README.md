@@ -51,6 +51,8 @@ Import any workflow JSON via **Workflows -> Import from File** and set `APIFY_TO
 5. `n8n/sec-edgar-compliance-digest.json`: Polls `thienphucnt~regulatory-feed-structurer` every 24 hours and posts new SEC EDGAR / Federal Register alerts.
 6. `n8n/sec-edgar-async-webhook-digest.json`: Starts `thienphucnt~regulatory-feed-structurer` asynchronously via `POST /v2/acts/.../runs` with an `ACTOR.RUN.SUCCEEDED` webhook (avoiding open HTTP connections on larger multi-CIK batches). Also set `N8N_WEBHOOK_URL` (your n8n Webhook Trigger URL) and `APIFY_WEBHOOK_SECRET` (validated via the `x-apify-webhook-secret` header before fetching dataset items).
 7. `n8n/shopify-catalog-price-drop-alert.json`: Polls `thienphucnt~shopify-catalog-techstack-mcp` every 24 hours using `Authorization: Bearer` header auth and posts Slack alerts on discounted products or detected storefront apps/themes.
+8. `n8n/openapi-breaking-change-alert.json`: Polls `thienphucnt~openapi-docs-diff-mcp` every 24 hours (`memory=256`, `Authorization: Bearer`) and posts Slack alerts only when `diff.hasBreakingChanges` is true.
+9. `n8n/shopify-catalog-discord-alert.json`: Same 24-hour Shopify catalog and app-stack monitor (`memory=256`, `Authorization: Bearer`) posting to `DISCORD_WEBHOOK_URL`.
 
 ## Quickstart: Make.com & Zapier (`no-code/`)
 

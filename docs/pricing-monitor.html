@@ -35,8 +35,10 @@
       <a class="brand" href="./index.html">apify-mcp-utilities</a>
       <nav class="nav-links" aria-label="Primary">
         <a href="./index.html">Home</a>
+        <a href="#pricing-preset-bar">Presets</a>
         <a href="#previewer">Diff Previewer</a>
         <a href="#pricing-run-builder">API Builder</a>
+        <a href="#webhook-simulator">Webhook Simulator</a>
         <a href="#automation">256 MB Automation</a>
         <a href="./diff.html">OpenAPI Diff</a>
         <a href="./tools.html">Pricing &amp; SLA</a>
@@ -85,6 +87,30 @@
         <div class="section-head">
           <h2>1. Interactive Snapshot Diff Previewer</h2>
           <p>Choose a B2B SaaS preset or paste your own baseline and current snapshot JSON (<code>pricingTiers</code> + <code>changelogEntries</code>). All diffing runs locally in your browser.</p>
+        </div>
+
+        <div id="pricing-preset-bar" class="panel" style="margin-bottom: 1.25rem;">
+          <div class="diff-list-head">
+            <div>
+              <h3 style="margin: 0;">1-Click SaaS Pricing &amp; Changelog Presets &amp; 256 MB Launch Bar</h3>
+              <p class="calc-note" style="margin: 0.25rem 0 0;">Load a B2B SaaS preset pair, inspect live PPE cost ($0.01/pricing page, $0.005/changelog, $0.002/diff, $0.003/MCP call), or launch <code>saas-pricing-changelog-monitor</code> at 256 MB (0.25 CU).</p>
+            </div>
+            <span class="badge">256 MB (0.25 CU)</span>
+          </div>
+
+          <div class="preset-row" aria-label="SaaS pricing and changelog presets" style="margin-top: 0.85rem;">
+            <button type="button" class="tab-btn active" data-pricing-preset="linear-tiers">SaaS Seat + AI Add-On Change</button>
+            <button type="button" class="tab-btn" data-pricing-preset="api-usage">Usage-Based API &amp; Rate-Limit Update</button>
+            <button type="button" class="tab-btn" data-pricing-preset="enterprise-shift">Plan Rename &amp; Feature Gating</button>
+          </div>
+
+          <div id="pricing-preset-meta" class="actor-meta" style="margin-top: 0.75rem;" aria-live="polite"></div>
+
+          <div class="hero-actions" style="margin-top: 0.85rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="./quickstart.html?actor=saas-pricing-changelog-monitor">Run Builder</a>
+            <button type="button" id="pricing-preset-copy-curl" class="btn btn-ghost">Copy 256 MB curl</button>
+          </div>
         </div>
 
         <div class="panel">
@@ -234,10 +260,61 @@
       </div>
     </section>
 
-    <section id="automation" class="section section-alt">
+    <section id="webhook-simulator" class="section section-alt">
       <div class="container">
         <div class="section-head">
-          <h2>3. Automate This Diff with 256 MB Batch or Standby MCP</h2>
+          <h2>3. Interactive Webhook Alert Payload Simulator</h2>
+          <p>Preview the exact Slack Block Kit, Discord Embed, and MS Teams Adaptive Card JSON payloads you can send from n8n, Make, or GitHub Actions when <code>saas-pricing-changelog-monitor</code> detects a change at <code>256 MB</code>.</p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-editors">
+            <div class="field">
+              <label class="field">
+                <span>Webhook Target</span>
+                <select id="ws-target">
+                  <option value="slack">Slack Block Kit</option>
+                  <option value="discord">Discord Embed</option>
+                  <option value="teams">MS Teams Adaptive Card</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Diff Scenario</span>
+                <select id="ws-scenario">
+                  <option value="price-increase">Price Increase (+$2/mo) + New Changelog</option>
+                  <option value="new-tier">New Enterprise Tier + SLA Upgrade</option>
+                  <option value="tier-retired">Legacy Tier Retired + Feature Gating</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Target Domain</span>
+                <input type="text" id="ws-domain" value="linear.app" placeholder="linear.app">
+              </label>
+              <div class="hero-actions" style="margin-top: 0.75rem;">
+                <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+                <a class="btn btn-secondary" href="./quickstart.html?actor=saas-pricing-changelog-monitor">Open Run Builder</a>
+              </div>
+              <p id="ws-summary" class="calc-note" style="margin-top: 0.75rem;">Slack Block Kit payload ready. Pairs with n8n or GitHub Actions at $0.017 per 256 MB check.</p>
+            </div>
+
+            <div class="field">
+              <div class="code-panel" style="margin: 0;">
+                <div class="code-head">
+                  <span id="ws-target-label">Slack Block Kit Payload</span>
+                  <button type="button" id="ws-copy-json" class="btn-copy">Copy JSON</button>
+                </div>
+                <pre style="margin: 0; max-height: 360px; overflow: auto;"><code id="ws-payload-output"></code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="automation" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>4. Automate This Diff with 256 MB Batch or Standby MCP</h2>
           <p>Run <code>saas-pricing-changelog-monitor</code> on a schedule with Apify KVS baseline diffing ($0.01 pricing + $0.005 changelog + $0.002 diff = $0.017/check) or call <code>diff_saas_snapshot</code> over Standby MCP ($0.003/call).</p>
         </div>
 

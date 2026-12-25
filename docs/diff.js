@@ -865,6 +865,717 @@ function initPlayground() {
   });
 
   loadSample();
+  initOpenApiPresetBar(baselineEl, currentEl, runCompare);
+  initRuleMatrix(baselineEl, currentEl, runCompare);
+}
+
+const OPENAPI_DIFF_PRESETS = [
+  {
+    id: "orders-breaking",
+    label: "Orders API (Breaking v1.0 -> v1.1)",
+    summary: "Removed DELETE endpoint, new required query param, and type change (integer -> string).",
+    ppeCost: "$0.01/diff ($0.005/parse, $0.002/MCP call)",
+    baseSpecUrl: "https://petstore3.swagger.io/api/v3/openapi.json",
+    headSpecUrl: "https://petstore3.swagger.io/api/v3/openapi.json",
+    baseline: SAMPLE_BASELINE,
+    current: SAMPLE_CURRENT,
+  },
+  {
+    id: "auth-breaking",
+    label: "Auth Security Tightening (Breaking)",
+    summary: "Adds mandatory bearerAuth security scheme and removes unauthenticated fallback on /v1/invoices.",
+    ppeCost: "$0.01/diff ($0.005/parse, $0.002/MCP call)",
+    baseSpecUrl: "https://petstore3.swagger.io/api/v3/openapi.json",
+    headSpecUrl: "https://petstore3.swagger.io/api/v3/openapi.json",
+    baseline: {
+      openapi: "3.0.3",
+      info: { title: "Billing API", version: "1.0.0" },
+      paths: {
+        "/v1/invoices": {
+          get: {
+            summary: "List invoices",
+            responses: { "200": { description: "OK" } },
+          },
+        },
+      },
+    },
+    current: {
+      openapi: "3.1.0",
+      info: { title: "Billing API", version: "1.1.0" },
+      paths: {
+        "/v1/invoices": {
+          get: {
+            summary: "List invoices",
+            security: [{ bearerAuth: [] }],
+            responses: {
+              "200": { description: "OK" },
+              "401": { description: "Unauthorized" },
+            },
+          },
+        },
+      },
+    },
+  },
+  {
+    id: "additive-safe",
+    label: "Additive Pagination (Non-Breaking)",
+    summary: "Adds optional cursor query param and 429 response without breaking existing SDK callers.",
+    ppeCost: "$0.01/diff ($0.005/parse, $0.002/MCP call)",
+    baseSpecUrl: "https://petstore3.swagger.io/api/v3/openapi.json",
+    headSpecUrl: "https://petstore3.swagger.io/api/v3/openapi.json",
+    baseline: {
+      openapi: "3.0.3",
+      info: { title: "Catalog API", version: "1.0.0" },
+      paths: {
+        "/v1/items": {
+          get: {
+            summary: "List items",
+            parameters: [
+              { name: "limit", in: "query", required: false, schema: { type: "integer" } },
+            ],
+            responses: { "200": { description: "OK" } },
+          },
+        },
+      },
+    },
+    current: {
+      openapi: "3.1.0",
+      info: { title: "Catalog API", version: "1.1.0" },
+      paths: {
+        "/v1/items": {
+          get: {
+            summary: "List items",
+            parameters: [
+              { name: "limit", in: "query", required: false, schema: { type: "integer" } },
+              { name: "cursor", in: "query", required: false, schema: { type: "string" } },
+            ],
+            responses: {
+              "200": { description: "OK" },
+              "429": { description: "Rate limited" },
+            },
+          },
+        },
+      },
+    },
+  },
+];
+
+function initOpenApiPresetBar(baselineEl, currentEl, runCompare) {
+  const barEl = document.getElementById("openapi-preset-bar");
+  const metaEl = document.getElementById("openapi-preset-meta");
+  const copyCurlBtn = document.getElementById("openapi-preset-copy-curl");
+  const presetBtns = Array.from(document.querySelectorAll("[data-openapi-preset]"));
+
+  if (!barEl || presetBtns.length === 0) {
+    return;
+  }
+
+  let activePreset = OPENAPI_DIFF_PRESETS[0];
+
+  function buildCurlCommand(preset) {
+    const payload = JSON.stringify({
+      mode: "diff",
+      baseSpecUrl: preset.baseSpecUrl,
+      headSpecUrl: preset.headSpecUrl,
+    });
+    return (
+      `curl -s -X POST "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/runs?memory=256" ` +
+      `-H "Authorization: Bearer $APIFY_TOKEN" ` +
+      `-H "Content-Type: application/json" ` +
+      `-d '${payload}'`
+    );
+  }
+
+  function updateMeta(preset) {
+    if (!metaEl) return;
+    metaEl.innerHTML =
+      `<span><strong>${preset.label}:</strong> ${preset.summary}</span>` +
+      `<span>PPE: <strong>${preset.ppeCost}</strong> | Container: <strong>256 MB (0.25 CU)</strong> | Peak RSS: 124.56 MB</span>`;
+  }
+
+  presetBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-openapi-preset");
+      const preset = OPENAPI_DIFF_PRESETS.find((item) => item.id === id);
+      if (!preset) return;
+      activePreset = preset;
+      presetBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      baselineEl.value = JSON.stringify(preset.baseline, null, 2);
+      currentEl.value = JSON.stringify(preset.current, null, 2);
+      updateMeta(preset);
+      runCompare();
+    });
+  });
+
+  if (copyCurlBtn) {
+    copyCurlBtn.addEventListener("click", () => {
+      copyWithFeedback(copyCurlBtn, buildCurlCommand(activePreset));
+    });
+  }
+
+  updateMeta(activePreset);
+}
+
+const RULE_MATRIX = [
+  {
+    id: "removedEndpoint",
+    eventType: "ENDPOINT_REMOVED",
+    severity: "breaking",
+    title: "Removed HTTP Endpoint",
+    description:
+      "An existing HTTP method + path present in the baseline spec was deleted in the current spec. Existing clients calling this route will receive 404 or 405 errors.",
+    baseline: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.0.0" },
+      paths: {
+        "/v1/orders/{orderId}": {
+          delete: {
+            summary: "Cancel order",
+            responses: { "204": { description: "Deleted" } },
+          },
+        },
+      },
+    },
+    current: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.1.0" },
+      paths: {},
+    },
+  },
+  {
+    id: "addedRequiredParam",
+    eventType: "REQUIRED_PARAM_ADDED",
+    severity: "breaking",
+    title: "Added Required Parameter",
+    description:
+      "A new required query, header, or path parameter was added to an existing endpoint. Clients that do not send the new parameter will fail request validation.",
+    baseline: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.0.0" },
+      paths: {
+        "/v1/orders": {
+          get: {
+            parameters: [],
+            responses: { "200": { description: "OK" } },
+          },
+        },
+      },
+    },
+    current: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.1.0" },
+      paths: {
+        "/v1/orders": {
+          get: {
+            parameters: [
+              {
+                name: "tenantId",
+                in: "query",
+                required: true,
+                schema: { type: "string" },
+              },
+            ],
+            responses: { "200": { description: "OK" } },
+          },
+        },
+      },
+    },
+  },
+  {
+    id: "paramBecameRequired",
+    eventType: "PARAM_BECAME_REQUIRED",
+    severity: "breaking",
+    title: "Optional Parameter Became Required",
+    description:
+      "A previously optional parameter changed from required: false to required: true. Callers omitting the parameter will now receive 400 Bad Request.",
+    baseline: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.0.0" },
+      paths: {
+        "/v1/orders": {
+          get: {
+            parameters: [
+              {
+                name: "status",
+                in: "query",
+                required: false,
+                schema: { type: "string" },
+              },
+            ],
+            responses: { "200": { description: "OK" } },
+          },
+        },
+      },
+    },
+    current: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.1.0" },
+      paths: {
+        "/v1/orders": {
+          get: {
+            parameters: [
+              {
+                name: "status",
+                in: "query",
+                required: true,
+                schema: { type: "string" },
+              },
+            ],
+            responses: { "200": { description: "OK" } },
+          },
+        },
+      },
+    },
+  },
+  {
+    id: "paramTypeChanged",
+    eventType: "PARAM_TYPE_CHANGED",
+    severity: "breaking",
+    title: "Parameter Type Changed",
+    description:
+      "A parameter's schema type changed (for example, integer to string). Strongly typed SDKs and API gateways may reject or misparse payloads.",
+    baseline: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.0.0" },
+      paths: {
+        "/v1/orders": {
+          get: {
+            parameters: [
+              {
+                name: "limit",
+                in: "query",
+                required: false,
+                schema: { type: "integer" },
+              },
+            ],
+            responses: { "200": { description: "OK" } },
+          },
+        },
+      },
+    },
+    current: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.1.0" },
+      paths: {
+        "/v1/orders": {
+          get: {
+            parameters: [
+              {
+                name: "limit",
+                in: "query",
+                required: false,
+                schema: { type: "string" },
+              },
+            ],
+            responses: { "200": { description: "OK" } },
+          },
+        },
+      },
+    },
+  },
+  {
+    id: "requestBodyBecameRequired",
+    eventType: "REQUEST_BODY_BECAME_REQUIRED",
+    severity: "breaking",
+    title: "Request Body Became Required",
+    description:
+      "An endpoint requestBody changed from optional to required: true. Empty-body POST/PUT calls will fail validation.",
+    baseline: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.0.0" },
+      paths: {
+        "/v1/orders": {
+          post: {
+            requestBody: { required: false },
+            responses: { "201": { description: "Created" } },
+          },
+        },
+      },
+    },
+    current: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.1.0" },
+      paths: {
+        "/v1/orders": {
+          post: {
+            requestBody: { required: true },
+            responses: { "201": { description: "Created" } },
+          },
+        },
+      },
+    },
+  },
+  {
+    id: "removedSuccessResponse",
+    eventType: "RESPONSE_CODE_REMOVED",
+    severity: "breaking",
+    title: "Removed 2xx Success Response",
+    description:
+      "A 2xx success status code present in the baseline spec was removed. Generated client deserializers and contract tests expecting that status will break.",
+    baseline: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.0.0" },
+      paths: {
+        "/v1/orders": {
+          get: {
+            responses: {
+              "200": { description: "OK" },
+              "206": { description: "Partial Content" },
+            },
+          },
+        },
+      },
+    },
+    current: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.1.0" },
+      paths: {
+        "/v1/orders": {
+          get: {
+            responses: {
+              "200": { description: "OK" },
+            },
+          },
+        },
+      },
+    },
+  },
+  {
+    id: "securityChanged",
+    eventType: "SECURITY_CHANGED",
+    severity: "breaking",
+    title: "Security Scheme Changed",
+    description:
+      "An endpoint added or changed its required authentication scheme (for example, adding bearerAuth). Unauthenticated or legacy-token callers will receive 401/403.",
+    baseline: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.0.0" },
+      paths: {
+        "/v1/orders": {
+          get: {
+            responses: { "200": { description: "OK" } },
+          },
+        },
+      },
+    },
+    current: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.1.0" },
+      paths: {
+        "/v1/orders": {
+          get: {
+            security: [{ bearerAuth: [] }],
+            responses: { "200": { description: "OK" } },
+          },
+        },
+      },
+    },
+  },
+  {
+    id: "schemaRequiredFieldAdded",
+    eventType: "SCHEMA_REQUIRED_FIELD_ADDED",
+    severity: "breaking",
+    title: "Added Required Schema Field",
+    description:
+      "A component schema added a new entry to its required array. Existing request payloads omitting this field will fail schema validation.",
+    baseline: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.0.0" },
+      paths: {},
+      components: {
+        schemas: {
+          OrderInput: {
+            type: "object",
+            required: ["sku"],
+            properties: { sku: { type: "string" } },
+          },
+        },
+      },
+    },
+    current: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.1.0" },
+      paths: {},
+      components: {
+        schemas: {
+          OrderInput: {
+            type: "object",
+            required: ["sku", "currency"],
+            properties: {
+              sku: { type: "string" },
+              currency: { type: "string" },
+            },
+          },
+        },
+      },
+    },
+  },
+  {
+    id: "addedEndpoint",
+    eventType: "ENDPOINT_ADDED",
+    severity: "non-breaking",
+    title: "Added New Endpoint",
+    description:
+      "A new HTTP method + path was added without altering existing routes. Additive endpoints are backward compatible for existing clients.",
+    baseline: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.0.0" },
+      paths: {},
+    },
+    current: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.1.0" },
+      paths: {
+        "/v1/orders/{orderId}/refund": {
+          post: {
+            summary: "Refund order",
+            responses: { "202": { description: "Accepted" } },
+          },
+        },
+      },
+    },
+  },
+  {
+    id: "addedOptionalParam",
+    eventType: "OPTIONAL_PARAM_ADDED",
+    severity: "non-breaking",
+    title: "Added Optional Parameter",
+    description:
+      "A new optional parameter (required: false) was added to an existing operation. Existing callers continue working without changes.",
+    baseline: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.0.0" },
+      paths: {
+        "/v1/orders": {
+          get: {
+            parameters: [],
+            responses: { "200": { description: "OK" } },
+          },
+        },
+      },
+    },
+    current: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.1.0" },
+      paths: {
+        "/v1/orders": {
+          get: {
+            parameters: [
+              {
+                name: "cursor",
+                in: "query",
+                required: false,
+                schema: { type: "string" },
+              },
+            ],
+            responses: { "200": { description: "OK" } },
+          },
+        },
+      },
+    },
+  },
+  {
+    id: "deprecatedEndpoint",
+    eventType: "ENDPOINT_DEPRECATED",
+    severity: "non-breaking",
+    title: "Marked Endpoint Deprecated",
+    description:
+      "An existing operation set deprecated: true. Callers still succeed, while SDKs and docs warn consumers to migrate.",
+    baseline: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.0.0" },
+      paths: {
+        "/v1/orders/{orderId}": {
+          get: {
+            responses: { "200": { description: "OK" } },
+          },
+        },
+      },
+    },
+    current: {
+      openapi: "3.0.3",
+      info: { title: "Orders API", version: "1.1.0" },
+      paths: {
+        "/v1/orders/{orderId}": {
+          get: {
+            deprecated: true,
+            responses: { "200": { description: "OK" } },
+          },
+        },
+      },
+    },
+  },
+];
+
+function initRuleMatrix(baselineEl, currentEl, runCompare) {
+  const listEl = document.getElementById("rm-rule-list");
+  const searchEl = document.getElementById("rm-search");
+  const countAllEl = document.getElementById("rm-count-all");
+  const countBreakingEl = document.getElementById("rm-count-breaking");
+  const countSafeEl = document.getElementById("rm-count-safe");
+  const visibleCountEl = document.getElementById("rm-visible-count");
+  const detailTitleEl = document.getElementById("rm-detail-title");
+  const detailIdEl = document.getElementById("rm-detail-id");
+  const detailCodeEl = document.getElementById("rm-detail-code");
+  const detailBadgeEl = document.getElementById("rm-detail-badge");
+  const detailDescEl = document.getElementById("rm-detail-desc");
+  const beforeCodeEl = document.getElementById("rm-before-code");
+  const afterCodeEl = document.getElementById("rm-after-code");
+  const prPreviewEl = document.getElementById("rm-pr-preview");
+  const loadBtn = document.getElementById("rm-load-playground");
+  const severityButtons = Array.from(document.querySelectorAll("[data-rm-severity]"));
+
+  if (!listEl || !searchEl || !detailTitleEl) {
+    return;
+  }
+
+  let activeSeverity = "all";
+  let selectedRuleId = RULE_MATRIX[0].id;
+
+  const breakingTotal = RULE_MATRIX.filter((r) => r.severity === "breaking").length;
+  const safeTotal = RULE_MATRIX.filter((r) => r.severity === "non-breaking").length;
+  if (countAllEl) countAllEl.textContent = String(RULE_MATRIX.length);
+  if (countBreakingEl) countBreakingEl.textContent = String(breakingTotal);
+  if (countSafeEl) countSafeEl.textContent = String(safeTotal);
+
+  function renderDetail(rule) {
+    if (!rule) return;
+    selectedRuleId = rule.id;
+    detailTitleEl.textContent = rule.title;
+    if (detailIdEl) detailIdEl.textContent = rule.id;
+    if (detailCodeEl) detailCodeEl.textContent = rule.eventType;
+    if (detailDescEl) detailDescEl.textContent = rule.description;
+    if (detailBadgeEl) {
+      const isBreaking = rule.severity === "breaking";
+      detailBadgeEl.textContent = isBreaking ? "BREAKING" : "NON-BREAKING";
+      detailBadgeEl.className = `diff-badge ${isBreaking ? "diff-badge-breaking" : "diff-badge-safe"}`;
+    }
+    if (beforeCodeEl) beforeCodeEl.textContent = JSON.stringify(rule.baseline, null, 2);
+    if (afterCodeEl) afterCodeEl.textContent = JSON.stringify(rule.current, null, 2);
+
+    try {
+      const baseSpec = normalizeOpenApiSpec(JSON.stringify(rule.baseline), "Rule baseline");
+      const currSpec = normalizeOpenApiSpec(JSON.stringify(rule.current), "Rule current");
+      const diff = diffOpenApiSpecs(baseSpec, currSpec);
+      if (prPreviewEl) prPreviewEl.textContent = formatPrCommentMarkdown(diff);
+    } catch (err) {
+      if (prPreviewEl) {
+        prPreviewEl.textContent = err instanceof Error ? err.message : String(err);
+      }
+    }
+  }
+
+  function renderRuleList() {
+    const q = searchEl.value.trim().toLowerCase();
+    const filtered = RULE_MATRIX.filter((rule) => {
+      if (activeSeverity !== "all" && rule.severity !== activeSeverity) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        rule.id.toLowerCase().includes(q) ||
+        rule.eventType.toLowerCase().includes(q) ||
+        rule.title.toLowerCase().includes(q) ||
+        rule.description.toLowerCase().includes(q)
+      );
+    });
+
+    if (visibleCountEl) {
+      visibleCountEl.textContent = `${filtered.length} shown`;
+      visibleCountEl.className = `diff-badge ${filtered.length > 0 ? "diff-badge-safe" : "diff-badge-breaking"}`;
+    }
+
+    listEl.innerHTML = "";
+    if (filtered.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "change-empty";
+      empty.textContent = "No rules match the current filter.";
+      listEl.appendChild(empty);
+      return;
+    }
+
+    if (!filtered.some((r) => r.id === selectedRuleId)) {
+      selectedRuleId = filtered[0].id;
+    }
+
+    for (const rule of filtered) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const isBreaking = rule.severity === "breaking";
+      const isSelected = rule.id === selectedRuleId;
+      btn.className = `change-item ${isBreaking ? "change-breaking" : "change-safe"}`;
+      btn.style.width = "100%";
+      btn.style.textAlign = "left";
+      btn.style.cursor = "pointer";
+      btn.style.display = "flex";
+      btn.style.justifyContent = "space-between";
+      btn.style.alignItems = "center";
+      btn.style.gap = "0.5rem";
+      if (isSelected) {
+        btn.style.outline = "2px solid var(--accent)";
+      }
+      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-selected", isSelected ? "true" : "false");
+
+      const left = document.createElement("span");
+      left.style.display = "flex";
+      left.style.flexDirection = "column";
+      left.style.gap = "0.2rem";
+
+      const code = document.createElement("code");
+      code.className = "change-type";
+      code.textContent = `${rule.id} (${rule.eventType})`;
+
+      const title = document.createElement("span");
+      title.className = "change-detail";
+      title.textContent = rule.title;
+
+      left.appendChild(code);
+      left.appendChild(title);
+
+      const pill = document.createElement("span");
+      pill.className = `diff-badge ${isBreaking ? "diff-badge-breaking" : "diff-badge-safe"}`;
+      pill.textContent = isBreaking ? "BREAKING" : "SAFE";
+
+      btn.appendChild(left);
+      btn.appendChild(pill);
+      btn.addEventListener("click", () => {
+        renderDetail(rule);
+        renderRuleList();
+      });
+      listEl.appendChild(btn);
+    }
+
+    const activeRule = filtered.find((r) => r.id === selectedRuleId) || filtered[0];
+    renderDetail(activeRule);
+  }
+
+  for (const btn of severityButtons) {
+    btn.addEventListener("click", () => {
+      activeSeverity = btn.getAttribute("data-rm-severity") || "all";
+      for (const b of severityButtons) {
+        b.classList.toggle("active", b === btn);
+      }
+      renderRuleList();
+    });
+  }
+
+  searchEl.addEventListener("input", renderRuleList);
+
+  if (loadBtn) {
+    loadBtn.addEventListener("click", () => {
+      const rule = RULE_MATRIX.find((r) => r.id === selectedRuleId) || RULE_MATRIX[0];
+      baselineEl.value = JSON.stringify(rule.baseline, null, 2);
+      currentEl.value = JSON.stringify(rule.current, null, 2);
+      runCompare();
+      const playgroundEl = document.getElementById("playground");
+      if (playgroundEl) {
+        playgroundEl.scrollIntoView({ behavior: "smooth" });
+      }
+    });
+  }
+
+  renderRuleList();
 }
 
 if (typeof document !== "undefined") {

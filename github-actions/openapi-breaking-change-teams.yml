@@ -1,0 +1,192 @@
+name: OpenAPI Breaking Change Teams & Summary Alert
+
+on:
+  pull_request:
+    paths:
+      - "openapi.json"
+      - "openapi.yaml"
+      - "openapi.yml"
+      - "**/openapi*.json"
+      - "**/openapi*.yaml"
+  workflow_dispatch:
+    inputs:
+      spec_url:
+        description: "Optional public target OpenAPI spec URL (leave blank to read repo file)"
+        required: false
+        default: ""
+      baseline_spec_url:
+        description: "Optional public baseline OpenAPI spec URL (leave blank to diff against base git ref)"
+        required: false
+        default: ""
+      alert_mode:
+        description: "When to send optional Teams webhook: breaking-only, changes-only, or always"
+        required: false
+        default: "breaking-only"
+      fail_on_breaking:
+        description: "Fail the workflow if breaking changes are detected (true/false)"
+        required: false
+        default: "true"
+
+permissions:
+  contents: read
+
+jobs:
+  openapi-breaking-teams-alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Diff OpenAPI spec and post summary/Teams alert
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          SPEC_URL: ${{ github.event.inputs.spec_url }}
+          BASELINE_SPEC_URL: ${{ github.event.inputs.baseline_spec_url }}
+          ALERT_MODE: ${{ github.event.inputs.alert_mode }}
+          FAIL_ON_BREAKING: ${{ github.event.inputs.fail_on_breaking }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const { execSync } = require("node:child_process");
+
+            function buildPayload() {
+              const specUrl = (process.env.SPEC_URL || "").trim();
+              const baselineUrl = (process.env.BASELINE_SPEC_URL || "").trim();
+              if (specUrl && baselineUrl) {
+                return { specUrl, baselineSpecUrl: baselineUrl };
+              }
+              const candidate = ["openapi.json", "openapi.yaml", "openapi.yml"].find((f) => fs.existsSync(f));
+              if (!candidate) {
+                throw new Error("No openapi.json/yaml file found in repo root and no spec_url/baseline_spec_url provided.");
+              }
+              const specContent = fs.readFileSync(candidate, "utf8");
+              const baseRef = process.env.GITHUB_BASE_REF ? "origin/" + process.env.GITHUB_BASE_REF : "HEAD~1";
+              const baselineSpecContent = execSync("git show " + baseRef + ":" + candidate, { encoding: "utf8" });
+              return { specContent, baselineSpecContent };
+            }
+
+            function buildSummary(first) {
+              const summary = first && first.summary ? first.summary : {};
+              const diff = first && first.diff ? first.diff : null;
+              const breaking = diff && Array.isArray(diff.breakingChanges) ? diff.breakingChanges : [];
+              const nonBreaking = diff && Array.isArray(diff.nonBreakingChanges) ? diff.nonBreakingChanges : [];
+              const breakingCount = diff ? Number(diff.breakingCount ?? breaking.length) : 0;
+              const nonBreakingCount = diff ? Number(diff.nonBreakingCount ?? nonBreaking.length) : 0;
+              const hasBreaking = Boolean(diff && diff.hasBreakingChanges) || breakingCount > 0;
+              const hasAnyChange = hasBreaking || nonBreakingCount > 0;
+
+              const lines = [
+                "## OpenAPI Breaking-Change Diff Summary",
+                "",
+                `Checked \`${summary.title || "OpenAPI Spec"}\` via \`openapi-docs-diff-mcp\` (\`memory=256\`).`,
+                "",
+                "| Metric | Value |",
+                "|---|---:|",
+                `| Endpoints | ${Number(summary.endpointCount ?? summary.totalEndpoints ?? 0)} |`,
+                `| Breaking changes | ${breakingCount} |`,
+                `| Non-breaking changes | ${nonBreakingCount} |`,
+                "",
+              ];
+
+              if (breaking.length > 0) {
+                lines.push("### Breaking Changes");
+                for (const item of breaking.slice(0, 15)) {
+                  const loc = [item.method, item.path].filter(Boolean).join(" ");
+                  lines.push(`- **${item.type || "BREAKING"}**${loc ? ` \`${loc}\`` : ""}: ${item.detail || ""}`);
+                }
+                lines.push("");
+              }
+
+              if (nonBreaking.length > 0) {
+                lines.push("### Non-Breaking Changes");
+                for (const item of nonBreaking.slice(0, 10)) {
+                  const loc = [item.method, item.path].filter(Boolean).join(" ");
+                  lines.push(`- **${item.type || "CHANGE"}**${loc ? ` \`${loc}\`` : ""}: ${item.detail || ""}`);
+                }
+                lines.push("");
+              }
+
+              return {
+                markdown: lines.join("\n"),
+                title: `OpenAPI Diff: ${summary.title || "OpenAPI Spec"}`,
+                hasBreaking,
+                hasAnyChange,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const payload = buildPayload();
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+              });
+
+              if (!res.ok) {
+                throw new Error(`openapi-docs-diff-mcp failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const first = Array.isArray(raw) ? raw[0] : null;
+              const { markdown, title, hasBreaking, hasAnyChange } = buildSummary(first);
+
+              console.log(markdown);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown + "\n");
+              }
+
+              const alertMode = (process.env.ALERT_MODE || "breaking-only").trim().toLowerCase();
+              const shouldNotifyTeams =
+                alertMode === "always" ||
+                (alertMode === "changes-only" && hasAnyChange) ||
+                (alertMode === "breaking-only" && hasBreaking);
+
+              const teamsUrl = process.env.TEAMS_WEBHOOK_URL;
+              if (teamsUrl && shouldNotifyTeams) {
+                const teamsCard = {
+                  "@type": "MessageCard",
+                  "@context": "https://schema.org/extensions",
+                  themeColor: hasBreaking ? "D13438" : "107C10",
+                  summary: title,
+                  title,
+                  text: markdown,
+                };
+                const teamsRes = await fetch(teamsUrl, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(teamsCard),
+                });
+                if (!teamsRes.ok) {
+                  throw new Error(`Teams webhook failed: HTTP ${teamsRes.status}`);
+                }
+              }
+
+              const failOnBreaking = (process.env.FAIL_ON_BREAKING || "true").trim().toLowerCase();
+              if (hasBreaking && failOnBreaking !== "false") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

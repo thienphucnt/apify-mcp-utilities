@@ -35,8 +35,10 @@
       <a class="brand" href="./index.html">apify-mcp-utilities</a>
       <nav class="nav-links" aria-label="Primary">
         <a href="./index.html">Home</a>
+        <a href="#openapi-preset-bar">Diff Presets</a>
         <a href="#playground">Diff Playground</a>
         <a href="#ci-automation">GitHub Actions CI</a>
+        <a href="#rule-matrix">Rule Reference</a>
         <a href="https://apify.com/thienphucnt/openapi-docs-diff-mcp" target="_blank" rel="noopener noreferrer">Apify Actor</a>
       </nav>
     </div>
@@ -63,6 +65,30 @@
         <div class="section-head">
           <h2>Compare Baseline vs. Current OpenAPI JSON</h2>
           <p>Runs locally in your browser with zero network calls. Supports OpenAPI 3.0, OpenAPI 3.1, and Swagger 2.0 JSON documents with local <code>$ref</code> resolution.</p>
+        </div>
+
+        <div id="openapi-preset-bar" class="panel" style="margin-bottom: 1.25rem;">
+          <div class="diff-list-head">
+            <div>
+              <h3 style="margin: 0;">1-Click OpenAPI Diff Presets &amp; 256 MB Launch Bar</h3>
+              <p class="calc-note" style="margin: 0.25rem 0 0;">Load a preset spec pair, inspect live PPE cost ($0.01/diff), or launch <code>openapi-docs-diff-mcp</code> at 256 MB (0.25 CU).</p>
+            </div>
+            <span class="badge">256 MB (0.25 CU)</span>
+          </div>
+
+          <div class="preset-row" aria-label="OpenAPI spec diff presets" style="margin-top: 0.85rem;">
+            <button type="button" class="tab-btn active" data-openapi-preset="orders-breaking">Orders API (Breaking v1.0 -&gt; v1.1)</button>
+            <button type="button" class="tab-btn" data-openapi-preset="auth-breaking">Auth Security Tightening (Breaking)</button>
+            <button type="button" class="tab-btn" data-openapi-preset="additive-safe">Additive Pagination (Non-Breaking)</button>
+          </div>
+
+          <div id="openapi-preset-meta" class="actor-meta" style="margin-top: 0.75rem;" aria-live="polite"></div>
+
+          <div class="hero-actions" style="margin-top: 0.85rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="./quickstart.html?actor=openapi-docs-diff-mcp">Run Builder</a>
+            <button type="button" id="openapi-preset-copy-curl" class="btn btn-ghost">Copy 256 MB curl</button>
+          </div>
         </div>
 
         <div class="panel">
@@ -218,6 +244,82 @@ jobs:
             <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
               <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp" target="_blank" rel="noopener noreferrer">Open on Apify Store</a>
               <a class="btn btn-secondary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp/examples/demo-petstore-openapi-summary" target="_blank" rel="noopener noreferrer">View Demo Output</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="rule-matrix" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Breaking-Change Rule Reference &amp; PR Comment Previewer</h2>
+          <p>
+            Browse every breaking and non-breaking rule checked by <code>openapi-docs-diff-mcp</code>, inspect sample before/after OpenAPI JSON diffs, and preview the exact GitHub PR comment generated in CI.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left">
+              <button type="button" class="tab-btn active" data-rm-severity="all">All Rules (<span id="rm-count-all">0</span>)</button>
+              <button type="button" class="tab-btn" data-rm-severity="breaking">Breaking (<span id="rm-count-breaking">0</span>)</button>
+              <button type="button" class="tab-btn" data-rm-severity="non-breaking">Non-Breaking (<span id="rm-count-safe">0</span>)</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <label class="field" style="margin: 0; min-width: 240px;">
+                <input type="text" id="rm-search" placeholder="Filter rules (e.g. removedEndpoint, security)..." aria-label="Filter OpenAPI diff rules">
+              </label>
+            </div>
+          </div>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div>
+              <div class="diff-list-head">
+                <h3>Rules</h3>
+                <span id="rm-visible-count" class="diff-badge diff-badge-safe">0 shown</span>
+              </div>
+              <div id="rm-rule-list" class="change-list" role="listbox" aria-label="OpenAPI breaking-change rules"></div>
+            </div>
+
+            <div id="rm-detail" class="panel" style="background: var(--bg);">
+              <div class="diff-list-head">
+                <div>
+                  <h3 id="rm-detail-title" style="margin: 0;">Select a rule</h3>
+                  <p class="calc-note" style="margin: 0.25rem 0 0;">Rule ID: <code id="rm-detail-id">removedEndpoint</code> (<code id="rm-detail-code">ENDPOINT_REMOVED</code>)</p>
+                </div>
+                <span id="rm-detail-badge" class="diff-badge diff-badge-breaking">BREAKING</span>
+              </div>
+
+              <p id="rm-detail-desc" class="actor-desc" style="margin-top: 0.75rem;"></p>
+
+              <div class="diff-editors" style="margin-top: 1rem;">
+                <div class="code-panel">
+                  <div class="code-head">
+                    <span>Baseline (Before)</span>
+                  </div>
+                  <pre style="max-height: 190px; overflow: auto;"><code id="rm-before-code"></code></pre>
+                </div>
+                <div class="code-panel">
+                  <div class="code-head">
+                    <span>Current (After)</span>
+                  </div>
+                  <pre style="max-height: 190px; overflow: auto;"><code id="rm-after-code"></code></pre>
+                </div>
+              </div>
+
+              <div class="code-panel" style="margin-top: 1rem;">
+                <div class="code-head">
+                  <span>Sample GitHub PR Comment Preview</span>
+                  <button type="button" class="btn-copy" data-copy-target="rm-pr-preview">Copy PR Comment</button>
+                </div>
+                <pre style="max-height: 220px; overflow: auto;"><code id="rm-pr-preview"></code></pre>
+              </div>
+
+              <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+                <button type="button" id="rm-load-playground" class="btn btn-secondary">Load Sample in Playground</button>
+                <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+              </div>
             </div>
           </div>
         </div>

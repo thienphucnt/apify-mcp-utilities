@@ -241,7 +241,41 @@
     }
   };
 
+  const PRICING_PRESET_META = {
+    "linear-tiers": {
+      id: "linear-tiers",
+      label: "SaaS Seat + AI Add-On Change",
+      summary: "Detects +$2/mo seat price increases on Basic and Plus plus the AI Triage Assistant changelog release.",
+      ppeCost: "$0.01/pricing page, $0.005/changelog, $0.002/diff, $0.003/MCP call",
+      domain: "linear.app",
+      pricingUrl: "https://linear.app/pricing",
+      changelogUrl: "https://linear.app/changelog"
+    },
+    "api-usage": {
+      id: "api-usage",
+      label: "Usage-Based API & Rate-Limit Update",
+      summary: "Captures Developer price drop (-$4/mo), Scale price increase (+$30/mo), and new Dedicated $499/mo tier.",
+      ppeCost: "$0.01/pricing page, $0.005/changelog, $0.002/diff, $0.003/MCP call",
+      domain: "example-api.io",
+      pricingUrl: "https://example-api.io/pricing",
+      changelogUrl: "https://example-api.io/changelog"
+    },
+    "enterprise-shift": {
+      id: "enterprise-shift",
+      label: "Plan Rename & Feature Gating",
+      summary: "Flags retired Legacy Pro tier, Starter retention reduction, and SCIM gating on the Team plan.",
+      ppeCost: "$0.01/pricing page, $0.005/changelog, $0.002/diff, $0.003/MCP call",
+      domain: "example-cloud.com",
+      pricingUrl: "https://example-cloud.com/pricing",
+      changelogUrl: "https://example-cloud.com/changelog"
+    }
+  };
+
   const presetEl = document.getElementById("pm-preset");
+  const presetBarEl = document.getElementById("pricing-preset-bar");
+  const presetMetaEl = document.getElementById("pricing-preset-meta");
+  const presetCopyCurlBtn = document.getElementById("pricing-preset-copy-curl");
+  const presetBtns = Array.from(document.querySelectorAll("[data-pricing-preset]"));
   const baselineEl = document.getElementById("pm-baseline");
   const currentEl = document.getElementById("pm-current");
   const errorEl = document.getElementById("pm-error");
@@ -535,8 +569,64 @@
     }
   }
 
+  let activePresetId = "linear-tiers";
+
+  function buildPresetCurl(id) {
+    const meta = PRICING_PRESET_META[id] || PRICING_PRESET_META["linear-tiers"];
+    const payload = JSON.stringify({
+      targets: [
+        {
+          domain: meta.domain,
+          pricingUrl: meta.pricingUrl,
+          changelogUrl: meta.changelogUrl
+        }
+      ],
+      computeDiff: true
+    });
+    return (
+      'curl -sS -X POST "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256" ' +
+      '-H "Authorization: Bearer $APIFY_TOKEN" ' +
+      '-H "Content-Type: application/json" ' +
+      "-d '" + payload + "'"
+    );
+  }
+
+  function syncPresetBar(id) {
+    const resolved = PRICING_PRESET_META[id] ? id : "linear-tiers";
+    activePresetId = resolved;
+    const meta = PRICING_PRESET_META[resolved];
+    if (presetEl && presetEl.value !== resolved) {
+      presetEl.value = resolved;
+    }
+    presetBtns.forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-pricing-preset") === resolved);
+    });
+    if (presetMetaEl) {
+      presetMetaEl.innerHTML =
+        "<span><strong>" + meta.label + ":</strong> " + meta.summary + "</span>" +
+        "<span>PPE: <strong>" + meta.ppeCost + "</strong> | Container: <strong>256 MB (0.25 CU)</strong> | Peak RSS: 122.24 MB</span>";
+    }
+  }
+
   if (presetEl) {
-    presetEl.addEventListener("change", () => loadPreset(presetEl.value));
+    presetEl.addEventListener("change", () => {
+      syncPresetBar(presetEl.value);
+      loadPreset(presetEl.value);
+    });
+  }
+  if (presetBarEl && presetBtns.length > 0) {
+    presetBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-pricing-preset") || "linear-tiers";
+        syncPresetBar(id);
+        loadPreset(id);
+      });
+    });
+  }
+  if (presetCopyCurlBtn) {
+    presetCopyCurlBtn.addEventListener("click", () => {
+      copyText(buildPresetCurl(activePresetId), presetCopyCurlBtn);
+    });
   }
   document.getElementById("pm-run")?.addEventListener("click", runPreview);
   document.getElementById("pm-swap")?.addEventListener("click", () => {
@@ -576,6 +666,7 @@
     });
   });
 
+  syncPresetBar("linear-tiers");
   loadPreset("linear-tiers");
 })();
 
@@ -833,10 +924,234 @@ function buildPricingSampleOutput(opts) {
   renderBuilder();
 })();
 
+const WEBHOOK_SCENARIOS = {
+  "price-increase": {
+    label: "Price Increase + Changelog",
+    pricingSummary: "Plus monthlyPrice: $14 -> $16 (+14%)",
+    changelogSummary: "2026-12-18: AI Triage Assistant general availability",
+    severityColor: 15158332,
+    alertCount: 1,
+    updateCount: 2
+  },
+  "new-tier": {
+    label: "New Enterprise Tier",
+    pricingSummary: "Added Dedicated tier at $499/mo; Scale SLA 99.9% -> 99.95%",
+    changelogSummary: "2026-12-22: Audit logs and 99.95% SLA on Scale",
+    severityColor: 3066993,
+    alertCount: 0,
+    updateCount: 3
+  },
+  "tier-retired": {
+    label: "Legacy Tier Retired",
+    pricingSummary: "Removed Legacy Pro ($79/mo); Team monthlyPrice: $49 -> $59",
+    changelogSummary: "2026-12-20: Retired Legacy Pro plan for new signups",
+    severityColor: 15105570,
+    alertCount: 2,
+    updateCount: 1
+  }
+};
+
+function buildWebhookPayload(opts) {
+  const o = opts || {};
+  const target = o.target === "discord" || o.target === "teams" ? o.target : "slack";
+  const scenarioKey = WEBHOOK_SCENARIOS[o.scenario] ? o.scenario : "price-increase";
+  const scenario = WEBHOOK_SCENARIOS[scenarioKey];
+  const domain = sanitizeTargetDomain(o.domain, "");
+  const pricingUrl = "https://" + domain + "/pricing";
+  const storeUrl = "https://apify.com/thienphucnt/saas-pricing-changelog-monitor";
+
+  if (target === "discord") {
+    return {
+      username: "SaaS Pricing Monitor",
+      embeds: [
+        {
+          title: "Pricing & Changelog Update: " + domain,
+          url: pricingUrl,
+          color: scenario.severityColor,
+          fields: [
+            {
+              name: "Pricing Diff",
+              value: scenario.pricingSummary,
+              inline: false
+            },
+            {
+              name: "Changelog",
+              value: scenario.changelogSummary,
+              inline: false
+            },
+            {
+              name: "Alerts / Updates",
+              value: scenario.alertCount + " alert(s), " + scenario.updateCount + " update(s)",
+              inline: true
+            },
+            {
+              name: "Run Cost",
+              value: "$0.017 (256 MB / 0.25 CU)",
+              inline: true
+            }
+          ],
+          footer: {
+            text: "saas-pricing-changelog-monitor | Apify Store"
+          },
+          timestamp: "2026-12-25T00:00:00.000Z"
+        }
+      ]
+    };
+  }
+
+  if (target === "teams") {
+    return {
+      type: "message",
+      attachments: [
+        {
+          contentType: "application/vnd.microsoft.card.adaptive",
+          content: {
+            $schema: "http://adaptivecards.io/schemas/adaptive-card.json",
+            type: "AdaptiveCard",
+            version: "1.4",
+            body: [
+              {
+                type: "TextBlock",
+                text: "SaaS Pricing & Changelog Alert: " + domain,
+                weight: "Bolder",
+                size: "Medium"
+              },
+              {
+                type: "FactSet",
+                facts: [
+                  { title: "Domain", value: domain },
+                  { title: "Pricing Diff", value: scenario.pricingSummary },
+                  { title: "Changelog", value: scenario.changelogSummary },
+                  { title: "Counts", value: scenario.alertCount + " alert(s), " + scenario.updateCount + " update(s)" },
+                  { title: "Actor Memory", value: "256 MB (0.25 CU)" }
+                ]
+              }
+            ],
+            actions: [
+              {
+                type: "Action.OpenUrl",
+                title: "Inspect Pricing Page",
+                url: pricingUrl
+              },
+              {
+                type: "Action.OpenUrl",
+                title: "Run on Apify (256 MB)",
+                url: storeUrl
+              }
+            ]
+          }
+        }
+      ]
+    };
+  }
+
+  return {
+    text: "SaaS Pricing & Changelog Alert (" + domain + "): " + scenario.pricingSummary,
+    blocks: [
+      {
+        type: "header",
+        text: {
+          type: "plain_text",
+          text: "Pricing & Changelog Alert: " + domain
+        }
+      },
+      {
+        type: "section",
+        fields: [
+          {
+            type: "mrkdwn",
+            text: "*Domain:*\n<" + pricingUrl + "|" + domain + ">"
+          },
+          {
+            type: "mrkdwn",
+            text: "*Summary:*\n" + scenario.alertCount + " alert(s), " + scenario.updateCount + " update(s)"
+          }
+        ]
+      },
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: "*Pricing Diff:* " + scenario.pricingSummary + "\n*Changelog:* " + scenario.changelogSummary
+        }
+      },
+      {
+        type: "context",
+        elements: [
+          {
+            type: "mrkdwn",
+            text: "Source: <" + storeUrl + "|saas-pricing-changelog-monitor> | 256 MB (0.25 CU)"
+          }
+        ]
+      }
+    ]
+  };
+}
+
+(function initWebhookSimulator() {
+  if (typeof document === "undefined") return;
+  const targetEl = document.getElementById("ws-target");
+  const scenarioEl = document.getElementById("ws-scenario");
+  const domainEl = document.getElementById("ws-domain");
+  const targetLabelEl = document.getElementById("ws-target-label");
+  const payloadOutEl = document.getElementById("ws-payload-output");
+  const summaryEl = document.getElementById("ws-summary");
+  const copyBtn = document.getElementById("ws-copy-json");
+
+  if (!targetEl || !scenarioEl || !domainEl || !payloadOutEl) return;
+
+  const LABELS = {
+    slack: "Slack Block Kit Payload",
+    discord: "Discord Embed Payload",
+    teams: "MS Teams Adaptive Card Payload"
+  };
+
+  function renderWebhook() {
+    const target = targetEl.value;
+    const scenario = scenarioEl.value;
+    const domain = domainEl.value;
+    const payload = buildWebhookPayload({ target, scenario, domain });
+    const jsonText = JSON.stringify(payload, null, 2);
+
+    if (targetLabelEl) {
+      targetLabelEl.textContent = LABELS[target] || LABELS.slack;
+    }
+    payloadOutEl.textContent = jsonText;
+    if (summaryEl) {
+      summaryEl.textContent =
+        (LABELS[target] || LABELS.slack) +
+        " (" +
+        jsonText.length +
+        " bytes). Pairs with n8n or GitHub Actions at $0.017 per 256 MB check.";
+    }
+  }
+
+  [targetEl, scenarioEl, domainEl].forEach((el) => {
+    el.addEventListener("input", renderWebhook);
+    el.addEventListener("change", renderWebhook);
+  });
+
+  if (copyBtn) {
+    copyBtn.addEventListener("click", () => {
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(payloadOutEl.textContent || "").then(() => {
+        const prev = copyBtn.textContent;
+        copyBtn.textContent = "Copied";
+        setTimeout(() => {
+          copyBtn.textContent = prev;
+        }, 1400);
+      });
+    });
+  }
+
+  renderWebhook();
+})();
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     buildPricingRunInput,
     buildPricingRunSnippet,
-    buildPricingSampleOutput
+    buildPricingSampleOutput,
+    buildWebhookPayload
   };
 }

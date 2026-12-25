@@ -1,0 +1,157 @@
+name: Shopify Catalog Weekly Digest
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      store_urls_json:
+        description: "JSON array of public Shopify store URLs"
+        required: false
+        default: '["https://allbirds.com"]'
+      max_products_per_store:
+        description: "Maximum products to extract per store (1-5000)"
+        required: false
+        default: "25"
+      include_tech_stack:
+        description: "Detect Shopify theme and public apps/pixels"
+        required: false
+        default: "true"
+      include_collections:
+        description: "Fetch /collections.json count"
+        required: false
+        default: "true"
+      digest_mode:
+        description: "When to send optional Slack webhook: always or discounted-only"
+        required: false
+        default: "always"
+
+permissions:
+  contents: read
+
+jobs:
+  shopify-weekly-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch Shopify catalog and tech-stack digest via Apify
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          STORE_URLS_JSON: ${{ github.event.inputs.store_urls_json }}
+          MAX_PRODUCTS: ${{ github.event.inputs.max_products_per_store }}
+          INCLUDE_TECH_STACK: ${{ github.event.inputs.include_tech_stack }}
+          INCLUDE_COLLECTIONS: ${{ github.event.inputs.include_collections }}
+          DIGEST_MODE: ${{ github.event.inputs.digest_mode }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const rawUrls = (process.env.STORE_URLS_JSON || "").trim();
+              const storeUrls = rawUrls ? JSON.parse(rawUrls) : ["https://allbirds.com"];
+              if (!Array.isArray(storeUrls) || storeUrls.length === 0) {
+                throw new Error("store_urls_json must be a non-empty JSON array.");
+              }
+
+              const maxProductsPerStore = Math.max(1, Math.min(5000, Number.parseInt(process.env.MAX_PRODUCTS || "25", 10) || 25));
+              const includeTechStack = (process.env.INCLUDE_TECH_STACK || "true").trim() !== "false";
+              const includeCollections = (process.env.INCLUDE_COLLECTIONS || "true").trim() !== "false";
+              const digestMode = (process.env.DIGEST_MODE || "always").trim();
+
+              const payload = {
+                storeUrls,
+                maxProductsPerStore,
+                includeTechStack,
+                includeCollections,
+                requestDelayMs: 250,
+              };
+
+              const url = "https://api.apify.com/v2/acts/thienphucnt~shopify-catalog-techstack-mcp/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(url, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+              });
+
+              if (!res.ok) {
+                throw new Error(`shopify-catalog-techstack-mcp failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const items = await res.json();
+              const records = Array.isArray(items) ? items : [];
+              const summaries = records.filter((r) => r && r.recordType === "store-summary");
+              const products = records.filter((r) => r && r.recordType === "product");
+
+              const lines = [
+                "## Weekly Shopify Catalog & Tech-Stack Digest",
+                "",
+                "| Store | Currency | Products | In Stock | Discounted | Avg Price | Theme | Detected Apps |",
+                "|---|---|---:|---:|---:|---:|---|---|",
+              ];
+
+              let anyDiscounted = false;
+              for (const s of summaries) {
+                const name = s.storeName || s.storeUrl || "unknown";
+                const currency = s.currency || "n/a";
+                const count = typeof s.productsExtracted === "number" ? s.productsExtracted : 0;
+                const inStock = typeof s.inStockCount === "number" ? s.inStockCount : 0;
+                const discounted = typeof s.discountedCount === "number" ? s.discountedCount : 0;
+                if (discounted > 0) anyDiscounted = true;
+                const avgPrice = typeof s.avgPrice === "number" ? s.avgPrice.toFixed(2) : "n/a";
+                const theme = s.themeName || "unknown";
+                const apps = Array.isArray(s.detectedApps) && s.detectedApps.length > 0 ? s.detectedApps.slice(0, 5).join(", ") : "none";
+
+                lines.push(`| ${name} | ${currency} | ${count} | ${inStock} | ${discounted} | ${avgPrice} | ${theme} | ${apps} |`);
+              }
+
+              const discountedProducts = products
+                .filter((p) => typeof p.discountPercent === "number" && p.discountPercent > 0)
+                .sort((a, b) => b.discountPercent - a.discountPercent)
+                .slice(0, 10);
+
+              if (discountedProducts.length > 0) {
+                lines.push("", "### Top Discounted Products");
+                for (const p of discountedProducts) {
+                  lines.push(`- ${p.title} (${p.discountPercent}% off, min ${p.minPrice}) - ${p.url}`);
+                }
+              }
+
+              const digest = lines.join("\n");
+              console.log(digest);
+
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, digest + "\n");
+              }
+
+              const slackUrl = process.env.SLACK_WEBHOOK_URL;
+              if (slackUrl && (digestMode === "always" || anyDiscounted)) {
+                const slackRes = await fetch(slackUrl, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ text: digest }),
+                });
+                if (!slackRes.ok) {
+                  throw new Error(`Slack webhook failed: HTTP ${slackRes.status}`);
+                }
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

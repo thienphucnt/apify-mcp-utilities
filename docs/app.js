@@ -37,6 +37,13 @@
         detectedApps: ["Klaviyo", "Recharge", "Gorgias", "Judge.me"],
         source: "public_storefront_json",
       },
+      sampleInput: {
+        storeUrl: "https://www.allbirds.com",
+        maxProducts: 20,
+      },
+      templateLabel: "Google Sheets & CSV Pack",
+      templateHref:
+        "https://github.com/thienphucnt/apify-mcp-utilities/tree/main/sheets-csv",
     },
     {
       slug: "saas-pricing-changelog-monitor",
@@ -78,6 +85,12 @@
           ],
         },
       },
+      sampleInput: {
+        mode: "pricing",
+        url: "https://linear.app/pricing",
+      },
+      templateLabel: "Pricing Previewer + n8n",
+      templateHref: "./pricing-monitor.html",
     },
     {
       slug: "openapi-docs-diff-mcp",
@@ -125,6 +138,12 @@
           },
         ],
       },
+      sampleInput: {
+        mode: "summarize",
+        specUrl: "https://petstore3.swagger.io/api/v3/openapi.json",
+      },
+      templateLabel: "OpenAPI Diff Playground",
+      templateHref: "./diff.html",
     },
     {
       slug: "status-page-sla-monitor",
@@ -170,6 +189,11 @@
           maxDurationMinutes: 18,
         },
       },
+      sampleInput: {
+        statusUrl: "https://www.githubstatus.com/api/v2/summary.json",
+      },
+      templateLabel: "SLA Calculator + n8n",
+      templateHref: "./tools.html",
     },
     {
       slug: "regulatory-feed-structurer",
@@ -211,6 +235,14 @@
           },
         ],
       },
+      sampleInput: {
+        source: "federal_register",
+        agency: "SEC",
+        limit: 5,
+      },
+      templateLabel: "n8n SEC EDGAR Digest",
+      templateHref:
+        "https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/sec-edgar-compliance-digest.json",
     },
   ];
 
@@ -576,12 +608,359 @@
     });
   }
 
+  function initConsoleLauncher() {
+    const actorSelect = document.getElementById("launcher-actor");
+    const metaEl = document.getElementById("launcher-meta");
+    const consoleBtn = document.getElementById("launcher-console-btn");
+    const demoBtn = document.getElementById("launcher-demo-btn");
+    const templateBtn = document.getElementById("launcher-template-btn");
+    const curlEl = document.getElementById("launcher-curl");
+
+    if (!actorSelect || !metaEl || !consoleBtn || !demoBtn || !templateBtn || !curlEl) return;
+
+    actorSelect.innerHTML = ACTORS.map(
+      (a) => `<option value="${a.slug}">${a.name} (RSS ${a.rssMb})</option>`
+    ).join("");
+
+    function update() {
+      const actor = ACTORS.find((a) => a.slug === actorSelect.value) || ACTORS[0];
+      const consoleUrl = `https://console.apify.com/actors/thienphucnt~${actor.slug}?memory=256`;
+      const isExternalTemplate = actor.templateHref && actor.templateHref.startsWith("http");
+
+      metaEl.textContent =
+        `Measured RSS: ${actor.rssMb} (${(256 - actor.peakRssMb).toFixed(1)} MB headroom at 256 MB). ` +
+        `Batch: $${actor.batchUnitUsd.toFixed(3)} (${actor.batchUnitLabel}) | MCP: $${actor.mcpCallUsd.toFixed(3)}/call.`;
+
+      consoleBtn.href = consoleUrl;
+      demoBtn.href = actor.demoTaskUrl;
+      templateBtn.href = actor.templateHref || "./quickstart.html";
+      templateBtn.textContent = actor.templateLabel || "Open Template";
+      if (isExternalTemplate) {
+        templateBtn.target = "_blank";
+        templateBtn.rel = "noopener noreferrer";
+      } else {
+        templateBtn.removeAttribute("target");
+        templateBtn.removeAttribute("rel");
+      }
+
+      const payloadJson = JSON.stringify(actor.sampleInput || {});
+      curlEl.textContent =
+        `curl -sS -X POST "https://api.apify.com/v2/acts/thienphucnt~${actor.slug}/runs?memory=256&waitForFinish=60" \\\n` +
+        `  -H "Authorization: Bearer <APIFY_TOKEN>" \\\n` +
+        `  -H "Content-Type: application/json" \\\n` +
+        `  -d '${payloadJson}'`;
+    }
+
+    actorSelect.addEventListener("change", update);
+    update();
+  }
+
+  const TEMPLATES = [
+    {
+      id: "openapi-breaking-change-alert",
+      title: "OpenAPI Breaking-Change Slack Alert",
+      platform: "n8n",
+      actor: "openapi-docs-diff-mcp",
+      channel: "Slack",
+      path: "n8n/openapi-breaking-change-alert.json",
+      summary: "Polls OpenAPI diff output and posts Slack Block Kit alerts when breaking endpoint or schema changes appear.",
+    },
+    {
+      id: "openapi-breaking-change-discord-alert",
+      title: "OpenAPI Breaking-Change Discord Alert",
+      platform: "n8n",
+      actor: "openapi-docs-diff-mcp",
+      channel: "Discord",
+      path: "n8n/openapi-breaking-change-discord-alert.json",
+      summary: "Sends Discord webhook embeds listing breaking API changes detected by openapi-docs-diff-mcp.",
+    },
+    {
+      id: "regulatory-feed-slack-alert",
+      title: "Regulatory Feed Slack Alert",
+      platform: "n8n",
+      actor: "regulatory-feed-structurer",
+      channel: "Slack",
+      path: "n8n/regulatory-feed-slack-alert.json",
+      summary: "Posts Federal Register and SEC EDGAR rule updates to Slack via Block Kit when new filings or notices arrive.",
+    },
+    {
+      id: "saas-pricing-discord-alert",
+      title: "SaaS Pricing Discord Alert",
+      platform: "n8n",
+      actor: "saas-pricing-changelog-monitor",
+      channel: "Discord",
+      path: "n8n/saas-pricing-discord-alert.json",
+      summary: "Detects competitor pricing tier or changelog changes and posts a Discord embed summary.",
+    },
+    {
+      id: "saas-pricing-slack-alert",
+      title: "SaaS Pricing Slack Alert",
+      platform: "n8n",
+      actor: "saas-pricing-changelog-monitor",
+      channel: "Slack",
+      path: "n8n/saas-pricing-slack-alert.json",
+      summary: "Monitors public SaaS pricing pages and sends Slack alerts on plan additions, removals, or price shifts.",
+    },
+    {
+      id: "sec-edgar-async-webhook-digest",
+      title: "SEC EDGAR Async Webhook Digest",
+      platform: "n8n",
+      actor: "regulatory-feed-structurer",
+      channel: "Webhook",
+      path: "n8n/sec-edgar-async-webhook-digest.json",
+      summary: "Triggers an async Apify run with webhook secret verification and forwards normalized SEC EDGAR filings.",
+    },
+    {
+      id: "sec-edgar-compliance-digest",
+      title: "SEC EDGAR Compliance Slack Digest",
+      platform: "n8n",
+      actor: "regulatory-feed-structurer",
+      channel: "Slack",
+      path: "n8n/sec-edgar-compliance-digest.json",
+      summary: "Scheduled compliance digest summarizing new SEC EDGAR submissions into a Slack channel.",
+    },
+    {
+      id: "shopify-catalog-discord-alert",
+      title: "Shopify Catalog Discord Alert",
+      platform: "n8n",
+      actor: "shopify-catalog-techstack-mcp",
+      channel: "Discord",
+      path: "n8n/shopify-catalog-discord-alert.json",
+      summary: "Tracks public Shopify storefront catalog changes and sends Discord embeds on new or discounted products.",
+    },
+    {
+      id: "shopify-catalog-price-drop-alert",
+      title: "Shopify Catalog Price-Drop Slack Alert",
+      platform: "n8n",
+      actor: "shopify-catalog-techstack-mcp",
+      channel: "Slack",
+      path: "n8n/shopify-catalog-price-drop-alert.json",
+      summary: "Watches competitor Shopify /products.json feeds and alerts Slack when product prices drop.",
+    },
+    {
+      id: "status-page-sla-discord-alert",
+      title: "Status Page SLA Discord Alert",
+      platform: "n8n",
+      actor: "status-page-sla-monitor",
+      channel: "Discord",
+      path: "n8n/status-page-sla-discord-alert.json",
+      summary: "Posts Discord embeds with indicator, active incidents, and changed fields from vendor status pages.",
+    },
+    {
+      id: "status-page-sla-incident-alert",
+      title: "Status Page SLA Incident Slack Alert",
+      platform: "n8n",
+      actor: "status-page-sla-monitor",
+      channel: "Slack",
+      path: "n8n/status-page-sla-incident-alert.json",
+      summary: "Polls Statuspage.io, Instatus, or RSS feeds and alerts Slack when vendor incidents open or escalate.",
+    },
+    {
+      id: "status-page-teams-alert",
+      title: "Status Page MS Teams Alert",
+      platform: "n8n",
+      actor: "status-page-sla-monitor",
+      channel: "MS Teams",
+      path: "n8n/status-page-teams-alert.json",
+      summary: "Sends Microsoft Teams Adaptive Card notifications on vendor status page degradations.",
+    },
+    {
+      id: "openapi-breaking-change-check",
+      title: "OpenAPI Breaking-Change CI Gate",
+      platform: "github-actions",
+      actor: "openapi-docs-diff-mcp",
+      channel: "GitHub Step Summary",
+      path: "github-actions/openapi-breaking-change-check.yml",
+      summary: "Fails PR checks on breaking OpenAPI 2.0/3.0/3.1 changes and writes a diff table to $GITHUB_STEP_SUMMARY.",
+    },
+    {
+      id: "openapi-matrix-diff-check",
+      title: "OpenAPI Multi-Spec Matrix Diff",
+      platform: "github-actions",
+      actor: "openapi-docs-diff-mcp",
+      channel: "GitHub Step Summary",
+      path: "github-actions/openapi-matrix-diff-check.yml",
+      summary: "Runs parallel matrix diff checks across multiple OpenAPI specs in one repository.",
+    },
+    {
+      id: "openapi-pr-comment-diff",
+      title: "OpenAPI PR Comment Diff",
+      platform: "github-actions",
+      actor: "openapi-docs-diff-mcp",
+      channel: "GitHub PR Comment",
+      path: "github-actions/openapi-pr-comment-diff.yml",
+      summary: "Posts a sticky Markdown breaking-change summary directly on pull requests.",
+    },
+    {
+      id: "openapi-release-notes",
+      title: "OpenAPI Release Notes Generator",
+      platform: "github-actions",
+      actor: "openapi-docs-diff-mcp",
+      channel: "GitHub Release",
+      path: "github-actions/openapi-release-notes.yml",
+      summary: "Generates Markdown API release notes from OpenAPI diffs into $GITHUB_STEP_SUMMARY and release bodies.",
+    },
+    {
+      id: "regulatory-feed-weekly-digest",
+      title: "Regulatory Feed Weekly Digest Action",
+      platform: "github-actions",
+      actor: "regulatory-feed-structurer",
+      channel: "GitHub Step Summary",
+      path: "github-actions/regulatory-feed-weekly-digest.yml",
+      summary: "Weekly scheduled GitHub Action summarizing Federal Register and SEC EDGAR updates.",
+    },
+    {
+      id: "saas-pricing-issue-digest",
+      title: "SaaS Pricing GitHub Issue Digest",
+      platform: "github-actions",
+      actor: "saas-pricing-changelog-monitor",
+      channel: "GitHub Issue",
+      path: "github-actions/saas-pricing-issue-digest.yml",
+      summary: "Opens or updates a GitHub Issue whenever tracked competitor SaaS pricing tiers change.",
+    },
+    {
+      id: "saas-pricing-weekly-digest",
+      title: "SaaS Pricing Weekly Digest Action",
+      platform: "github-actions",
+      actor: "saas-pricing-changelog-monitor",
+      channel: "GitHub Step Summary",
+      path: "github-actions/saas-pricing-weekly-digest.yml",
+      summary: "Scheduled workflow writing weekly competitor pricing and changelog diffs to $GITHUB_STEP_SUMMARY.",
+    },
+    {
+      id: "shopify-catalog-weekly-digest",
+      title: "Shopify Catalog Weekly Digest Action",
+      platform: "github-actions",
+      actor: "shopify-catalog-techstack-mcp",
+      channel: "GitHub Step Summary",
+      path: "github-actions/shopify-catalog-weekly-digest.yml",
+      summary: "Weekly Shopify catalog summary and top discounted products written to $GITHUB_STEP_SUMMARY.",
+    },
+    {
+      id: "status-page-sla-weekly-digest",
+      title: "Status Page SLA Weekly Digest Action",
+      platform: "github-actions",
+      actor: "status-page-sla-monitor",
+      channel: "GitHub Step Summary",
+      path: "github-actions/status-page-sla-weekly-digest.yml",
+      summary: "Weekly vendor SLA and incident count rollup written to $GITHUB_STEP_SUMMARY.",
+    },
+  ];
+
+  function initTemplateFinder() {
+    const platformTabsEl = document.getElementById("tf-platform-tabs");
+    const actorSelectEl = document.getElementById("tf-actor");
+    const channelSelectEl = document.getElementById("tf-channel");
+    const countEl = document.getElementById("tf-count");
+    const gridEl = document.getElementById("tf-grid");
+
+    if (!platformTabsEl || !actorSelectEl || !channelSelectEl || !countEl || !gridEl) return;
+
+    let activePlatform = "all";
+
+    for (const a of ACTORS) {
+      const opt = document.createElement("option");
+      opt.value = a.slug;
+      opt.textContent = a.shortLabel + " (" + a.slug + ")";
+      actorSelectEl.appendChild(opt);
+    }
+
+    const channels = Array.from(new Set(TEMPLATES.map((t) => t.channel))).sort();
+    for (const ch of channels) {
+      const opt = document.createElement("option");
+      opt.value = ch;
+      opt.textContent = ch;
+      channelSelectEl.appendChild(opt);
+    }
+
+    function renderTemplates() {
+      const actorFilter = actorSelectEl.value;
+      const channelFilter = channelSelectEl.value;
+
+      const filtered = TEMPLATES.filter((t) => {
+        if (activePlatform !== "all" && t.platform !== activePlatform) return false;
+        if (actorFilter !== "all" && t.actor !== actorFilter) return false;
+        if (channelFilter !== "all" && t.channel !== channelFilter) return false;
+        return true;
+      });
+
+      countEl.textContent = `Showing ${filtered.length} of ${TEMPLATES.length} templates`;
+
+      if (filtered.length === 0) {
+        gridEl.innerHTML =
+          '<p class="calc-note">No templates match this filter combination. Reset one of the filters above.</p>';
+        return;
+      }
+
+      gridEl.innerHTML = filtered
+        .map((t) => {
+          const rawUrl = `https://raw.githubusercontent.com/thienphucnt/apify-mcp-utilities/main/${t.path}`;
+          const blobUrl = `https://github.com/thienphucnt/apify-mcp-utilities/blob/main/${t.path}`;
+          const consoleUrl = `https://console.apify.com/actors/thienphucnt~${t.actor}?memory=256`;
+          const platformLabel = t.platform === "n8n" ? "n8n" : "GitHub Actions";
+
+          return `
+            <article class="actor-card">
+              <div class="actor-top">
+                <h3>${t.title}</h3>
+                <span class="price-pill">${platformLabel} | ${t.channel}</span>
+              </div>
+              <p class="actor-desc">${t.summary}</p>
+              <div class="tool-list">
+                <span class="tool-chip">${t.actor}</span>
+                <span class="tool-chip">memory=256</span>
+              </div>
+              <div class="actor-links">
+                <button type="button" class="btn-copy tf-copy-raw" data-raw-url="${rawUrl}">Copy Raw URL</button>
+                <a href="${blobUrl}" target="_blank" rel="noopener noreferrer">View Source</a>
+                <a href="${consoleUrl}" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    platformTabsEl.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-tf-platform]");
+      if (!btn) return;
+      activePlatform = btn.getAttribute("data-tf-platform") || "all";
+      for (const el of platformTabsEl.querySelectorAll(".tab-btn")) {
+        el.classList.toggle("active", el.getAttribute("data-tf-platform") === activePlatform);
+      }
+      renderTemplates();
+    });
+
+    actorSelectEl.addEventListener("change", renderTemplates);
+    channelSelectEl.addEventListener("change", renderTemplates);
+
+    gridEl.addEventListener("click", async (event) => {
+      const btn = event.target.closest(".tf-copy-raw");
+      if (!btn) return;
+      const url = btn.getAttribute("data-raw-url") || "";
+      const original = btn.textContent;
+      try {
+        await navigator.clipboard.writeText(url);
+        btn.textContent = "Copied";
+      } catch (_err) {
+        btn.textContent = "Select & Copy";
+      }
+      setTimeout(() => {
+        btn.textContent = original;
+      }, 1400);
+    });
+
+    renderTemplates();
+  }
+
   if (typeof document !== "undefined") {
     renderActors();
+    initConsoleLauncher();
     initSamplePreviews();
     initCalculator();
     initCostEstimator();
     initConfigGenerator();
     initCopyButtons();
+    initTemplateFinder();
   }
 })();

@@ -38,6 +38,8 @@
         <a href="#run-builder">Run-Link Builder</a>
         <a href="#mcp-tester">MCP Deep-Link Tester</a>
         <a href="#n8n-customizer">n8n Customizer</a>
+        <a href="#payload-preset">Payload Presets</a>
+        <a href="#schema-inspector">Schema Inspector</a>
         <a href="./diff.html">OpenAPI Diff</a>
         <a href="./tools.html">Pricing &amp; SLA</a>
       </nav>
@@ -56,6 +58,8 @@
           <a class="btn btn-primary" href="#run-builder">Build Batch Run</a>
           <a class="btn btn-secondary" href="#mcp-tester">Test Standby MCP</a>
           <a class="btn btn-secondary" href="#n8n-customizer">Customize n8n JSON</a>
+          <a class="btn btn-secondary" href="#payload-preset">Payload Presets</a>
+          <a class="btn btn-secondary" href="#schema-inspector">Schema Inspector</a>
           <a class="btn btn-ghost" href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Apify Store Profile</a>
         </div>
       </div>
@@ -66,6 +70,32 @@
         <div class="section-head">
           <h2>1. Apify Run-Link &amp; 256 MB REST Curl Builder</h2>
           <p>All five utilities run under 130 MB RSS in local benchmarks, so pinning <code>memory=256</code> (0.25 CU) cuts Apify platform compute cost by 4x compared to the 1024 MB default.</p>
+        </div>
+
+        <div id="quickstart-preset-bar" class="panel" style="margin-bottom: 1.25rem;">
+          <div class="diff-list-head">
+            <div>
+              <h3 style="margin: 0;">5-Actor 256 MB Quick-Launch Preset Bar</h3>
+              <p class="calc-note" style="margin: 0.25rem 0 0;">Pick any utility to prefill the 256 MB builder below, inspect PPE unit pricing, or launch directly on Apify.</p>
+            </div>
+            <span class="badge">256 MB (0.25 CU)</span>
+          </div>
+
+          <div class="preset-row" aria-label="5-Actor 256 MB quick-launch presets" style="margin-top: 0.85rem;">
+            <button type="button" class="tab-btn active" data-quickstart-preset="shopify-catalog-techstack-mcp">Shopify Catalog</button>
+            <button type="button" class="tab-btn" data-quickstart-preset="saas-pricing-changelog-monitor">SaaS Pricing</button>
+            <button type="button" class="tab-btn" data-quickstart-preset="openapi-docs-diff-mcp">OpenAPI Diff</button>
+            <button type="button" class="tab-btn" data-quickstart-preset="status-page-sla-monitor">Statuspage SLA</button>
+            <button type="button" class="tab-btn" data-quickstart-preset="regulatory-feed-structurer">SEC &amp; Fed Reg</button>
+          </div>
+
+          <div id="quickstart-preset-meta" class="actor-meta" style="margin-top: 0.75rem;" aria-live="polite"></div>
+
+          <div class="hero-actions" style="margin-top: 0.85rem; margin-bottom: 0;">
+            <a id="quickstart-preset-run-link" class="btn btn-primary" href="https://apify.com/thienphucnt/shopify-catalog-techstack-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a id="quickstart-preset-demo-link" class="btn btn-secondary" href="https://apify.com/thienphucnt/shopify-catalog-techstack-mcp/examples/demo-allbirds-shopify-catalog" target="_blank" rel="noopener noreferrer">View Live Demo Task</a>
+            <button type="button" id="quickstart-preset-copy-curl" class="btn btn-ghost">Copy 256 MB curl</button>
+          </div>
         </div>
 
         <div class="panel calc-grid">
@@ -235,6 +265,128 @@
 
             <p class="calc-note">
               Set <code>APIFY_TOKEN</code> (and your selected webhook env var) in n8n environment variables. When a webhook secret is generated, the workflow adds an <code>X-Webhook-Secret: {{ $env.N8N_WEBHOOK_SECRET }}</code> header without hardcoding the secret in JSON.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="payload-preset" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>4. 1-Click Actor Payload Presets (256 MB Bearer cURL &amp; Node)</h2>
+          <p>Pick any of the five Actors to load its exact verified preset from <code>payloads/</code> and copy a <code>memory=256</code> REST <code>curl</code> or Node.js <code>fetch</code> snippet using <code>&lt;APIFY_TOKEN&gt;</code> placeholders.</p>
+        </div>
+
+        <div class="panel calc-grid">
+          <div class="calc-controls">
+            <label class="field">
+              <span>Actor Payload Preset</span>
+              <select id="preset-actor"></select>
+            </label>
+            <div class="code-panel">
+              <div class="code-head">
+                <span id="preset-json-label">Verified Preset JSON (payloads/)</span>
+                <button type="button" class="btn-copy" data-copy-target="preset-json-output">Copy Payload JSON</button>
+              </div>
+              <pre><code id="preset-json-output"></code></pre>
+            </div>
+            <div class="hero-actions" style="margin-bottom: 0;">
+              <a id="preset-github-link" class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/tree/main/payloads" target="_blank" rel="noopener noreferrer">View Raw Preset on GitHub</a>
+              <a id="preset-store-link" class="btn btn-ghost" href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Open Actor in Store</a>
+            </div>
+          </div>
+
+          <div class="calc-results">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>1-Click <code>memory=256</code> Bearer cURL</span>
+                <button type="button" class="btn-copy" data-copy-target="preset-curl-output">Copy cURL</button>
+              </div>
+              <pre><code id="preset-curl-output"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>1-Click <code>memory=256</code> Bearer Node.js (ESM)</span>
+                <button type="button" class="btn-copy" data-copy-target="preset-node-output">Copy Node</button>
+              </div>
+              <pre><code id="preset-node-output"></code></pre>
+            </div>
+
+            <p class="calc-note">
+              Replace <code>&lt;APIFY_TOKEN&gt;</code> with your Apify personal API token (or read from <code>process.env.APIFY_TOKEN</code>). All presets target public business, developer, or government endpoints only.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="schema-inspector" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>5. Sample Output &amp; JSON Schema Inspector</h2>
+          <p>Inspect the exact dataset JSON structure, field descriptions, and Pay-Per-Event pricing breakdown for each of the five Actors before clicking Run in the Apify Console.</p>
+        </div>
+
+        <div class="panel calc-grid">
+          <div class="calc-controls">
+            <label class="field">
+              <span>Inspect Actor Output</span>
+              <select id="si-actor"></select>
+            </label>
+            <div class="code-panel">
+              <div class="code-head">
+                <span id="si-json-label">Sample Dataset Item JSON</span>
+                <button type="button" class="btn-copy" data-copy-target="si-sample-json">Copy Sample JSON</button>
+              </div>
+              <pre><code id="si-sample-json"></code></pre>
+            </div>
+            <div class="hero-actions" style="margin-bottom: 0;">
+              <a id="si-store-link" class="btn btn-primary" href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Run in Apify Store</a>
+              <a id="si-demo-link" class="btn btn-secondary" href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">View Live Demo Task</a>
+            </div>
+          </div>
+
+          <div class="calc-results">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>Normalized Output Fields</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Field</th>
+                      <th>Type</th>
+                      <th>Description</th>
+                    </tr>
+                  </thead>
+                  <tbody id="si-fields-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>Pay-Per-Event (PPE) Breakdown</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Event</th>
+                      <th>Price (USD)</th>
+                      <th>Trigger</th>
+                    </tr>
+                  </thead>
+                  <tbody id="si-ppe-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <p class="calc-note">
+              All five Actors run browserless at <code>memory=256</code> (0.25 CU) and extract public business, developer, or government data only with zero personal PII.
             </p>
           </div>
         </div>

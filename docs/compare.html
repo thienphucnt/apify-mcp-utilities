@@ -35,7 +35,9 @@
       <a class="brand" href="./index.html">apify-mcp-utilities</a>
       <nav class="nav-links" aria-label="Primary">
         <a href="./index.html">Home</a>
+        <a href="#top2-roi-bar">Top 2 Launch Bar</a>
         <a href="#roi-calculator">ROI Calculator</a>
+        <a href="#ppe-estimator">PPE Budget Estimator</a>
         <a href="#matrix">Comparison Matrix</a>
         <a href="./diff.html">OpenAPI Diff</a>
         <a href="./tools.html">Pricing &amp; SLA</a>
@@ -75,6 +77,23 @@
             <span class="stat-label">Standby MCP Tool Call</span>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section id="top2-roi-bar" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Top-2 Actor ROI &amp; 256 MB Launch Bar</h2>
+          <p>Compare monthly CI and monitoring cost at <code>256 MB</code> (0.25 CU) against a $49/mo fixed SaaS seat, then launch either Actor in one click.</p>
+        </div>
+
+        <div class="preset-row" aria-label="Top 2 monthly cadence presets" style="margin-bottom: 1rem;">
+          <button type="button" class="tab-btn top2-cadence-btn" data-runs="30">Daily (30/mo)</button>
+          <button type="button" class="tab-btn top2-cadence-btn active" data-runs="250">CI/CD PRs (250/mo)</button>
+          <button type="button" class="tab-btn top2-cadence-btn" data-runs="720">Hourly (720/mo)</button>
+        </div>
+
+        <div id="top2-roi-cards" class="actor-grid" aria-live="polite"></div>
       </div>
     </section>
 
@@ -244,6 +263,7 @@
               <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp" target="_blank" rel="noopener noreferrer">Open on Apify</a>
               <a class="btn btn-secondary" href="./diff.html">Try Browser Diff</a>
               <a class="btn btn-ghost" href="./quickstart.html?actor=openapi-docs-diff-mcp">Run Builder</a>
+              <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/tree/main/github-actions/openapi-diff-composite" target="_blank" rel="noopener noreferrer">Composite CI Action</a>
             </div>
           </article>
 
@@ -265,6 +285,68 @@
               <a class="btn btn-ghost" href="./quickstart.html?actor=saas-pricing-changelog-monitor">Run Builder</a>
             </div>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="ppe-estimator" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>4. 5-Actor PPE Budget &amp; Monthly Run Estimator</h2>
+          <p>Enter a monthly budget to see how many <code>256 MB</code> (0.25 CU) batch runs or Standby MCP tool calls each of the 5 Actors delivers with zero fixed fees.</p>
+        </div>
+
+        <div class="panel">
+          <div class="calc-grid" style="margin-bottom: 1.5rem;">
+            <div class="calc-controls">
+              <label class="field">
+                <span>Monthly Budget (USD)</span>
+                <input id="ppe-budget-usd" type="number" min="1" max="5000" step="1" value="10">
+              </label>
+
+              <div class="preset-row" aria-label="Budget presets">
+                <button type="button" class="tab-btn ppe-budget-preset" data-budget="5">$5/mo (Apify Free Tier)</button>
+                <button type="button" class="tab-btn ppe-budget-preset" data-budget="10">$10/mo</button>
+                <button type="button" class="tab-btn ppe-budget-preset" data-budget="25">$25/mo</button>
+                <button type="button" class="tab-btn ppe-budget-preset" data-budget="50">$50/mo</button>
+              </div>
+            </div>
+
+            <div class="calc-controls">
+              <label class="field">
+                <span>Execution Mode</span>
+                <select id="ppe-mode">
+                  <option value="batch">Batch Run (256 MB / 0.25 CU)</option>
+                  <option value="mcp">Standby MCP Tool Call (/mcp)</option>
+                </select>
+              </label>
+
+              <label class="field" id="ppe-shopify-wrap">
+                <span>Shopify Products per Store Scan (Batch): <strong id="ppe-shopify-label">50</strong></span>
+                <input id="ppe-shopify-products" type="range" min="0" max="500" step="10" value="50">
+              </label>
+            </div>
+          </div>
+
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9375rem;">
+              <thead>
+                <tr style="border-bottom: 1px solid var(--border); color: var(--muted);">
+                  <th style="padding: 0.75rem;">Actor</th>
+                  <th style="padding: 0.75rem;">PPE + 256 MB Compute / Unit</th>
+                  <th style="padding: 0.75rem;">Peak RSS</th>
+                  <th style="padding: 0.75rem;">Est. Monthly Runs</th>
+                  <th style="padding: 0.75rem;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="ppe-estimator-body" aria-live="polite"></tbody>
+            </table>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1.25rem; margin-bottom: 0;">
+            <button type="button" id="ppe-copy-md" class="btn btn-secondary">Copy 5-Actor Budget Table</button>
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Browse All 5 Actors on Apify</a>
+          </div>
         </div>
       </div>
     </section>

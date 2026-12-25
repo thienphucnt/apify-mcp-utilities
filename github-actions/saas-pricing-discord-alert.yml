@@ -1,0 +1,168 @@
+name: SaaS Pricing & Changelog Discord Alert
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      targets_json:
+        description: "JSON array of public SaaS targets ({domain, pricingUrl, changelogUrl})"
+        required: false
+        default: '[{"domain":"linear.app","pricingUrl":"https://linear.app/pricing","changelogUrl":"https://linear.app/changelog"}]'
+      alert_mode:
+        description: "When to send optional Discord webhook: changes-only or always"
+        required: false
+        default: "changes-only"
+      max_entries_per_changelog:
+        description: "Maximum changelog entries to extract per target (1-100)"
+        required: false
+        default: "10"
+
+permissions:
+  contents: read
+
+jobs:
+  pricing-discord-alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch SaaS pricing diffs and post summary/Discord alert
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TARGETS_JSON: ${{ github.event.inputs.targets_json }}
+          ALERT_MODE: ${{ github.event.inputs.alert_mode }}
+          MAX_ENTRIES: ${{ github.event.inputs.max_entries_per_changelog }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function buildSummary(items) {
+              const lines = [
+                "## SaaS Pricing & Changelog Summary",
+                "",
+                `Checked ${items.length} target(s) via \`saas-pricing-changelog-monitor\` (\`memory=256\`).`,
+                "",
+                "| Domain | Tiers | Changelog Entries | Status |",
+                "|---|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              const detailLines = [];
+
+              for (const item of items) {
+                const domain = item.domain || item.pricingUrl || "unknown";
+                const tiers = Array.isArray(item.pricingTiers) ? item.pricingTiers.length : 0;
+                const entries = Array.isArray(item.changelogEntries) ? item.changelogEntries.length : 0;
+                const diff = item.diff || null;
+                const changed = Boolean(diff && diff.hasChanged);
+                if (changed) anyChanged = true;
+
+                lines.push(`| ${domain} | ${tiers} | ${entries} | ${changed ? "CHANGED" : "no change"} |`);
+
+                if (changed && diff) {
+                  detailLines.push(`### ${domain} Changes`);
+                  if (Array.isArray(diff.addedTiers) && diff.addedTiers.length > 0) {
+                    detailLines.push(`- Added tiers: ${diff.addedTiers.join(", ")}`);
+                  }
+                  if (Array.isArray(diff.removedTiers) && diff.removedTiers.length > 0) {
+                    detailLines.push(`- Removed tiers: ${diff.removedTiers.join(", ")}`);
+                  }
+                  if (Array.isArray(diff.priceChanges) && diff.priceChanges.length > 0) {
+                    for (const pc of diff.priceChanges.slice(0, 10)) {
+                      detailLines.push(`- Price change (${pc.planName} ${pc.field}): ${pc.previousValue} -> ${pc.currentValue}`);
+                    }
+                  }
+                  if (Array.isArray(diff.newChangelogEntries) && diff.newChangelogEntries.length > 0) {
+                    for (const entry of diff.newChangelogEntries.slice(0, 5)) {
+                      detailLines.push(`- New changelog: ${entry.title}${entry.publishedAt ? ` (${entry.publishedAt})` : ""}`);
+                    }
+                  }
+                  detailLines.push("");
+                }
+              }
+
+              if (detailLines.length > 0) {
+                lines.push("", ...detailLines);
+              }
+
+              return { summary: lines.join("\n"), anyChanged };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const targets = parseJsonEnv(process.env.TARGETS_JSON, [
+                {
+                  domain: "linear.app",
+                  pricingUrl: "https://linear.app/pricing",
+                  changelogUrl: "https://linear.app/changelog",
+                },
+              ]);
+              if (!Array.isArray(targets) || targets.length === 0) {
+                throw new Error("targets_json must be a non-empty JSON array.");
+              }
+
+              const maxEntriesPerChangelog = Math.max(1, Math.min(100, Number.parseInt(process.env.MAX_ENTRIES || "10", 10) || 10));
+              const alertMode = (process.env.ALERT_MODE || "changes-only").trim().toLowerCase();
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  targets,
+                  computeDiff: true,
+                  snapshotStoreKey: "github-actions-pricing-discord-alert",
+                  maxEntriesPerChangelog,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`saas-pricing-changelog-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const items = Array.isArray(raw) ? raw : [];
+              const { summary, anyChanged } = buildSummary(items);
+
+              console.log(summary);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
+              }
+
+              const discordUrl = process.env.DISCORD_WEBHOOK_URL;
+              if (discordUrl && (alertMode === "always" || anyChanged)) {
+                const content = summary.length > 1950 ? summary.slice(0, 1947) + "..." : summary;
+                const discordRes = await fetch(discordUrl, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ content }),
+                });
+                if (!discordRes.ok) {
+                  throw new Error(`Discord webhook failed: HTTP ${discordRes.status}`);
+                }
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '
