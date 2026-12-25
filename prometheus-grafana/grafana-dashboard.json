@@ -1,0 +1,114 @@
+{
+  "title": "Apify MCP Utilities - Vendor SLA, SaaS Pricing & Regulatory Monitor",
+  "uid": "apify-mcp-utilities-sla",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "tags": ["apify", "mcp", "sla", "pricing", "compliance"],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Vendor Status Up (1=Operational, 0.5=Minor, 0=Major)",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "apify_vendor_status_up",
+          "legendFormat": "{{vendor}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Active Vendor Incidents",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 0 },
+      "targets": [
+        {
+          "expr": "apify_vendor_active_incidents",
+          "legendFormat": "{{vendor}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Vendor Incident MTTR (Minutes)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 0 },
+      "targets": [
+        {
+          "expr": "apify_vendor_mttr_minutes",
+          "legendFormat": "{{vendor}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Standby MCP Endpoint Health",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 6 },
+      "targets": [
+        {
+          "expr": "apify_mcp_standby_up",
+          "legendFormat": "{{actor}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Standby MCP /health Latency (ms)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 6 },
+      "targets": [
+        {
+          "expr": "apify_mcp_standby_latency_ms",
+          "legendFormat": "{{actor}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "SaaS Pricing & Changelog Changes Detected",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 12 },
+      "targets": [
+        {
+          "expr": "apify_saas_pricing_changed",
+          "legendFormat": "changed {{domain}}"
+        },
+        {
+          "expr": "apify_saas_price_changes_total",
+          "legendFormat": "price_diffs {{domain}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "New Regulatory Alerts (SEC EDGAR & Federal Register)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 12 },
+      "targets": [
+        {
+          "expr": "apify_regulatory_new_alerts_total",
+          "legendFormat": "{{source}} ({{target}})"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Exporter Scrape Errors",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 18 },
+      "targets": [
+        {
+          "expr": "apify_exporter_scrape_errors_total",
+          "legendFormat": "{{actor}}"
+        }
+      ]
+    }
+  ]
+}

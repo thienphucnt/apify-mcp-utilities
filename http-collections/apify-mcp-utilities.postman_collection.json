@@ -1,0 +1,350 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+    "name": "Apify MCP Utilities (5 Actors + Standby MCP)",
+    "description": "Batch API (memory=256) and Standby Streamable HTTP MCP (/mcp, /health) requests for all 5 browserless TypeScript Apify Actors. Set the collection variable APIFY_TOKEN before running.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "APIFY_TOKEN",
+      "value": "",
+      "type": "string",
+      "description": "Your Apify API token for Authorization: Bearer {{APIFY_TOKEN}}"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Batch Actor Runs (memory=256)",
+      "item": [
+        {
+          "name": "Shopify Catalog & Tech-Stack (Allbirds)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{APIFY_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"storeUrls\": [\"https://allbirds.com\"],\n  \"maxProductsPerStore\": 10,\n  \"includeTechStack\": true,\n  \"includeCollections\": true,\n  \"requestDelayMs\": 250\n}"
+            },
+            "url": {
+              "raw": "https://api.apify.com/v2/acts/thienphucnt~shopify-catalog-techstack-mcp/run-sync-get-dataset-items?memory=256",
+              "protocol": "https",
+              "host": ["api", "apify", "com"],
+              "path": ["v2", "acts", "thienphucnt~shopify-catalog-techstack-mcp", "run-sync-get-dataset-items"],
+              "query": [{ "key": "memory", "value": "256" }]
+            }
+          }
+        },
+        {
+          "name": "SaaS Pricing & Changelog Monitor (Linear)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{APIFY_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targets\": [\n    {\n      \"domain\": \"linear.app\",\n      \"pricingUrl\": \"https://linear.app/pricing\",\n      \"changelogUrl\": \"https://linear.app/changelog\"\n    }\n  ],\n  \"snapshotStoreKey\": \"saas-pricing-changelog-snapshots\",\n  \"computeDiff\": true,\n  \"maxEntriesPerChangelog\": 10,\n  \"requestDelayMs\": 300,\n  \"requestTimeoutMs\": 15000\n}"
+            },
+            "url": {
+              "raw": "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256",
+              "protocol": "https",
+              "host": ["api", "apify", "com"],
+              "path": ["v2", "acts", "thienphucnt~saas-pricing-changelog-monitor", "run-sync-get-dataset-items"],
+              "query": [{ "key": "memory", "value": "256" }]
+            }
+          }
+        },
+        {
+          "name": "OpenAPI Docs & Breaking-Change Diff (Petstore)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{APIFY_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"specUrl\": \"https://petstore3.swagger.io/api/v3/openapi.json\",\n  \"includeSchemas\": true,\n  \"maxEndpoints\": 100,\n  \"timeoutMs\": 15000\n}"
+            },
+            "url": {
+              "raw": "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=256",
+              "protocol": "https",
+              "host": ["api", "apify", "com"],
+              "path": ["v2", "acts", "thienphucnt~openapi-docs-diff-mcp", "run-sync-get-dataset-items"],
+              "query": [{ "key": "memory", "value": "256" }]
+            }
+          }
+        },
+        {
+          "name": "Status Page & SLA Monitor (GitHub Status)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{APIFY_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statusUrls\": [\"https://www.githubstatus.com/api/v2/summary.json\"],\n  \"snapshotStoreKey\": \"STATUS_SNAPSHOTS\",\n  \"includeResolved\": false,\n  \"maxIncidents\": 10,\n  \"computeDiff\": true,\n  \"requestTimeoutMs\": 15000,\n  \"requestDelayMs\": 250\n}"
+            },
+            "url": {
+              "raw": "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256",
+              "protocol": "https",
+              "host": ["api", "apify", "com"],
+              "path": ["v2", "acts", "thienphucnt~status-page-sla-monitor", "run-sync-get-dataset-items"],
+              "query": [{ "key": "memory", "value": "256" }]
+            }
+          }
+        },
+        {
+          "name": "Regulatory Feed Structurer (Federal Register + SEC EDGAR)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{APIFY_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"auto\",\n  \"query\": \"artificial intelligence\",\n  \"ciks\": [\"0000320193\"],\n  \"forms\": [\"10-K\", \"10-Q\", \"8-K\"],\n  \"secUserAgent\": \"YourCompanyComplianceBot/1.0 (compliance@example.com)\",\n  \"maxItems\": 10,\n  \"snapshotKey\": \"REGULATORY_ALERT_SNAPSHOTS\",\n  \"requestTimeoutMs\": 15000,\n  \"secRequestDelayMs\": 150\n}"
+            },
+            "url": {
+              "raw": "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256",
+              "protocol": "https",
+              "host": ["api", "apify", "com"],
+              "path": ["v2", "acts", "thienphucnt~regulatory-feed-structurer", "run-sync-get-dataset-items"],
+              "query": [{ "key": "memory", "value": "256" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Standby MCP Health Checks (/health)",
+      "item": [
+        {
+          "name": "Health - shopify-catalog-techstack-mcp",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{APIFY_TOKEN}}" }],
+            "url": {
+              "raw": "https://thienphucnt--shopify-catalog-techstack-mcp.apify.actor/health",
+              "protocol": "https",
+              "host": ["thienphucnt--shopify-catalog-techstack-mcp", "apify", "actor"],
+              "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "Health - saas-pricing-changelog-monitor",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{APIFY_TOKEN}}" }],
+            "url": {
+              "raw": "https://thienphucnt--saas-pricing-changelog-monitor.apify.actor/health",
+              "protocol": "https",
+              "host": ["thienphucnt--saas-pricing-changelog-monitor", "apify", "actor"],
+              "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "Health - openapi-docs-diff-mcp",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{APIFY_TOKEN}}" }],
+            "url": {
+              "raw": "https://thienphucnt--openapi-docs-diff-mcp.apify.actor/health",
+              "protocol": "https",
+              "host": ["thienphucnt--openapi-docs-diff-mcp", "apify", "actor"],
+              "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "Health - status-page-sla-monitor",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{APIFY_TOKEN}}" }],
+            "url": {
+              "raw": "https://thienphucnt--status-page-sla-monitor.apify.actor/health",
+              "protocol": "https",
+              "host": ["thienphucnt--status-page-sla-monitor", "apify", "actor"],
+              "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "Health - regulatory-feed-structurer",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{APIFY_TOKEN}}" }],
+            "url": {
+              "raw": "https://thienphucnt--regulatory-feed-structurer.apify.actor/health",
+              "protocol": "https",
+              "host": ["thienphucnt--regulatory-feed-structurer", "apify", "actor"],
+              "path": ["health"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Standby MCP JSON-RPC (/mcp)",
+      "item": [
+        {
+          "name": "MCP initialize (shopify-catalog-techstack-mcp)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{APIFY_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json, text/event-stream" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"initialize\",\n  \"params\": {\n    \"protocolVersion\": \"2025-03-26\",\n    \"capabilities\": {},\n    \"clientInfo\": { \"name\": \"postman-client\", \"version\": \"1.0.0\" }\n  }\n}"
+            },
+            "url": {
+              "raw": "https://thienphucnt--shopify-catalog-techstack-mcp.apify.actor/mcp",
+              "protocol": "https",
+              "host": ["thienphucnt--shopify-catalog-techstack-mcp", "apify", "actor"],
+              "path": ["mcp"]
+            }
+          }
+        },
+        {
+          "name": "MCP tools/list (shopify-catalog-techstack-mcp)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{APIFY_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json, text/event-stream" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"tools/list\",\n  \"params\": {}\n}"
+            },
+            "url": {
+              "raw": "https://thienphucnt--shopify-catalog-techstack-mcp.apify.actor/mcp",
+              "protocol": "https",
+              "host": ["thienphucnt--shopify-catalog-techstack-mcp", "apify", "actor"],
+              "path": ["mcp"]
+            }
+          }
+        },
+        {
+          "name": "MCP tools/call - get_shopify_catalog",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{APIFY_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json, text/event-stream" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"get_shopify_catalog\",\n    \"arguments\": {\n      \"storeUrl\": \"https://allbirds.com\",\n      \"maxProducts\": 5,\n      \"includeTechStack\": true\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "https://thienphucnt--shopify-catalog-techstack-mcp.apify.actor/mcp",
+              "protocol": "https",
+              "host": ["thienphucnt--shopify-catalog-techstack-mcp", "apify", "actor"],
+              "path": ["mcp"]
+            }
+          }
+        },
+        {
+          "name": "MCP tools/call - extract_saas_pricing",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{APIFY_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json, text/event-stream" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 4,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"extract_saas_pricing\",\n    \"arguments\": {\n      \"url\": \"https://linear.app/pricing\"\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "https://thienphucnt--saas-pricing-changelog-monitor.apify.actor/mcp",
+              "protocol": "https",
+              "host": ["thienphucnt--saas-pricing-changelog-monitor", "apify", "actor"],
+              "path": ["mcp"]
+            }
+          }
+        },
+        {
+          "name": "MCP tools/call - summarize_openapi_spec",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{APIFY_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json, text/event-stream" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 5,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"summarize_openapi_spec\",\n    \"arguments\": {\n      \"specUrl\": \"https://petstore3.swagger.io/api/v3/openapi.json\",\n      \"maxEndpoints\": 25\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "https://thienphucnt--openapi-docs-diff-mcp.apify.actor/mcp",
+              "protocol": "https",
+              "host": ["thienphucnt--openapi-docs-diff-mcp", "apify", "actor"],
+              "path": ["mcp"]
+            }
+          }
+        },
+        {
+          "name": "MCP tools/call - check_status_page",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{APIFY_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json, text/event-stream" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 6,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"check_status_page\",\n    \"arguments\": {\n      \"url\": \"https://www.githubstatus.com/api/v2/summary.json\",\n      \"maxIncidents\": 5\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "https://thienphucnt--status-page-sla-monitor.apify.actor/mcp",
+              "protocol": "https",
+              "host": ["thienphucnt--status-page-sla-monitor", "apify", "actor"],
+              "path": ["mcp"]
+            }
+          }
+        },
+        {
+          "name": "MCP tools/call - fetch_federal_register",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{APIFY_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json, text/event-stream" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 7,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"fetch_federal_register\",\n    \"arguments\": {\n      \"query\": \"artificial intelligence\",\n      \"maxItems\": 5\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "https://thienphucnt--regulatory-feed-structurer.apify.actor/mcp",
+              "protocol": "https",
+              "host": ["thienphucnt--regulatory-feed-structurer", "apify", "actor"],
+              "path": ["mcp"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

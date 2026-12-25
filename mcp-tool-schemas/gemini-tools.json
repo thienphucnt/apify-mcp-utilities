@@ -1,0 +1,555 @@
+{
+  "schemaVersion": "1.0",
+  "provider": "gemini",
+  "authHeader": "Authorization: Bearer <APIFY_TOKEN>",
+  "rateLimits": {
+    "perMinute": 10,
+    "perSession": 50
+  },
+  "tools": [
+    {
+      "functionDeclarations": [
+        {
+          "name": "summarize_openapi_spec",
+          "description": "Fetch and parse a public OpenAPI 2.0/3.0/3.1 JSON or YAML specification into a token-efficient structured endpoint, auth, and parameter summary.",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "specUrl": {
+                "type": "STRING",
+                "description": "Public HTTP/HTTPS URL to an OpenAPI JSON or YAML spec."
+              },
+              "specContent": {
+                "type": "STRING",
+                "description": "Optional raw OpenAPI JSON or YAML content string."
+              },
+              "includeSchemas": {
+                "type": "BOOLEAN",
+                "description": "Include compact component/definition schema summaries."
+              },
+              "maxEndpoints": {
+                "type": "INTEGER",
+                "description": "Maximum endpoints to return (1..2000)."
+              },
+              "timeoutMs": {
+                "type": "INTEGER",
+                "description": "HTTP fetch timeout in milliseconds."
+              }
+            },
+            "required": []
+          }
+        },
+        {
+          "name": "diff_openapi_specs",
+          "description": "Compare a baseline and current public OpenAPI 2.0/3.0/3.1 JSON or YAML specification and classify breaking vs. non-breaking API changes.",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "specUrl": {
+                "type": "STRING",
+                "description": "Current public OpenAPI spec URL."
+              },
+              "specContent": {
+                "type": "STRING",
+                "description": "Optional raw current OpenAPI JSON/YAML content."
+              },
+              "baselineSpecUrl": {
+                "type": "STRING",
+                "description": "Baseline public OpenAPI spec URL."
+              },
+              "baselineSpecContent": {
+                "type": "STRING",
+                "description": "Optional raw baseline OpenAPI JSON/YAML content."
+              },
+              "includeSchemas": {
+                "type": "BOOLEAN",
+                "description": "Include compact component/definition schema summaries."
+              },
+              "maxEndpoints": {
+                "type": "INTEGER",
+                "description": "Maximum endpoints to return (1..2000)."
+              },
+              "timeoutMs": {
+                "type": "INTEGER",
+                "description": "HTTP fetch timeout in milliseconds."
+              }
+            },
+            "required": []
+          }
+        },
+        {
+          "name": "discover_openapi_url",
+          "description": "Probe common public OpenAPI/Swagger endpoints (/openapi.json, /openapi.yaml, /swagger.json, /v3/api-docs, etc.) on a base API or docs domain.",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "baseUrl": {
+                "type": "STRING",
+                "description": "Base HTTP/HTTPS URL of the API or developer docs domain."
+              },
+              "timeoutMs": {
+                "type": "INTEGER",
+                "description": "Per-probe timeout in milliseconds."
+              }
+            },
+            "required": [
+              "baseUrl"
+            ]
+          }
+        },
+        {
+          "name": "fetch_federal_register",
+          "description": "Query and normalize public Federal Register documents (rules, proposed rules, notices) by agency slug, document type, or keyword.",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "query": {
+                "type": "STRING",
+                "description": "Optional keyword query for Federal Register documents."
+              },
+              "agencies": {
+                "type": "ARRAY",
+                "description": "Optional Federal Register agency slugs.",
+                "items": {
+                  "type": "STRING"
+                }
+              },
+              "documentTypes": {
+                "type": "ARRAY",
+                "description": "Optional document types (RULE, PRORULE, NOTICE, PRESDOCU).",
+                "items": {
+                  "type": "STRING"
+                }
+              },
+              "maxItems": {
+                "type": "INTEGER",
+                "description": "Maximum normalized alerts to return (default 20)."
+              },
+              "requestTimeoutMs": {
+                "type": "INTEGER",
+                "description": "HTTP fetch timeout in milliseconds (default 15000)."
+              },
+              "baseUrl": {
+                "type": "STRING",
+                "description": "Federal Register API documents endpoint."
+              }
+            },
+            "required": []
+          }
+        },
+        {
+          "name": "fetch_sec_submissions",
+          "description": "Fetch and normalize recent SEC EDGAR public company filings (10-K, 10-Q, 8-K, etc.) for a CIK with compliant User-Agent header.",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "cik": {
+                "type": "STRING",
+                "description": "Public company CIK (e.g., '0000320193' or '320193')."
+              },
+              "forms": {
+                "type": "ARRAY",
+                "description": "Optional SEC form types to include.",
+                "items": {
+                  "type": "STRING"
+                }
+              },
+              "secUserAgent": {
+                "type": "STRING",
+                "description": "Descriptive User-Agent following SEC fair-access policy."
+              },
+              "maxItems": {
+                "type": "INTEGER",
+                "description": "Maximum normalized filings to return (default 20)."
+              },
+              "requestTimeoutMs": {
+                "type": "INTEGER",
+                "description": "HTTP fetch timeout in milliseconds (default 15000)."
+              },
+              "baseUrl": {
+                "type": "STRING",
+                "description": "SEC EDGAR submissions base URL."
+              }
+            },
+            "required": [
+              "cik"
+            ]
+          }
+        },
+        {
+          "name": "diff_regulatory_alerts",
+          "description": "Compare current normalized regulatory alerts against a prior baseline to surface only newly published rules or SEC filings.",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "target": {
+                "type": "STRING",
+                "description": "Target identifier (e.g. CIK or agency feed key)."
+              },
+              "previousAlerts": {
+                "type": "ARRAY",
+                "nullable": true,
+                "description": "Prior normalized alert array, or null for an initial baseline.",
+                "items": {
+                  "type": "OBJECT"
+                }
+              },
+              "currentAlerts": {
+                "type": "ARRAY",
+                "description": "Current normalized alert array.",
+                "items": {
+                  "type": "OBJECT"
+                }
+              }
+            },
+            "required": [
+              "target",
+              "previousAlerts",
+              "currentAlerts"
+            ]
+          }
+        },
+        {
+          "name": "extract_saas_pricing",
+          "description": "Extract and normalize structured B2B SaaS pricing tiers (plan name, monthly/annual price, currency, billing unit, features) from a public pricing URL.",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "url": {
+                "type": "STRING",
+                "description": "Public http/https URL of the SaaS pricing page."
+              },
+              "requestTimeoutMs": {
+                "type": "INTEGER",
+                "description": "HTTP fetch timeout in milliseconds (default 15000)."
+              }
+            },
+            "required": [
+              "url"
+            ]
+          }
+        },
+        {
+          "name": "extract_saas_changelog",
+          "description": "Extract normalized release notes and changelog entries from a public SaaS changelog HTML page or RSS/Atom feed.",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "url": {
+                "type": "STRING",
+                "description": "Public http/https URL of the SaaS changelog page or RSS/Atom feed."
+              },
+              "maxEntries": {
+                "type": "INTEGER",
+                "description": "Maximum changelog entries to return (default 20)."
+              },
+              "requestTimeoutMs": {
+                "type": "INTEGER",
+                "description": "HTTP fetch timeout in milliseconds (default 15000)."
+              }
+            },
+            "required": [
+              "url"
+            ]
+          }
+        },
+        {
+          "name": "diff_saas_snapshot",
+          "description": "Compute a deterministic semantic diff (added/removed tiers, price changes, new changelog entries) between a prior snapshot and current extraction.",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "domain": {
+                "type": "STRING",
+                "description": "Target SaaS domain name (e.g. linear.app)."
+              },
+              "previousSnapshot": {
+                "type": "OBJECT",
+                "nullable": true,
+                "description": "Prior extracted snapshot object, or null for an initial baseline."
+              },
+              "currentPricingTiers": {
+                "type": "ARRAY",
+                "description": "Optional current normalized pricing tiers.",
+                "items": {
+                  "type": "OBJECT"
+                }
+              },
+              "currentChangelogEntries": {
+                "type": "ARRAY",
+                "description": "Optional current normalized changelog entries.",
+                "items": {
+                  "type": "OBJECT"
+                }
+              },
+              "pricingUrl": {
+                "type": "STRING",
+                "nullable": true,
+                "description": "Optional pricing page URL."
+              },
+              "changelogUrl": {
+                "type": "STRING",
+                "nullable": true,
+                "description": "Optional changelog URL."
+              },
+              "rssUrl": {
+                "type": "STRING",
+                "nullable": true,
+                "description": "Optional RSS/Atom feed URL."
+              }
+            },
+            "required": [
+              "domain",
+              "previousSnapshot"
+            ]
+          }
+        },
+        {
+          "name": "get_shopify_catalog",
+          "description": "Extract normalized public Shopify products, pricing/discount analytics, and optional app/pixel tech stack for a public storefront URL.",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "storeUrl": {
+                "type": "STRING",
+                "description": "Public Shopify storefront URL (e.g. https://allbirds.com)."
+              },
+              "maxProducts": {
+                "type": "INTEGER",
+                "description": "Maximum products to extract (1-1000, default 100)."
+              },
+              "includeTechStack": {
+                "type": "BOOLEAN",
+                "description": "Detect public Shopify theme and apps/pixels from homepage HTML."
+              },
+              "includeCollections": {
+                "type": "BOOLEAN",
+                "description": "Count public collections from /collections.json."
+              }
+            },
+            "required": [
+              "storeUrl"
+            ]
+          }
+        },
+        {
+          "name": "detect_shopify_stack",
+          "description": "Fingerprint a public Shopify store's theme and installed public apps/pixels (Klaviyo, Yotpo, Judge.me, Recharge, Gorgias, GA4, Meta Pixel, etc.).",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "storeUrl": {
+                "type": "STRING",
+                "description": "Public Shopify storefront URL (e.g. https://allbirds.com)."
+              }
+            },
+            "required": [
+              "storeUrl"
+            ]
+          }
+        },
+        {
+          "name": "compare_shopify_catalog_summary",
+          "description": "Compare catalog size, average price, discount share, and public tech stack across 2 to 5 public Shopify stores.",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "storeUrls": {
+                "type": "ARRAY",
+                "description": "2 to 5 public Shopify store URLs to compare.",
+                "items": {
+                  "type": "STRING"
+                }
+              },
+              "maxProductsPerStore": {
+                "type": "INTEGER",
+                "description": "Max products sampled per store (1-500, default 100)."
+              }
+            },
+            "required": [
+              "storeUrls"
+            ]
+          }
+        },
+        {
+          "name": "check_status_page",
+          "description": "Fetch and normalize a public Statuspage.io / Atlassian, Instatus, or RSS/Atom status URL into structured component health and active incidents.",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "url": {
+                "type": "STRING",
+                "description": "Public http/https URL of the status endpoint (e.g., https://www.githubstatus.com/api/v2/summary.json or RSS feed)."
+              },
+              "includeResolved": {
+                "type": "BOOLEAN",
+                "description": "Include resolved incidents (default false)."
+              },
+              "maxIncidents": {
+                "type": "INTEGER",
+                "description": "Maximum incidents to return (default 20)."
+              },
+              "requestTimeoutMs": {
+                "type": "INTEGER",
+                "description": "HTTP fetch timeout in milliseconds (default 15000)."
+              }
+            },
+            "required": [
+              "url"
+            ]
+          }
+        },
+        {
+          "name": "diff_status_snapshot",
+          "description": "Compare a current vendor status snapshot against a prior baseline to surface new, updated, and resolved incidents plus component status changes.",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "sourceUrl": {
+                "type": "STRING",
+                "description": "Status endpoint URL for the snapshots."
+              },
+              "previousSnapshot": {
+                "type": "OBJECT",
+                "nullable": true,
+                "description": "Prior status snapshot object, or null for an initial baseline."
+              },
+              "currentSnapshot": {
+                "type": "OBJECT",
+                "description": "Current normalized status snapshot object."
+              }
+            },
+            "required": [
+              "sourceUrl",
+              "previousSnapshot",
+              "currentSnapshot"
+            ]
+          }
+        },
+        {
+          "name": "summarize_vendor_sla",
+          "description": "Aggregate overall health, degraded components, and active incidents across multiple public vendor status URLs in one call.",
+          "parameters": {
+            "type": "OBJECT",
+            "properties": {
+              "statusUrls": {
+                "type": "ARRAY",
+                "description": "List of public vendor status URLs to aggregate.",
+                "items": {
+                  "type": "STRING"
+                }
+              },
+              "includeResolved": {
+                "type": "BOOLEAN",
+                "description": "Include resolved incidents (default false)."
+              },
+              "maxIncidents": {
+                "type": "INTEGER",
+                "description": "Maximum incidents to return per vendor (default 10)."
+              },
+              "requestTimeoutMs": {
+                "type": "INTEGER",
+                "description": "HTTP fetch timeout in milliseconds (default 15000)."
+              }
+            },
+            "required": [
+              "statusUrls"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "toolEndpoints": {
+    "summarize_openapi_spec": {
+      "actorSlug": "openapi-docs-diff-mcp",
+      "mcpEndpoint": "https://thienphucnt--openapi-docs-diff-mcp.apify.actor/mcp",
+      "ppeEventName": "mcp-tool-call",
+      "mcpToolCallUsd": 0.002
+    },
+    "diff_openapi_specs": {
+      "actorSlug": "openapi-docs-diff-mcp",
+      "mcpEndpoint": "https://thienphucnt--openapi-docs-diff-mcp.apify.actor/mcp",
+      "ppeEventName": "mcp-tool-call",
+      "mcpToolCallUsd": 0.002
+    },
+    "discover_openapi_url": {
+      "actorSlug": "openapi-docs-diff-mcp",
+      "mcpEndpoint": "https://thienphucnt--openapi-docs-diff-mcp.apify.actor/mcp",
+      "ppeEventName": "mcp-tool-call",
+      "mcpToolCallUsd": 0.002
+    },
+    "fetch_federal_register": {
+      "actorSlug": "regulatory-feed-structurer",
+      "mcpEndpoint": "https://thienphucnt--regulatory-feed-structurer.apify.actor/mcp",
+      "ppeEventName": "mcp-tool-call",
+      "mcpToolCallUsd": 0.002
+    },
+    "fetch_sec_submissions": {
+      "actorSlug": "regulatory-feed-structurer",
+      "mcpEndpoint": "https://thienphucnt--regulatory-feed-structurer.apify.actor/mcp",
+      "ppeEventName": "mcp-tool-call",
+      "mcpToolCallUsd": 0.002
+    },
+    "diff_regulatory_alerts": {
+      "actorSlug": "regulatory-feed-structurer",
+      "mcpEndpoint": "https://thienphucnt--regulatory-feed-structurer.apify.actor/mcp",
+      "ppeEventName": "mcp-tool-call",
+      "mcpToolCallUsd": 0.002
+    },
+    "extract_saas_pricing": {
+      "actorSlug": "saas-pricing-changelog-monitor",
+      "mcpEndpoint": "https://thienphucnt--saas-pricing-changelog-monitor.apify.actor/mcp",
+      "ppeEventName": "mcp-tool-call",
+      "mcpToolCallUsd": 0.003
+    },
+    "extract_saas_changelog": {
+      "actorSlug": "saas-pricing-changelog-monitor",
+      "mcpEndpoint": "https://thienphucnt--saas-pricing-changelog-monitor.apify.actor/mcp",
+      "ppeEventName": "mcp-tool-call",
+      "mcpToolCallUsd": 0.003
+    },
+    "diff_saas_snapshot": {
+      "actorSlug": "saas-pricing-changelog-monitor",
+      "mcpEndpoint": "https://thienphucnt--saas-pricing-changelog-monitor.apify.actor/mcp",
+      "ppeEventName": "mcp-tool-call",
+      "mcpToolCallUsd": 0.003
+    },
+    "get_shopify_catalog": {
+      "actorSlug": "shopify-catalog-techstack-mcp",
+      "mcpEndpoint": "https://thienphucnt--shopify-catalog-techstack-mcp.apify.actor/mcp",
+      "ppeEventName": "mcp-tool-call",
+      "mcpToolCallUsd": 0.002
+    },
+    "detect_shopify_stack": {
+      "actorSlug": "shopify-catalog-techstack-mcp",
+      "mcpEndpoint": "https://thienphucnt--shopify-catalog-techstack-mcp.apify.actor/mcp",
+      "ppeEventName": "mcp-tool-call",
+      "mcpToolCallUsd": 0.002
+    },
+    "compare_shopify_catalog_summary": {
+      "actorSlug": "shopify-catalog-techstack-mcp",
+      "mcpEndpoint": "https://thienphucnt--shopify-catalog-techstack-mcp.apify.actor/mcp",
+      "ppeEventName": "mcp-tool-call",
+      "mcpToolCallUsd": 0.002
+    },
+    "check_status_page": {
+      "actorSlug": "status-page-sla-monitor",
+      "mcpEndpoint": "https://thienphucnt--status-page-sla-monitor.apify.actor/mcp",
+      "ppeEventName": "mcp-tool-call",
+      "mcpToolCallUsd": 0.002
+    },
+    "diff_status_snapshot": {
+      "actorSlug": "status-page-sla-monitor",
+      "mcpEndpoint": "https://thienphucnt--status-page-sla-monitor.apify.actor/mcp",
+      "ppeEventName": "mcp-tool-call",
+      "mcpToolCallUsd": 0.002
+    },
+    "summarize_vendor_sla": {
+      "actorSlug": "status-page-sla-monitor",
+      "mcpEndpoint": "https://thienphucnt--status-page-sla-monitor.apify.actor/mcp",
+      "ppeEventName": "mcp-tool-call",
+      "mcpToolCallUsd": 0.002
+    }
+  }
+}

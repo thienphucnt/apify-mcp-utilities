@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apify MCP Utilities | Browserless B2B Data &amp; Standby MCP Servers</title>
+  <meta name="description" content="Five browserless TypeScript Apify Actors with Standby Streamable HTTP MCP servers (/mcp) and Pay-Per-Event billing. Public business data only, under 130 MB RSS, $0/mo fixed cost.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Apify MCP Utilities | Browserless B2B Data &amp; Standby MCP Servers">
+  <meta property="og:description" content="Five browserless TypeScript Apify Actors with Standby Streamable HTTP MCP (/mcp), Pay-Per-Event billing ($0.002-$0.003/call), and under 130 MB RSS.">
+  <meta property="og:url" content="https://thienphucnt.github.io/apify-mcp-utilities/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Apify MCP Utilities | Browserless B2B Data &amp; Standby MCP Servers">
+  <meta name="twitter:description" content="Five browserless TypeScript Apify Actors with Standby Streamable HTTP MCP (/mcp) and Pay-Per-Event billing. Public business data only.">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">apify-mcp-utilities</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#actors">Actors</a>
+        <a href="#samples">Sample JSON</a>
+        <a href="#calculator">PPE Calculator</a>
+        <a href="#cost-estimator">256 MB Estimator</a>
+        <a href="#config-generator">MCP Config</a>
+        <a href="#templates">Templates</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <p class="eyebrow">Browserless TypeScript + Standby Streamable HTTP MCP</p>
+        <h1>Five pay-per-event data utilities for AI agents and CI</h1>
+        <p class="hero-sub">
+          Public business, developer, and government endpoints only. No headless browsers, under 130 MB RSS in local benchmarks, zero fixed monthly fees, and built-in 10/min and 50/session rate guards.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#config-generator">Generate MCP Config</a>
+          <a class="btn btn-secondary" href="#calculator">Estimate Monthly Cost</a>
+          <a class="btn btn-ghost" href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Apify Store Profile</a>
+        </div>
+        <div class="stats-row" aria-label="Portfolio highlights">
+          <div class="stat-card">
+            <span class="stat-value">5</span>
+            <span class="stat-label">Live Standby MCP Actors</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">$0.002 - $0.003</span>
+            <span class="stat-label">Per MCP Tool Call</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">71.9 - 128.2 MB</span>
+            <span class="stat-label">Measured RSS Memory</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">$0/mo</span>
+            <span class="stat-label">Fixed Subscription Fee</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="actors" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Live Actors &amp; Standby MCP Endpoints</h2>
+          <p>Every utility runs in dual mode: batch Apify Actor runs and live Streamable HTTP MCP at <code>/mcp</code> with <code>Authorization: Bearer &lt;APIFY_TOKEN&gt;</code>.</p>
+        </div>
+        <div id="actor-grid" class="actor-grid"></div>
+      </div>
+    </section>
+
+    <section id="samples" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Sample JSON Output Previews</h2>
+          <p>Inspect the normalized JSON returned by each Actor and MCP tool before running a call. Public business, developer, and regulatory data only.</p>
+        </div>
+        <div class="panel">
+          <div class="client-tabs" id="sample-tabs" role="tablist" aria-label="Sample Actor Outputs"></div>
+          <div class="code-panel">
+            <div class="code-head">
+              <span id="sample-meta">shopify-catalog-techstack-mcp | get_shopify_catalog</span>
+              <button type="button" class="btn-copy" data-copy-target="sample-output">Copy JSON</button>
+            </div>
+            <pre><code id="sample-output"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="calculator" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Pay-Per-Event vs. SaaS Monthly Cost Calculator</h2>
+          <p>Estimate your monthly Apify Pay-Per-Event spend against typical fixed-seat SaaS monitoring or headless-browser plans.</p>
+        </div>
+        <div class="panel calc-grid">
+          <div class="calc-controls">
+            <label class="field">
+              <span>Utility</span>
+              <select id="calc-actor"></select>
+            </label>
+            <label class="field">
+              <span>Monthly MCP calls / runs: <strong id="calc-calls-label">500</strong></span>
+              <input id="calc-calls" type="range" min="50" max="10000" step="50" value="500">
+            </label>
+            <label class="field">
+              <span>Typical SaaS / browser tool baseline ($/mo)</span>
+              <input id="calc-saas" type="number" min="0" max="2000" step="5" value="79">
+            </label>
+            <div class="curl-box">
+              <div class="code-head">
+                <span>1-Liner MCP Smoke Test (<code>tools/list</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="calc-curl">Copy</button>
+              </div>
+              <pre><code id="calc-curl"></code></pre>
+            </div>
+          </div>
+
+          <div class="calc-results" aria-live="polite">
+            <div class="result-card">
+              <span class="result-label">Estimated Monthly PPE Spend</span>
+              <strong id="calc-ppe-total" class="result-value">$1.00</strong>
+              <span id="calc-ppe-unit" class="result-sub">$0.002 per MCP tool call</span>
+            </div>
+            <div class="result-card">
+              <span class="result-label">Typical Fixed SaaS Baseline</span>
+              <strong id="calc-saas-total" class="result-value">$79.00</strong>
+              <span class="result-sub">Flat monthly seat or proxy tier</span>
+            </div>
+            <div class="result-card result-highlight">
+              <span class="result-label">Estimated Monthly Savings</span>
+              <strong id="calc-savings" class="result-value">$78.00</strong>
+              <span id="calc-savings-pct" class="result-sub">98.7% lower monthly cost</span>
+            </div>
+            <p class="calc-note">
+              Note: Apify platform compute is billed separately based on memory and duration (256 MB recommended for Standby and default runs). Zero personal PII is collected.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="cost-estimator" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>PPE Cost &amp; 256 MB Memory Estimator</h2>
+          <p>Calculate combined Pay-Per-Event + Apify Compute Unit (CU) cost for batch runs or Standby MCP calls, and see how 256 MB browserless runs compare to 1024 MB defaults.</p>
+        </div>
+        <div class="panel calc-grid">
+          <div class="calc-controls">
+            <label class="field">
+              <span>Actor</span>
+              <select id="ce-actor"></select>
+            </label>
+            <label class="field">
+              <span>Execution Mode</span>
+              <select id="ce-mode">
+                <option value="batch">Batch Run (REST / Scheduled)</option>
+                <option value="mcp">Standby MCP Tool Call (/mcp)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Monthly Runs / Calls: <strong id="ce-runs-label">100</strong></span>
+              <input id="ce-runs" type="range" min="10" max="5000" step="10" value="100">
+            </label>
+            <div class="preset-row" aria-label="Frequency presets">
+              <button type="button" class="tab-btn ce-preset" data-runs="30">Daily (30/mo)</button>
+              <button type="button" class="tab-btn ce-preset" data-runs="250">CI/CD (250/mo)</button>
+              <button type="button" class="tab-btn ce-preset" data-runs="720">Hourly (720/mo)</button>
+            </div>
+            <label class="field">
+              <span>Container Memory</span>
+              <select id="ce-memory">
+                <option value="256">256 MB (0.25 CU, Recommended)</option>
+                <option value="512">512 MB (0.50 CU)</option>
+                <option value="1024">1024 MB (1.00 CU, Apify Default)</option>
+                <option value="2048">2048 MB (2.00 CU, Typical Chromium)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="calc-results" aria-live="polite">
+            <div class="result-card">
+              <span class="result-label">Monthly PPE Event Cost</span>
+              <strong id="ce-ppe-cost" class="result-value">$1.50</strong>
+              <span id="ce-ppe-detail" class="result-sub">$0.0150/unit</span>
+            </div>
+            <div class="result-card">
+              <span class="result-label">Monthly Apify Compute Cost</span>
+              <strong id="ce-compute-cost" class="result-value">$0.01</strong>
+              <span id="ce-compute-detail" class="result-sub">0.25 CU x $0.40/CU-hr</span>
+            </div>
+            <div class="result-card result-highlight">
+              <span class="result-label">Estimated Total Monthly Cost (PPE + Compute)</span>
+              <strong id="ce-total-cost" class="result-value">$1.51</strong>
+              <span id="ce-rss-headroom" class="result-sub">Measured Peak RSS: 124.56 MB</span>
+            </div>
+            <p id="ce-savings-note" class="calc-note"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="config-generator" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>MCP Client Config Generator</h2>
+          <p>Select your AI client and the utilities you want to enable. Replace <code>&lt;APIFY_TOKEN&gt;</code> with your Apify API token.</p>
+        </div>
+        <div class="panel">
+          <div class="client-tabs" id="client-tabs" role="tablist" aria-label="MCP Clients"></div>
+          <div class="actor-checks" id="actor-checks"></div>
+          <div class="code-panel">
+            <div class="code-head">
+              <span id="config-filename">.cursor/mcp.json</span>
+              <button type="button" class="btn-copy" data-copy-target="config-output">Copy Config</button>
+            </div>
+            <pre><code id="config-output"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="templates" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Integration Templates &amp; Registry Links</h2>
+          <p>Ready-to-import automation packs in the showcase repository, all using <code>Authorization: Bearer</code> header auth with zero hardcoded tokens.</p>
+        </div>
+        <div class="template-grid">
+          <article class="template-card">
+            <h3>n8n &amp; No-Code Alerts</h3>
+            <p>Importable workflows for Slack, Discord, and MS Teams webhooks covering SaaS pricing diffs, vendor SLA incidents, and SEC EDGAR / Federal Register updates.</p>
+            <code>n8n/*.json &amp; no-code/make-zapier-guide.md</code>
+          </article>
+          <article class="template-card">
+            <h3>GitHub Actions CI</h3>
+            <p>Fail pull requests automatically when OpenAPI 2.0/3.0/3.1 changes introduce breaking changes using <code>openapi-docs-diff-mcp</code>.</p>
+            <code>github-actions/openapi-breaking-change-check.yml</code>
+          </article>
+          <article class="template-card">
+            <h3>AI Agent Frameworks</h3>
+            <p>Connect directly over Streamable HTTP from Vercel AI SDK, LangChain (<code>langchain-mcp-adapters</code>), and CrewAI.</p>
+            <code>examples/vercel-ai-sdk.mjs, langchain-mcp.py, crewai-mcp.py</code>
+          </article>
+          <article class="template-card">
+            <h3>Google Sheets &amp; CSV</h3>
+            <p>Sync Shopify catalog/tech-stack data and SaaS pricing diffs into Google Sheets via Apps Script or export RFC 4180 CSVs in Node 20+.</p>
+            <div class="template-links">
+              <a href="https://github.com/thienphucnt/apify-mcp-utilities/tree/main/sheets-csv" target="_blank" rel="noopener noreferrer">sheets-csv/</a>
+              <a href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/sheets-csv/export-csv.mjs" target="_blank" rel="noopener noreferrer">export-csv.mjs</a>
+            </div>
+          </article>
+          <article class="template-card">
+            <h3>MCP Smoke &amp; Cost CLI</h3>
+            <p>Verify <code>/health</code> and JSON-RPC <code>tools/list</code> across all 5 Standby MCP endpoints or estimate PPE spend offline with zero dependencies.</p>
+            <div class="template-links">
+              <a href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/scripts/test-mcp-endpoint.mjs" target="_blank" rel="noopener noreferrer">scripts/test-mcp-endpoint.mjs</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>MIT Licensed. Public business, developer, and government data only. Zero personal PII.</p>
+      <p>
+        <a href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Apify Store</a>
+        <span>|</span>
+        <a href="https://registry.modelcontextprotocol.io" target="_blank" rel="noopener noreferrer">Official MCP Registry</a>
+        <span>|</span>
+        <a href="https://glama.ai/mcp/connectors" target="_blank" rel="noopener noreferrer">Glama Connectors</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

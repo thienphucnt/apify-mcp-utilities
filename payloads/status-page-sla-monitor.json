@@ -1,0 +1,11 @@
+{
+  "statusUrls": [
+    "https://www.githubstatus.com/api/v2/summary.json"
+  ],
+  "snapshotStoreKey": "STATUS_SNAPSHOTS",
+  "includeResolved": false,
+  "maxIncidents": 10,
+  "computeDiff": true,
+  "requestTimeoutMs": 15000,
+  "requestDelayMs": 250
+}

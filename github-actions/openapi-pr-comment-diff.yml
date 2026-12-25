@@ -1,0 +1,203 @@
+name: OpenAPI PR Comment Diff
+
+on:
+  pull_request:
+    paths:
+      - "openapi.json"
+      - "openapi.yaml"
+      - "openapi.yml"
+      - "**/openapi*.json"
+      - "**/openapi*.yaml"
+  workflow_dispatch:
+    inputs:
+      spec_url:
+        description: "Public target OpenAPI spec URL"
+        required: false
+        default: "https://petstore3.swagger.io/api/v3/openapi.json"
+      baseline_spec_url:
+        description: "Public baseline OpenAPI spec URL"
+        required: false
+        default: "https://petstore3.swagger.io/api/v3/openapi.json"
+      fail_on_breaking:
+        description: "Fail workflow when breaking changes are detected (true/false)"
+        required: false
+        default: "true"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  openapi-pr-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Diff OpenAPI spec and post PR comment
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SPEC_URL: ${{ github.event.inputs.spec_url }}
+          BASELINE_SPEC_URL: ${{ github.event.inputs.baseline_spec_url }}
+          FAIL_ON_BREAKING: ${{ github.event.inputs.fail_on_breaking || 'true' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const { execSync } = require("node:child_process");
+
+            const MARKER = "<!-- apify-openapi-diff-comment -->";
+
+            function buildMarkdown(first) {
+              const diff = first && first.diff ? first.diff : null;
+              const summary = first && first.summary ? first.summary : {};
+              const lines = [
+                MARKER,
+                "### OpenAPI Breaking-Change Report",
+                "",
+                `- **API:** ${summary.title || "Unknown"} (${summary.version || "n/a"})`,
+                `- **Endpoints:** ${summary.endpointCount ?? "n/a"}`,
+              ];
+
+              if (!diff) {
+                lines.push("- **Status:** No baseline diff returned.");
+                return { body: lines.join("\n"), hasBreaking: false };
+              }
+
+              lines.push(`- **Breaking changes:** ${diff.breakingCount ?? 0}`);
+              lines.push(`- **Non-breaking changes:** ${diff.nonBreakingCount ?? 0}`);
+              lines.push("");
+
+              if (Array.isArray(diff.breakingChanges) && diff.breakingChanges.length > 0) {
+                lines.push("#### Breaking Changes");
+                for (const item of diff.breakingChanges.slice(0, 25)) {
+                  const detail = typeof item === "string" ? item : `${item.type || "BREAKING"}: ${item.path || item.schema || ""} ${item.message || ""}`.trim();
+                  lines.push(`- \`${detail}\``);
+                }
+                if (diff.breakingChanges.length > 25) {
+                  lines.push(`- ...and ${diff.breakingChanges.length - 25} more.`);
+                }
+                lines.push("");
+              }
+
+              if (Array.isArray(diff.nonBreakingChanges) && diff.nonBreakingChanges.length > 0) {
+                lines.push("#### Non-Breaking Changes");
+                for (const item of diff.nonBreakingChanges.slice(0, 15)) {
+                  const detail = typeof item === "string" ? item : `${item.type || "CHANGE"}: ${item.path || item.schema || ""} ${item.message || ""}`.trim();
+                  lines.push(`- \`${detail}\``);
+                }
+                if (diff.nonBreakingChanges.length > 15) {
+                  lines.push(`- ...and ${diff.nonBreakingChanges.length - 15} more.`);
+                }
+                lines.push("");
+              }
+
+              if (!diff.hasBreakingChanges && (diff.nonBreakingCount ?? 0) === 0) {
+                lines.push("No API changes detected against baseline.");
+              }
+
+              return { body: lines.join("\n"), hasBreaking: Boolean(diff.hasBreakingChanges) };
+            }
+
+            async function upsertPrComment(body) {
+              const pr = process.env.PR_NUMBER;
+              const repo = process.env.REPO;
+              const ghToken = process.env.GITHUB_TOKEN;
+              if (!pr || !repo || !ghToken) return;
+
+              const headers = {
+                Authorization: `Bearer ${ghToken}`,
+                Accept: "application/vnd.github+json",
+                "User-Agent": "apify-openapi-pr-comment-diff",
+                "Content-Type": "application/json",
+              };
+
+              const listUrl = `https://api.github.com/repos/${repo}/issues/${pr}/comments?per_page=100`;
+              const listRes = await fetch(listUrl, { headers });
+              let existingId = null;
+              if (listRes.ok) {
+                const comments = await listRes.json();
+                const match = Array.isArray(comments)
+                  ? comments.find((c) => typeof c.body === "string" && c.body.includes(MARKER))
+                  : null;
+                if (match) existingId = match.id;
+              }
+
+              const targetUrl = existingId
+                ? `https://api.github.com/repos/${repo}/issues/comments/${existingId}`
+                : `https://api.github.com/repos/${repo}/issues/${pr}/comments`;
+              const method = existingId ? "PATCH" : "POST";
+
+              const writeRes = await fetch(targetUrl, {
+                method,
+                headers,
+                body: JSON.stringify({ body }),
+              });
+              if (!writeRes.ok) {
+                throw new Error(`GitHub PR comment failed: HTTP ${writeRes.status} ${await writeRes.text()}`);
+              }
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const payload = { includeSchemas: true };
+              if (process.env.SPEC_URL && process.env.BASELINE_SPEC_URL) {
+                payload.specUrl = process.env.SPEC_URL;
+                payload.baselineSpecUrl = process.env.BASELINE_SPEC_URL;
+              } else {
+                const candidate = ["openapi.json", "openapi.yaml", "openapi.yml"].find((f) => fs.existsSync(f));
+                if (!candidate) {
+                  throw new Error("No openapi.json/yaml file found in repo root and no spec_url input provided.");
+                }
+                payload.specContent = fs.readFileSync(candidate, "utf8");
+                const baseRef = process.env.GITHUB_BASE_REF ? "origin/" + process.env.GITHUB_BASE_REF : "HEAD~1";
+                payload.baselineSpecContent = execSync("git show " + baseRef + ":" + candidate, { encoding: "utf8" });
+              }
+
+              const url = "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items";
+              const res = await fetch(url, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+              });
+              if (!res.ok) {
+                throw new Error("Apify API error: HTTP " + res.status + " " + (await res.text()));
+              }
+
+              const items = await res.json();
+              const first = Array.isArray(items) ? items[0] : null;
+              const { body, hasBreaking } = buildMarkdown(first);
+
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, body + "\n");
+              }
+
+              await upsertPrComment(body);
+
+              if (hasBreaking && process.env.FAIL_ON_BREAKING !== "false") {
+                console.error("Breaking OpenAPI changes detected.");
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

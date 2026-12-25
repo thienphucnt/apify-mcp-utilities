@@ -1,0 +1,27 @@
+{
+  "name": "@thienphucnt/apify-mcp-sdk",
+  "version": "0.1.0",
+  "description": "Typed TypeScript and Zod SDK for all 5 browserless Apify Actors and Standby Streamable HTTP MCP endpoints.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node test_offline.mjs"
+  },
+  "dependencies": {
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  },
+  "license": "MIT"
+}
