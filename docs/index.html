@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Apify MCP Utilities | Browserless B2B Data &amp; Standby MCP Servers</title>
+  <meta name="google-site-verification" content="FDeHb8we3zmHG8P0noc9GN6vUqRHheIWNsW6jHzdUH8" />
   <meta name="description" content="Five browserless TypeScript Apify Actors with Standby Streamable HTTP MCP servers (/mcp) and Pay-Per-Event billing. Public business data only, under 130 MB RSS, $0/mo fixed cost.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Apify MCP Utilities | Browserless B2B Data &amp; Standby MCP Servers">
@@ -12,6 +13,24 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Apify MCP Utilities | Browserless B2B Data &amp; Standby MCP Servers">
   <meta name="twitter:description" content="Five browserless TypeScript Apify Actors with Standby Streamable HTTP MCP (/mcp) and Pay-Per-Event billing. Public business data only.">
+  <link rel="canonical" href="https://thienphucnt.github.io/apify-mcp-utilities/">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Apify MCP Utilities",
+    "description": "Five browserless TypeScript Apify Actors with Standby Streamable HTTP MCP servers (/mcp) and Pay-Per-Event billing. Public business data only, under 130 MB RSS, $0/mo fixed cost.",
+    "url": "https://thienphucnt.github.io/apify-mcp-utilities/",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -27,6 +46,9 @@
         <a href="#templates">Templates</a>
         <a href="./diff.html">OpenAPI Diff</a>
         <a href="./tools.html">Pricing &amp; SLA</a>
+        <a href="./pricing-monitor.html">Pricing Previewer</a>
+        <a href="./quickstart.html">Run Builder</a>
+        <a href="./compare.html">ROI Compare</a>
       </nav>
     </div>
   </header>
@@ -237,13 +259,21 @@
         <div class="template-grid">
           <article class="template-card">
             <h3>n8n &amp; No-Code Alerts</h3>
-            <p>Importable workflows for Slack, Discord, and MS Teams webhooks covering SaaS pricing diffs, vendor SLA incidents, and SEC EDGAR / Federal Register updates.</p>
-            <code>n8n/*.json &amp; no-code/make-zapier-guide.md</code>
+            <p>7 importable workflows pinned to <code>memory=256</code> with <code>Authorization: Bearer</code> auth for Slack, Discord, and MS Teams webhooks (including async webhook secret verification).</p>
+            <div class="template-links">
+              <a href="https://github.com/thienphucnt/apify-mcp-utilities/tree/main/n8n" target="_blank" rel="noopener noreferrer">n8n/ (7 templates)</a>
+              <a href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/N8N_MARKETPLACE_CHECKLIST.md" target="_blank" rel="noopener noreferrer">Checklist</a>
+              <a href="./tools.html">SLA &amp; Pricing Tools</a>
+            </div>
           </article>
           <article class="template-card">
             <h3>GitHub Actions CI</h3>
-            <p>Fail pull requests automatically when OpenAPI 2.0/3.0/3.1 changes introduce breaking changes using <code>openapi-docs-diff-mcp</code>.</p>
-            <code>github-actions/openapi-breaking-change-check.yml</code>
+            <p>5 CI workflows plus the reusable <code>openapi-diff-composite</code> action, all pinned to <code>memory=256</code> with Bearer auth to block breaking OpenAPI 2.0/3.0/3.1 PRs.</p>
+            <div class="template-links">
+              <a href="https://github.com/thienphucnt/apify-mcp-utilities/tree/main/github-actions" target="_blank" rel="noopener noreferrer">github-actions/</a>
+              <a href="https://github.com/thienphucnt/apify-mcp-utilities/tree/main/github-actions/openapi-diff-composite" target="_blank" rel="noopener noreferrer">Composite Action</a>
+              <a href="./diff.html">OpenAPI Diff Playground</a>
+            </div>
           </article>
           <article class="template-card">
             <h3>AI Agent Frameworks</h3>

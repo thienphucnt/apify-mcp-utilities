@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SaaS Pricing &amp; Changelog Diff Previewer | Apify MCP Utilities</title>
+  <meta name="description" content="100% client-side SaaS pricing tier and changelog diff previewer for saas-pricing-changelog-monitor. Inspect semantic tier, price, feature, and release-note diffs with 256 MB Pay-Per-Event cost estimates.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SaaS Pricing &amp; Changelog Diff Previewer">
+  <meta property="og:description" content="Preview semantic diffs across SaaS pricing tiers and changelog entries in your browser before automating with saas-pricing-changelog-monitor at 256 MB.">
+  <meta property="og:url" content="https://thienphucnt.github.io/apify-mcp-utilities/pricing-monitor.html">
+  <link rel="canonical" href="https://thienphucnt.github.io/apify-mcp-utilities/pricing-monitor.html">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "SaaS Pricing & Changelog Diff Previewer",
+    "description": "100% client-side SaaS pricing tier and changelog diff previewer for saas-pricing-changelog-monitor. Inspect semantic tier, price, feature, and release-note diffs with 256 MB Pay-Per-Event cost estimates.",
+    "url": "https://thienphucnt.github.io/apify-mcp-utilities/pricing-monitor.html",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html">apify-mcp-utilities</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./index.html">Home</a>
+        <a href="#previewer">Diff Previewer</a>
+        <a href="#pricing-run-builder">API Builder</a>
+        <a href="#automation">256 MB Automation</a>
+        <a href="./diff.html">OpenAPI Diff</a>
+        <a href="./tools.html">Pricing &amp; SLA</a>
+        <a href="./quickstart.html">Run Builder</a>
+        <a href="./compare.html">ROI Compare</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <p class="eyebrow">100% Client-Side | Browserless 256 MB Monitor Preview</p>
+        <h1>SaaS Pricing &amp; Changelog Diff Previewer</h1>
+        <p class="hero-sub">
+          Preview semantic diffs across B2B SaaS pricing tiers, billing units, feature lists, and changelog entries directly in your browser. Built to mirror the output of <code>saas-pricing-changelog-monitor</code> running at <code>256 MB</code> (0.25 CU, 122.24 MB measured RSS).
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor" target="_blank" rel="noopener noreferrer">Open on Apify Store</a>
+          <a class="btn btn-secondary" href="./quickstart.html?actor=saas-pricing-changelog-monitor">Open Run-Link Builder</a>
+          <a class="btn btn-ghost" href="./compare.html">Compare PPE vs. SaaS</a>
+        </div>
+        <div class="stats-row" aria-label="Actor pricing highlights">
+          <div class="stat-card">
+            <span class="stat-value">$0.01</span>
+            <span class="stat-label">pricing-page-checked</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">$0.005</span>
+            <span class="stat-label">changelog-feed-checked</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">$0.002</span>
+            <span class="stat-label">snapshot-diff-computed</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">256 MB</span>
+            <span class="stat-label">Recommended RAM (0.25 CU)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="previewer" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>1. Interactive Snapshot Diff Previewer</h2>
+          <p>Choose a B2B SaaS preset or paste your own baseline and current snapshot JSON (<code>pricingTiers</code> + <code>changelogEntries</code>). All diffing runs locally in your browser.</p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left">
+              <label class="field" style="min-width: 240px; margin: 0;">
+                <span class="sr-only">Snapshot Preset</span>
+                <select id="pm-preset" aria-label="Snapshot Preset">
+                  <option value="linear-tiers">Preset: SaaS Seat + AI Add-On Change</option>
+                  <option value="api-usage">Preset: Usage-Based API &amp; Rate-Limit Update</option>
+                  <option value="enterprise-shift">Preset: Plan Rename &amp; Feature Gating</option>
+                </select>
+              </label>
+              <button type="button" id="pm-run" class="btn btn-primary">Compute Semantic Diff</button>
+              <button type="button" id="pm-swap" class="btn btn-ghost">Swap</button>
+              <button type="button" id="pm-clear" class="btn btn-ghost">Clear</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <button type="button" id="pm-copy-md" class="btn-copy">Copy Markdown Report</button>
+              <button type="button" id="pm-copy-json" class="btn-copy">Copy Diff JSON</button>
+            </div>
+          </div>
+
+          <div id="pm-error" class="error-banner" role="alert" hidden></div>
+
+          <div class="diff-editors">
+            <label class="field">
+              <span>Baseline Snapshot (Prior JSON)</span>
+              <textarea id="pm-baseline" class="diff-textarea" spellcheck="false" rows="16" placeholder="Paste baseline snapshot JSON here..."></textarea>
+            </label>
+            <label class="field">
+              <span>Current Snapshot (Latest JSON)</span>
+              <textarea id="pm-current" class="diff-textarea" spellcheck="false" rows="16" placeholder="Paste current snapshot JSON here..."></textarea>
+            </label>
+          </div>
+        </div>
+
+        <div class="stats-row diff-stats" aria-live="polite">
+          <div class="stat-card">
+            <span class="stat-value" id="pm-stat-status">READY</span>
+            <span class="stat-label">Diff Status</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="pm-stat-alerts">0</span>
+            <span class="stat-label">Price Increases &amp; Removals</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="pm-stat-updates">0</span>
+            <span class="stat-label">Additions &amp; Price Drops</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="pm-stat-changelog">0</span>
+            <span class="stat-label">New Changelog Entries</span>
+          </div>
+        </div>
+
+        <div class="diff-results-grid">
+          <div class="panel">
+            <div class="diff-list-head">
+              <h3>Price Increases, Removals &amp; Unit Changes</h3>
+              <span id="pm-badge-alerts" class="diff-badge diff-badge-breaking">0</span>
+            </div>
+            <ul id="pm-list-alerts" class="change-list">
+              <li class="change-empty">Run a diff to inspect price increases, removed tiers, or removed features.</li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <div class="diff-list-head">
+              <h3>New Tiers, Price Drops &amp; Changelog Entries</h3>
+              <span id="pm-badge-updates" class="diff-badge diff-badge-safe">0</span>
+            </div>
+            <ul id="pm-list-updates" class="change-list">
+              <li class="change-empty">Run a diff to inspect new tiers, price reductions, and changelog entries.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-run-builder" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>2. 1-Click 256 MB Bearer API Snippet &amp; Sample Output Preview</h2>
+          <p>Enter any public SaaS pricing or changelog URL to generate a ready-to-run <code>memory=256</code> <code>Authorization: Bearer</code> request and inspect the exact schema-validated dataset item returned by <code>saas-pricing-changelog-monitor</code>.</p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-editors">
+            <div class="field">
+              <label class="field">
+                <span>Target Domain</span>
+                <input type="text" id="prb-domain" value="linear.app" placeholder="linear.app">
+              </label>
+              <label class="field">
+                <span>Pricing URL</span>
+                <input type="url" id="prb-pricing-url" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+              </label>
+              <label class="field">
+                <span>Changelog URL (Optional)</span>
+                <input type="url" id="prb-changelog-url" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+              </label>
+              <label class="field">
+                <span>RSS / Atom URL (Optional)</span>
+                <input type="url" id="prb-rss-url" value="" placeholder="https://linear.app/changelog/rss.xml">
+              </label>
+              <div class="diff-toolbar" style="margin-top: 0.5rem;">
+                <label class="field" style="min-width: 140px; margin: 0;">
+                  <span>Client Format</span>
+                  <select id="prb-format">
+                    <option value="curl">curl (Bash / zsh)</option>
+                    <option value="powershell">PowerShell 5.1+</option>
+                    <option value="node">Node.js 20+ fetch</option>
+                  </select>
+                </label>
+                <label class="field" style="min-width: 120px; margin: 0;">
+                  <span>Max Entries</span>
+                  <input type="number" id="prb-max-entries" value="20" min="1" max="100">
+                </label>
+                <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.9rem;">
+                  <input type="checkbox" id="prb-compute-diff" checked>
+                  <span>Compute Semantic Diff</span>
+                </label>
+              </div>
+              <p id="prb-cost-estimate" class="calc-note" style="margin-top: 0.75rem;">Estimated PPE per run at 256 MB (0.25 CU): $0.017 ($0.01 pricing + $0.005 changelog + $0.002 diff)</p>
+            </div>
+
+            <div class="field">
+              <div class="code-panel" style="margin: 0 0 1rem 0;">
+                <div class="code-head">
+                  <span>Generated Request (256 MB / Bearer Auth)</span>
+                  <button type="button" id="prb-copy-snippet" class="btn-copy">Copy Snippet</button>
+                </div>
+                <pre style="margin: 0; max-height: 210px; overflow: auto;"><code id="prb-snippet-output"></code></pre>
+              </div>
+
+              <div class="code-panel" style="margin: 0;">
+                <div class="code-head">
+                  <span>Schema-Validated Sample Output Preview</span>
+                  <button type="button" id="prb-copy-sample" class="btn-copy">Copy JSON</button>
+                </div>
+                <pre style="margin: 0; max-height: 260px; overflow: auto;"><code id="prb-sample-output"></code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="automation" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>3. Automate This Diff with 256 MB Batch or Standby MCP</h2>
+          <p>Run <code>saas-pricing-changelog-monitor</code> on a schedule with Apify KVS baseline diffing ($0.01 pricing + $0.005 changelog + $0.002 diff = $0.017/check) or call <code>diff_saas_snapshot</code> over Standby MCP ($0.003/call).</p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-editors">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>Batch REST Run (256 MB / 0.25 CU)</span>
+                <button type="button" class="btn-copy" data-copy-target="pm-curl-batch">Copy</button>
+              </div>
+              <pre><code id="pm-curl-batch">curl -sS -X POST "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256" \
+  -H "Authorization: Bearer $APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"targets":[{"domain":"linear.app","pricingUrl":"https://linear.app/pricing","changelogUrl":"https://linear.app/changelog"}]}'</code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>Standby MCP Tool Call (<code>diff_saas_snapshot</code>, $0.003)</span>
+                <button type="button" class="btn-copy" data-copy-target="pm-curl-mcp">Copy</button>
+              </div>
+              <pre><code id="pm-curl-mcp">curl -sS -X POST "https://thienphucnt--saas-pricing-changelog-monitor.apify.actor/mcp" \
+  -H "Authorization: Bearer $APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"extract_saas_pricing","arguments":{"url":"https://linear.app/pricing"}}}'</code></pre>
+            </div>
+          </div>
+
+          <p class="calc-note" style="margin-top: 1rem;">
+            Public SaaS pricing and changelog pages only. Zero personal PII collected. Standby MCP enforces a sliding-window guard of 10 calls/min and 50 calls/session per container.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>MIT Licensed. Public business, developer, and government data only. Zero personal PII.</p>
+      <p>
+        <a href="./index.html">Home</a>
+        <span>|</span>
+        <a href="./quickstart.html">Run Builder</a>
+        <span>|</span>
+        <a href="./compare.html">ROI Compare</a>
+        <span>|</span>
+        <a href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor" target="_blank" rel="noopener noreferrer">Apify Store</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="./pricing-monitor.js"></script>
+</body>
+</html>

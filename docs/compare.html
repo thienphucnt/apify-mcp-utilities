@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PPE vs. Fixed-SaaS ROI &amp; Competitor Comparison | Apify MCP Utilities</title>
+  <meta name="description" content="Compare browserless 256 MB Apify Pay-Per-Event pricing for openapi-docs-diff-mcp and saas-pricing-changelog-monitor against fixed-seat SaaS tools and headless Chromium scrapers.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PPE vs. Fixed-SaaS ROI &amp; Competitor Comparison">
+  <meta property="og:description" content="Interactive 100% client-side ROI and break-even calculator comparing 256 MB browserless Apify Actors against fixed-seat SaaS plans.">
+  <meta property="og:url" content="https://thienphucnt.github.io/apify-mcp-utilities/compare.html">
+  <link rel="canonical" href="https://thienphucnt.github.io/apify-mcp-utilities/compare.html">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "PPE vs. Fixed-SaaS ROI & Competitor Comparison",
+    "description": "Compare browserless 256 MB Apify Pay-Per-Event pricing for openapi-docs-diff-mcp and saas-pricing-changelog-monitor against fixed-seat SaaS tools and headless Chromium scrapers.",
+    "url": "https://thienphucnt.github.io/apify-mcp-utilities/compare.html",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html">apify-mcp-utilities</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./index.html">Home</a>
+        <a href="#roi-calculator">ROI Calculator</a>
+        <a href="#matrix">Comparison Matrix</a>
+        <a href="./diff.html">OpenAPI Diff</a>
+        <a href="./tools.html">Pricing &amp; SLA</a>
+        <a href="./quickstart.html">Run Builder</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <p class="eyebrow">256 MB (0.25 CU) Browserless PPE vs. Fixed-Seat SaaS</p>
+        <h1>Pay-Per-Event ROI &amp; Competitor Comparison</h1>
+        <p class="hero-sub">
+          Compare our two highest-traffic browserless Actors, <code>openapi-docs-diff-mcp</code> and <code>saas-pricing-changelog-monitor</code>, against fixed monthly SaaS subscriptions and 2048 MB headless Chromium scrapers. Zero fixed fees, under 125 MB measured RSS, and 4x lower compute than Apify's 1024 MB default.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff Actor</a>
+          <a class="btn btn-secondary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor" target="_blank" rel="noopener noreferrer">Run Pricing Monitor Actor</a>
+          <a class="btn btn-ghost" href="./quickstart.html">Open Run-Link Builder</a>
+        </div>
+        <div class="stats-row" aria-label="Unit economics highlights">
+          <div class="stat-card">
+            <span class="stat-value">$0/mo</span>
+            <span class="stat-label">Fixed Subscription Fee</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">256 MB (0.25 CU)</span>
+            <span class="stat-label">Recommended Container RAM</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">$0.005 - $0.01</span>
+            <span class="stat-label">Batch Parse / Diff / Pricing PPE</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">$0.002 - $0.003</span>
+            <span class="stat-label">Standby MCP Tool Call</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="roi-calculator" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>1. Interactive Monthly ROI &amp; Break-Even Calculator</h2>
+          <p>Model your exact monthly spend at <code>256 MB</code> (0.25 CU at $0.40/CU-hr) vs. fixed-seat SaaS plans or 2048 MB Chromium scrapers. All math runs locally in your browser.</p>
+        </div>
+
+        <div class="panel calc-grid">
+          <div class="calc-controls">
+            <label class="field">
+              <span>Utility</span>
+              <select id="cmp-actor">
+                <option value="openapi-docs-diff-mcp">openapi-docs-diff-mcp ($0.005 parse / $0.01 diff / $0.002 MCP)</option>
+                <option value="saas-pricing-changelog-monitor">saas-pricing-changelog-monitor ($0.01 pricing / $0.005 changelog / $0.003 MCP)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Execution Mode</span>
+              <select id="cmp-mode">
+                <option value="batch">Batch Run (REST / GitHub Actions / n8n)</option>
+                <option value="mcp">Standby MCP Tool Call (/mcp)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Monthly Runs / MCP Calls: <strong id="cmp-runs-label">250</strong></span>
+              <input id="cmp-runs" type="range" min="10" max="5000" step="10" value="250">
+            </label>
+
+            <div class="preset-row" aria-label="Frequency presets">
+              <button type="button" class="tab-btn cmp-preset" data-runs="30">Daily (30/mo)</button>
+              <button type="button" class="tab-btn cmp-preset" data-runs="250">CI/CD PRs (250/mo)</button>
+              <button type="button" class="tab-btn cmp-preset" data-runs="720">Hourly (720/mo)</button>
+              <button type="button" class="tab-btn cmp-preset" data-runs="2000">High Volume (2,000/mo)</button>
+            </div>
+
+            <label class="field">
+              <span>Competitor Baseline</span>
+              <select id="cmp-baseline">
+                <option value="saas-49">Fixed SaaS Starter Plan ($49/mo)</option>
+                <option value="saas-99">Fixed SaaS Team CI / Intel Plan ($99/mo)</option>
+                <option value="saas-199">Fixed SaaS Enterprise Monitor ($199/mo)</option>
+                <option value="chromium">Self-Managed Headless Chromium (2048 MB + $29/mo proxy)</option>
+                <option value="custom">Custom Monthly Baseline ($/mo)</option>
+              </select>
+            </label>
+
+            <label class="field" id="cmp-custom-wrap" hidden>
+              <span>Custom Monthly Baseline ($/mo)</span>
+              <input id="cmp-custom-usd" type="number" min="1" max="5000" step="1" value="79">
+            </label>
+
+            <div class="hero-actions" style="margin-bottom: 0;">
+              <button type="button" id="cmp-copy-md" class="btn btn-secondary">Copy Markdown Breakdown</button>
+              <a id="cmp-builder-link" class="btn btn-ghost" href="./quickstart.html">Prefill in Run Builder</a>
+            </div>
+          </div>
+
+          <div class="calc-results" aria-live="polite">
+            <div class="result-card">
+              <span class="result-label">Apify Monthly Total (PPE + 256 MB Compute)</span>
+              <strong id="cmp-apify-total" class="result-value">$3.76</strong>
+              <span id="cmp-apify-breakdown" class="result-sub">PPE: $3.75 + Compute (256 MB): $0.01</span>
+            </div>
+
+            <div class="result-card">
+              <span class="result-label">Selected Competitor Baseline</span>
+              <strong id="cmp-comp-total" class="result-value">$49.00</strong>
+              <span id="cmp-comp-detail" class="result-sub">Fixed monthly seat/tier subscription</span>
+            </div>
+
+            <div class="result-card result-highlight">
+              <span class="result-label">Estimated Monthly Savings</span>
+              <strong id="cmp-savings" class="result-value">$45.24</strong>
+              <span id="cmp-savings-pct" class="result-sub">92.3% lower monthly cost</span>
+            </div>
+
+            <div class="result-card">
+              <span class="result-label">Break-Even Volume vs. Fixed Plan</span>
+              <strong id="cmp-breakeven" class="result-value">3,254 runs/mo</strong>
+              <span id="cmp-rss-note" class="result-sub">Measured Peak RSS: 124.56 MB (fits inside 256 MB)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="matrix" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>2. Side-by-Side Architecture &amp; Pricing Matrix</h2>
+          <p>Why browserless TypeScript Actors at <code>256 MB</code> beat both fixed-seat SaaS subscriptions and 2048 MB headless-browser scrapers for structured API and pricing checks.</p>
+        </div>
+
+        <div class="panel" style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9375rem;">
+            <thead>
+              <tr style="border-bottom: 1px solid var(--border); color: var(--muted);">
+                <th style="padding: 0.75rem 0.75rem;">Dimension</th>
+                <th style="padding: 0.75rem 0.75rem; color: var(--text);">Apify Browserless PPE (256 MB)</th>
+                <th style="padding: 0.75rem 0.75rem;">Fixed-Seat SaaS Monitor</th>
+                <th style="padding: 0.75rem 0.75rem;">Headless Chromium Scraper</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 0.75rem;"><strong>Monthly Base Fee</strong></td>
+                <td style="padding: 0.75rem; color: var(--green);"><strong>$0/mo</strong> (pay only per event)</td>
+                <td style="padding: 0.75rem;">$49 - $199/mo per workspace</td>
+                <td style="padding: 0.75rem;">$0 - $49/mo + proxy pool</td>
+              </tr>
+              <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 0.75rem;"><strong>Unit Event Pricing</strong></td>
+                <td style="padding: 0.75rem;"><code>openapi-docs-diff-mcp</code>: $0.005 parse, $0.01 diff, $0.002 MCP<br><code>saas-pricing-changelog-monitor</code>: $0.01 pricing, $0.005 changelog, $0.003 MCP</td>
+                <td style="padding: 0.75rem;">Locked into fixed URL/seat quotas</td>
+                <td style="padding: 0.75rem;">Compute CU + residential proxy GBs</td>
+              </tr>
+              <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 0.75rem;"><strong>Container Memory</strong></td>
+                <td style="padding: 0.75rem;"><strong>256 MB (0.25 CU)</strong>; 122.24 - 124.56 MB measured RSS</td>
+                <td style="padding: 0.75rem;">Vendor-managed</td>
+                <td style="padding: 0.75rem;">2,048 - 4,096 MB (2 - 4 CU)</td>
+              </tr>
+              <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 0.75rem;"><strong>AI Agent / MCP Support</strong></td>
+                <td style="padding: 0.75rem;">Native Standby <code>/mcp</code> + 10/min &amp; 50/session guard</td>
+                <td style="padding: 0.75rem;">Webhooks / enterprise tier only</td>
+                <td style="padding: 0.75rem;">Custom wrapper required</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;"><strong>Data Hygiene</strong></td>
+                <td style="padding: 0.75rem;">Public business &amp; developer specs only; zero PII</td>
+                <td style="padding: 0.75rem;">Varies by vendor</td>
+                <td style="padding: 0.75rem;">Depends on target selectors</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>3. Top 2 Pulling Actors Spotlight</h2>
+          <p>Start with a single 256 MB run on Apify Store or test the live tools directly in your browser before automating.</p>
+        </div>
+
+        <div class="actor-grid">
+          <article class="actor-card">
+            <div class="actor-head">
+              <h3>openapi-docs-diff-mcp</h3>
+              <span class="badge">$0.005 / $0.01 / $0.002</span>
+            </div>
+            <p class="actor-desc">
+              Parses OpenAPI 2.0/3.0/3.1 JSON or YAML, resolves local <code>$ref</code> schemas, and classifies breaking vs. non-breaking changes for CI/CD and AI coding agents.
+            </p>
+            <div class="actor-meta">
+              <span>Peak RSS: 124.56 MB</span>
+              <span>Recommended: 256 MB (0.25 CU)</span>
+            </div>
+            <div class="actor-actions">
+              <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp" target="_blank" rel="noopener noreferrer">Open on Apify</a>
+              <a class="btn btn-secondary" href="./diff.html">Try Browser Diff</a>
+              <a class="btn btn-ghost" href="./quickstart.html?actor=openapi-docs-diff-mcp">Run Builder</a>
+            </div>
+          </article>
+
+          <article class="actor-card">
+            <div class="actor-head">
+              <h3>saas-pricing-changelog-monitor</h3>
+              <span class="badge">$0.01 / $0.005 / $0.003</span>
+            </div>
+            <p class="actor-desc">
+              Extracts multi-currency SaaS pricing tiers (USD/EUR/GBP), billing intervals, and RSS/Atom or HTML changelogs, then computes semantic diffs against KVS baselines.
+            </p>
+            <div class="actor-meta">
+              <span>Peak RSS: 122.24 MB</span>
+              <span>Recommended: 256 MB (0.25 CU)</span>
+            </div>
+            <div class="actor-actions">
+              <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor" target="_blank" rel="noopener noreferrer">Open on Apify</a>
+              <a class="btn btn-secondary" href="./tools.html">Try Pricing Diff</a>
+              <a class="btn btn-ghost" href="./quickstart.html?actor=saas-pricing-changelog-monitor">Run Builder</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>MIT Licensed. Public business, developer, and government data only. Zero personal PII.</p>
+      <p>
+        <a href="./index.html">Home</a>
+        <span>|</span>
+        <a href="./quickstart.html">Run Builder</a>
+        <span>|</span>
+        <a href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Apify Store</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="./compare.js"></script>
+</body>
+</html>

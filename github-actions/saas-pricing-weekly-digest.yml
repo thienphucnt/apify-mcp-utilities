@@ -37,7 +37,7 @@ jobs:
             const fs = require("node:fs");
 
             async function runActor(slug, payload, token) {
-              const url = `https://api.apify.com/v2/acts/thienphucnt~${slug}/run-sync-get-dataset-items`;
+              const url = `https://api.apify.com/v2/acts/thienphucnt~${slug}/run-sync-get-dataset-items?memory=256`;
               const res = await fetch(url, {
                 method: "POST",
                 headers: {

@@ -10,6 +10,23 @@
   <meta property="og:description" content="Instant browser-only OpenAPI JSON breaking-change detector. Automate it in CI or AI agents with openapi-docs-diff-mcp on Apify.">
   <meta property="og:url" content="https://thienphucnt.github.io/apify-mcp-utilities/diff.html">
   <link rel="canonical" href="https://thienphucnt.github.io/apify-mcp-utilities/diff.html">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "OpenAPI 3.0 / 3.1 Breaking-Change Diff Playground",
+    "description": "Free 100% client-side OpenAPI 3.0 and 3.1 breaking-change diff tool. Compare baseline and current OpenAPI JSON specs for removed endpoints, new required parameters, and schema changes.",
+    "url": "https://thienphucnt.github.io/apify-mcp-utilities/diff.html",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -36,7 +53,7 @@
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://github.com/thienphucnt/openapi-diff-action" target="_blank" rel="noopener noreferrer">Use GitHub Action (PR Comment)</a>
           <a class="btn btn-secondary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp" target="_blank" rel="noopener noreferrer">Open on Apify Store</a>
-          <a class="btn btn-ghost" href="./index.html#install-openapi-docs-diff-mcp">1-Click IDE MCP Install</a>
+          <a class="btn btn-ghost" href="./index.html#actors">1-Click IDE MCP Install</a>
         </div>
       </div>
     </section>
@@ -57,6 +74,7 @@
               <button type="button" id="btn-clear" class="btn btn-ghost">Clear</button>
             </div>
             <div class="diff-toolbar-right">
+              <button type="button" id="btn-copy-pr" class="btn-copy">Copy PR Comment</button>
               <button type="button" id="btn-copy-md" class="btn-copy">Copy Markdown Report</button>
               <button type="button" id="btn-copy-json" class="btn-copy">Copy Diff JSON</button>
             </div>
@@ -116,6 +134,20 @@
             </ul>
           </div>
         </div>
+
+        <div class="panel" style="margin-top: 1.25rem;">
+          <div class="diff-list-head">
+            <h3>1-Click GitHub PR Comment Preview</h3>
+            <button type="button" class="btn-copy" data-copy-target="pr-comment-preview">Copy PR Comment</button>
+          </div>
+          <p class="calc-note">Ready-to-paste Markdown comment generated locally from your diff results.</p>
+          <div class="code-panel" style="margin-top: 0.75rem;">
+            <div class="code-head">
+              <span>pull-request-comment.md</span>
+            </div>
+            <pre><code id="pr-comment-preview">Run a comparison to generate a GitHub PR comment preview.</code></pre>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -131,15 +163,14 @@
 
         <div class="diff-results-grid">
           <div class="panel">
-            <h3>GitHub Actions Breaking-Change Gate</h3>
+            <h3>GitHub Actions Breaking-Change Gate (256 MB)</h3>
             <p class="calc-note">
-              Fails pull requests and posts a summary comment when breaking changes are detected. Standalone Action:
-              <a href="https://github.com/thienphucnt/openapi-diff-action" target="_blank" rel="noopener noreferrer">thienphucnt/openapi-diff-action</a>
+              Uses the reusable composite action at 256 MB (0.25 CU) with <code>Authorization: Bearer</code> auth to fail PRs on breaking changes and write a step summary.
             </p>
             <div class="code-panel" style="margin-top: 0.85rem;">
               <div class="code-head">
                 <span>.github/workflows/openapi-diff.yml</span>
-                <button type="button" class="btn-copy" data-copy-target="ci-yaml-code">Copy YAML</button>
+                <button type="button" class="btn-copy" data-copy-target="ci-yaml-code">Copy Workflow YAML</button>
               </div>
               <pre><code id="ci-yaml-code">name: OpenAPI Breaking Change Check
 on: [pull_request]
@@ -150,13 +181,16 @@ jobs:
   openapi-diff:
     runs-on: ubuntu-latest
     steps:
-      - uses: thienphucnt/openapi-diff-action@v1.0.0
+      - uses: actions/checkout@v4
         with:
-          apify-token: ${{ secrets.APIFY_TOKEN }}
-          spec-url: https://api.example.com/v2/openapi.json
-          baseline-spec-url: https://api.example.com/v1/openapi.json
-          fail-on-breaking: 'true'
-          post-pr-comment: 'true'</code></pre>
+          fetch-depth: 0
+      - uses: thienphucnt/apify-mcp-utilities/distribution/showcase-repo/github-actions/openapi-diff-composite@v1
+        with:
+          apify_token: ${{ secrets.APIFY_TOKEN }}
+          spec_path: openapi.yaml
+          fail_on_breaking: 'true'
+          memory: '256'
+          write_summary: 'true'</code></pre>
             </div>
           </div>
 

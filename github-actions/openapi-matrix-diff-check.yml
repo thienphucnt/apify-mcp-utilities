@@ -1,0 +1,166 @@
+name: OpenAPI Matrix Breaking-Change Check
+
+on:
+  pull_request:
+    paths:
+      - "openapi*.json"
+      - "openapi*.yaml"
+      - "openapi*.yml"
+      - "**/openapi*.json"
+      - "**/openapi*.yaml"
+      - "**/openapi*.yml"
+  workflow_dispatch:
+    inputs:
+      fail_on_breaking:
+        description: "Fail matrix job when breaking changes are detected (true/false)"
+        required: false
+        default: "true"
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      has_specs: ${{ steps.find.outputs.has_specs }}
+      matrix: ${{ steps.find.outputs.matrix }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Discover OpenAPI spec files
+        id: find
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+
+            const specs = [];
+            const ignoreDirs = new Set([".git", "node_modules", "dist", "build", ".venv"]);
+
+            function walk(dir) {
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                if (entry.isDirectory()) {
+                  if (!ignoreDirs.has(entry.name)) {
+                    walk(path.join(dir, entry.name));
+                  }
+                  continue;
+                }
+                if (/^openapi.*\.(json|ya?ml)$/i.test(entry.name)) {
+                  const rel = path.relative(".", path.join(dir, entry.name)).split(path.sep).join("/");
+                  specs.push({ spec_path: rel });
+                }
+              }
+            }
+
+            walk(".");
+            const out = process.env.GITHUB_OUTPUT;
+            fs.appendFileSync(out, `has_specs=${specs.length > 0}\n`);
+            fs.appendFileSync(out, `matrix=${JSON.stringify({ include: specs })}\n`);
+          '
+
+  diff-matrix:
+    needs: discover
+    if: needs.discover.outputs.has_specs == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.discover.outputs.matrix) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Diff ${{ matrix.spec_path }} via Apify (256 MB)
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          SPEC_PATH: ${{ matrix.spec_path }}
+          BASE_REF: ${{ github.base_ref }}
+          FAIL_ON_BREAKING: ${{ github.event.inputs.fail_on_breaking || 'true' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const { execFileSync } = require("node:child_process");
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const specPath = process.env.SPEC_PATH;
+              if (!specPath || !fs.existsSync(specPath)) {
+                throw new Error("Missing spec file: " + specPath);
+              }
+
+              const payload = {
+                specContent: fs.readFileSync(specPath, "utf8"),
+                includeSchemas: false,
+              };
+
+              const baseRef = process.env.BASE_REF ? "origin/" + process.env.BASE_REF : "HEAD~1";
+              let hasBaseline = true;
+              try {
+                payload.baselineSpecContent = execFileSync("git", ["show", `${baseRef}:${specPath}`], {
+                  encoding: "utf8",
+                  stdio: ["ignore", "pipe", "pipe"],
+                });
+              } catch {
+                hasBaseline = false;
+                console.log(`No baseline found at ${baseRef}:${specPath}; running parse-only summary.`);
+              }
+
+              const url = "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=256";
+              const res = await fetch(url, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+              });
+              if (!res.ok) {
+                throw new Error("Apify API error: HTTP " + res.status + " " + (await res.text()));
+              }
+
+              const items = await res.json();
+              const first = Array.isArray(items) ? items[0] : null;
+              const summary = first && first.summary ? first.summary : {};
+              const diff = first && first.diff ? first.diff : null;
+
+              const breakingCount = diff ? (diff.breakingCount ?? 0) : 0;
+              const nonBreakingCount = diff ? (diff.nonBreakingCount ?? 0) : 0;
+              const statusText = !hasBaseline
+                ? "New spec (parse-only)"
+                : diff && diff.hasBreakingChanges
+                  ? "BREAKING"
+                  : "OK";
+
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                const line = `| \`${specPath}\` | ${summary.endpointCount ?? "n/a"} | ${breakingCount} | ${nonBreakingCount} | ${statusText} |\n`;
+                fs.appendFileSync(
+                  process.env.GITHUB_STEP_SUMMARY,
+                  `### OpenAPI Matrix Check: \`${specPath}\`\n\n| Spec | Endpoints | Breaking | Non-Breaking | Status |\n|---|---|---|---|---|\n${line}`
+                );
+              }
+
+              console.log(`${specPath}: endpoints=${summary.endpointCount ?? "n/a"} breaking=${breakingCount} nonBreaking=${nonBreakingCount} status=${statusText}`);
+
+              if (hasBaseline && diff && diff.hasBreakingChanges && process.env.FAIL_ON_BREAKING !== "false") {
+                console.error(JSON.stringify(diff.breakingChanges || [], null, 2));
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

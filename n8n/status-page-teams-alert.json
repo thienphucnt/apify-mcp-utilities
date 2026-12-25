@@ -30,7 +30,7 @@
       "position": [480, 300],
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [

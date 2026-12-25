@@ -10,6 +10,23 @@
   <meta property="og:description" content="Compare SaaS pricing tiers or text in your browser and calculate 99.0% to 99.999% SLA downtime budgets.">
   <meta property="og:url" content="https://thienphucnt.github.io/apify-mcp-utilities/tools.html">
   <link rel="canonical" href="https://thienphucnt.github.io/apify-mcp-utilities/tools.html">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "SaaS Pricing Diff & SLA Uptime Calculator",
+    "description": "Free 100% client-side SaaS pricing JSON/text diff tool and Statuspage SLA uptime and error-budget calculator. Automate monitoring with saas-pricing-changelog-monitor and status-page-sla-monitor on Apify.",
+    "url": "https://thienphucnt.github.io/apify-mcp-utilities/tools.html",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -20,6 +37,8 @@
         <a href="./index.html">Home</a>
         <a href="#pricing-diff">Pricing Diff</a>
         <a href="#sla-calculator">SLA Calculator</a>
+        <a href="#mcp-validator">MCP Validator</a>
+        <a href="#mcp-config-builder">MCP Config Builder</a>
         <a href="./diff.html">OpenAPI Diff</a>
         <a href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Apify Store</a>
       </nav>
@@ -201,6 +220,174 @@
               <a href="https://apify.com/thienphucnt/status-page-sla-monitor" target="_blank" rel="noopener noreferrer">status-page-sla-monitor</a>
               ($0.004 per status page checked, $0.008 per diff computed, $0.002 per MCP tool call at 256 MB).
             </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="mcp-validator" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>MCP JSON-RPC 2.0 Payload &amp; Error-Code Tester</h2>
+          <p>
+            Validate <code>tools/call</code>, <code>tools/list</code>, and <code>initialize</code> payloads for all 5 Standby MCP Actors locally, and inspect how <code>-32029</code>, <code>-32002</code>, and <code>-32602</code> errors behave before any <code>Actor.charge()</code> runs.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left">
+              <label class="field" style="min-width: 240px;">
+                <span>Test Preset</span>
+                <select id="mcp-preset">
+                  <option value="valid_tools_call">Valid tools/call (get_shopify_catalog)</option>
+                  <option value="err_32029_rate">Simulate -32029 (10/min Rate Limit)</option>
+                  <option value="err_32029_session">Simulate -32029 (50/session Cap)</option>
+                  <option value="err_32002_tool">Simulate -32002 (Unknown Tool)</option>
+                  <option value="err_32602_params">Simulate -32602 (Invalid Params / SSRF)</option>
+                </select>
+              </label>
+              <button type="button" id="btn-validate-mcp" class="btn btn-primary">Validate Payload</button>
+              <button type="button" id="btn-simulate-mcp-error" class="btn btn-secondary">Load &amp; Run Preset</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <button type="button" id="btn-copy-mcp-curl" class="btn-copy">Copy Standby curl</button>
+            </div>
+          </div>
+
+          <div id="mcp-error" class="error-banner" role="alert" hidden></div>
+
+          <div class="diff-editors">
+            <label class="field">
+              <span>JSON-RPC 2.0 Request Payload</span>
+              <textarea id="mcp-request-json" class="diff-textarea" spellcheck="false" rows="13" placeholder="Paste JSON-RPC 2.0 request payload..."></textarea>
+            </label>
+            <div class="field">
+              <span>Validation &amp; Simulated Standby Response</span>
+              <div class="code-panel" style="margin: 0; height: 100%;">
+                <div class="code-head">
+                  <span id="mcp-response-meta">JSON-RPC 2.0 Preview</span>
+                  <button type="button" id="btn-copy-mcp-response" class="btn-copy">Copy JSON</button>
+                </div>
+                <pre style="margin: 0; max-height: 280px; overflow: auto;"><code id="mcp-response-output"></code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-row diff-stats" aria-live="polite">
+          <div class="stat-card">
+            <span class="stat-value" id="mcp-stat-status">VALID</span>
+            <span class="stat-label">Payload Status</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="mcp-stat-code">OK</span>
+            <span class="stat-label">JSON-RPC Code</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="mcp-stat-charge">$0.002</span>
+            <span class="stat-label">PPE Charge Impact</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="mcp-stat-method">tools/call</span>
+            <span class="stat-label">MCP Method</span>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top: 1.15rem;">
+          <div class="diff-list-head">
+            <h3>Standby MCP Error-Code Reference</h3>
+            <a class="btn btn-secondary" href="./quickstart.html">Open Run &amp; MCP Builder</a>
+          </div>
+          <ul class="change-list">
+            <li class="change-item change-breaking">
+              <code class="change-type">-32029</code>
+              <span class="change-detail">Rate or session cap reached (10 calls/min or 50 calls/session). Rejected before <code>Actor.charge()</code> ($0.000 billed). Wait <code>retryAfterSeconds</code> or start a new session when <code>sessionLimitReached: true</code>.</span>
+            </li>
+            <li class="change-item change-breaking">
+              <code class="change-type">-32002</code>
+              <span class="change-detail">Unknown tool or resource not found on the Standby <code>/mcp</code> endpoint. Call <code>tools/list</code> to verify exact tool names. Rejected before <code>Actor.charge()</code> ($0.000 billed).</span>
+            </li>
+            <li class="change-item change-breaking">
+              <code class="change-type">-32602</code>
+              <span class="change-detail">Invalid params (Zod schema mismatch or SSRF-blocked private/localhost URL). Rejected before <code>Actor.charge()</code> ($0.000 billed).</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="mcp-config-builder" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Multi-IDE MCP Config &amp; Client Snippet Builder</h2>
+          <p>
+            Generate ready-to-paste Streamable HTTP MCP configs for Claude Code, Cursor, Windsurf, VS Code, and Cline using <code>&lt;APIFY_TOKEN&gt;</code> placeholders (100% client-side, zero secrets).
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left">
+              <label class="field" style="min-width: 240px;">
+                <span>IDE / AI Client</span>
+                <select id="mcp-client-select">
+                  <option value="claude" selected>Claude Code (.mcp.json + CLI)</option>
+                  <option value="cursor">Cursor (.cursor/mcp.json)</option>
+                  <option value="windsurf">Windsurf (mcp_config.json)</option>
+                  <option value="vscode">VS Code (.vscode/mcp.json)</option>
+                  <option value="cline">Cline (cline_mcp_settings.json)</option>
+                </select>
+              </label>
+              <button type="button" id="btn-mcp-select-all" class="btn btn-secondary">Select All 5</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <button type="button" id="btn-copy-client-config" class="btn-copy">Copy Config JSON</button>
+              <button type="button" id="btn-copy-client-cli" class="btn-copy">Copy CLI Snippet</button>
+            </div>
+          </div>
+
+          <div id="mcp-config-error" class="error-banner" role="alert" hidden></div>
+
+          <div id="mcp-actor-checkboxes" style="display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin: 0.85rem 0 1rem;">
+            <label style="display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer;">
+              <input type="checkbox" name="mcp-actor-slug" value="shopify-catalog-techstack-mcp" checked>
+              <code>shopify-catalog-techstack-mcp</code>
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer;">
+              <input type="checkbox" name="mcp-actor-slug" value="saas-pricing-changelog-monitor" checked>
+              <code>saas-pricing-changelog-monitor</code>
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer;">
+              <input type="checkbox" name="mcp-actor-slug" value="openapi-docs-diff-mcp" checked>
+              <code>openapi-docs-diff-mcp</code>
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer;">
+              <input type="checkbox" name="mcp-actor-slug" value="status-page-sla-monitor" checked>
+              <code>status-page-sla-monitor</code>
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer;">
+              <input type="checkbox" name="mcp-actor-slug" value="regulatory-feed-structurer" checked>
+              <code>regulatory-feed-structurer</code>
+            </label>
+          </div>
+
+          <div class="diff-results-grid">
+            <div class="code-panel" style="margin: 0;">
+              <div class="code-head">
+                <span>Save to: <code id="mcp-config-filepath">.mcp.json</code></span>
+                <span id="mcp-config-count">5 servers</span>
+              </div>
+              <pre style="margin: 0; max-height: 320px; overflow: auto;"><code id="mcp-config-output"></code></pre>
+            </div>
+
+            <div class="code-panel" style="margin: 0;">
+              <div class="code-head">
+                <span id="mcp-cli-label">CLI / Health Check Snippet</span>
+                <span>Bearer Auth</span>
+              </div>
+              <pre style="margin: 0; max-height: 320px; overflow: auto;"><code id="mcp-cli-output"></code></pre>
+            </div>
           </div>
         </div>
       </div>

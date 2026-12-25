@@ -635,6 +635,47 @@ function formatMarkdownReport(result) {
   return lines.join("\n");
 }
 
+function formatPrCommentMarkdown(result) {
+  const status = result.hasBreakingChanges ? "BREAKING" : "PASS";
+  const lines = [
+    "<!-- openapi-docs-diff-mcp -->",
+    `### OpenAPI Breaking-Change Check: ${status}`,
+    "",
+    `| Metric | Value |`,
+    `| --- | --- |`,
+    `| API | ${result.currentTitle} (${result.baselineVersion} -> ${result.currentVersion}) |`,
+    `| Endpoints | ${result.baselineEndpointCount} -> ${result.currentEndpointCount} |`,
+    `| Breaking Changes | ${result.breakingChanges.length} |`,
+    `| Non-Breaking Changes | ${result.nonBreakingChanges.length} |`,
+    "",
+    "#### Breaking Changes",
+  ];
+  if (result.breakingChanges.length === 0) {
+    lines.push("- None");
+  } else {
+    for (const c of result.breakingChanges) {
+      const target = c.method && c.path ? `\`${c.method} ${c.path}\` ` : "";
+      lines.push(`- **[${c.type}]** ${target}${c.detail}`);
+    }
+  }
+  lines.push("", "<details>", `<summary>Non-Breaking Changes (${result.nonBreakingChanges.length})</summary>`, "");
+  if (result.nonBreakingChanges.length === 0) {
+    lines.push("- None");
+  } else {
+    for (const c of result.nonBreakingChanges) {
+      const target = c.method && c.path ? `\`${c.method} ${c.path}\` ` : "";
+      lines.push(`- **[${c.type}]** ${target}${c.detail}`);
+    }
+  }
+  lines.push(
+    "",
+    "</details>",
+    "",
+    "Generated with [openapi-docs-diff-mcp](https://apify.com/thienphucnt/openapi-docs-diff-mcp).",
+  );
+  return lines.join("\n");
+}
+
 function renderChangeList(listEl, changes, emptyText, isBreaking) {
   listEl.innerHTML = "";
   if (changes.length === 0) {
@@ -676,6 +717,7 @@ function initPlayground() {
   const badgeNonBreaking = document.getElementById("badge-nonbreaking");
   const listBreaking = document.getElementById("list-breaking");
   const listNonBreaking = document.getElementById("list-nonbreaking");
+  const prPreviewEl = document.getElementById("pr-comment-preview");
 
   let lastResult = null;
 
@@ -725,10 +767,16 @@ function initPlayground() {
         "No non-breaking changes detected.",
         false,
       );
+      if (prPreviewEl) {
+        prPreviewEl.textContent = formatPrCommentMarkdown(result);
+      }
     } catch (err) {
       lastResult = null;
       statStatus.textContent = "ERROR";
       statStatus.style.color = "#f87171";
+      if (prPreviewEl) {
+        prPreviewEl.textContent = "Fix spec JSON errors and re-run comparison to generate PR comment Markdown.";
+      }
       showError(err instanceof Error ? err.message : String(err));
     }
   }
@@ -761,6 +809,9 @@ function initPlayground() {
     badgeNonBreaking.textContent = "0";
     renderChangeList(listBreaking, [], "Run a comparison to inspect breaking changes.", true);
     renderChangeList(listNonBreaking, [], "Run a comparison to inspect non-breaking changes.", false);
+    if (prPreviewEl) {
+      prPreviewEl.textContent = "Run a comparison to generate a GitHub PR comment preview.";
+    }
   });
 
   async function copyWithFeedback(button, text) {
@@ -774,6 +825,17 @@ function initPlayground() {
     setTimeout(() => {
       button.textContent = original;
     }, 1500);
+  }
+
+  const copyPrBtn = document.getElementById("btn-copy-pr");
+  if (copyPrBtn) {
+    copyPrBtn.addEventListener("click", (event) => {
+      if (!lastResult) {
+        showError("Run a valid comparison before copying the PR comment.");
+        return;
+      }
+      copyWithFeedback(event.currentTarget, formatPrCommentMarkdown(lastResult));
+    });
   }
 
   document.getElementById("btn-copy-md").addEventListener("click", (event) => {

@@ -548,6 +548,589 @@ function initToolsPage() {
 
   loadSamplePricing();
   updateSla();
+
+  // MCP JSON-RPC 2.0 payload & error-code tester wiring
+  const mcpPresetEl = document.getElementById("mcp-preset");
+  const mcpReqEl = document.getElementById("mcp-request-json");
+  const mcpErrEl = document.getElementById("mcp-error");
+  const mcpOutEl = document.getElementById("mcp-response-output");
+  const mcpMetaEl = document.getElementById("mcp-response-meta");
+  const mcpStatStatus = document.getElementById("mcp-stat-status");
+  const mcpStatCode = document.getElementById("mcp-stat-code");
+  const mcpStatCharge = document.getElementById("mcp-stat-charge");
+  const mcpStatMethod = document.getElementById("mcp-stat-method");
+
+  let lastMcpValidation = null;
+
+  function renderMcpResult(res) {
+    lastMcpValidation = res;
+    if (res.ok) {
+      mcpErrEl.textContent = "";
+      mcpErrEl.hidden = true;
+    } else {
+      mcpErrEl.textContent = res.summary;
+      mcpErrEl.hidden = false;
+    }
+    mcpMetaEl.textContent = `${res.actorSlug} | ${res.method}`;
+    mcpOutEl.textContent = JSON.stringify(res.response, null, 2);
+    mcpStatStatus.textContent = res.statusLabel;
+    mcpStatCode.textContent = res.codeLabel;
+    mcpStatCharge.textContent = res.chargeImpact;
+    mcpStatMethod.textContent = res.method;
+  }
+
+  function runMcpValidation(presetOverride) {
+    const presetKey = presetOverride || mcpPresetEl.value;
+    try {
+      const res = validateMcpJsonRpc(mcpReqEl.value, presetKey);
+      renderMcpResult(res);
+    } catch (err) {
+      mcpErrEl.textContent = err instanceof Error ? err.message : String(err);
+      mcpErrEl.hidden = false;
+      mcpStatStatus.textContent = "INVALID_JSON";
+      mcpStatCode.textContent = "-32700";
+      mcpStatCharge.textContent = "$0.000";
+      mcpOutEl.textContent = JSON.stringify(
+        {
+          jsonrpc: "2.0",
+          id: null,
+          error: {
+            code: -32700,
+            message: err instanceof Error ? err.message : "Parse error",
+          },
+        },
+        null,
+        2
+      );
+    }
+  }
+
+  function loadMcpPreset() {
+    const presetKey = mcpPresetEl.value;
+    const preset = MCP_PRESETS[presetKey] || MCP_PRESETS.valid_tools_call;
+    mcpReqEl.value = JSON.stringify(preset.payload, null, 2);
+    runMcpValidation(presetKey);
+  }
+
+  mcpPresetEl.addEventListener("change", loadMcpPreset);
+  document.getElementById("btn-validate-mcp").addEventListener("click", () => {
+    runMcpValidation("validate_only");
+  });
+  document.getElementById("btn-simulate-mcp-error").addEventListener("click", loadMcpPreset);
+  document.getElementById("btn-copy-mcp-curl").addEventListener("click", (e) => {
+    const actorSlug = lastMcpValidation ? lastMcpValidation.actorSlug : "shopify-catalog-techstack-mcp";
+    const curl = buildMcpCurl(actorSlug, mcpReqEl.value);
+    copyWithFeedback(e.currentTarget, curl);
+  });
+  document.getElementById("btn-copy-mcp-response").addEventListener("click", (e) => {
+    copyWithFeedback(e.currentTarget, mcpOutEl.textContent || "{}");
+  });
+
+  loadMcpPreset();
+
+  // Multi-IDE MCP Config & Client Snippet Builder wiring
+  const clientSelectEl = document.getElementById("mcp-client-select");
+  const configErrEl = document.getElementById("mcp-config-error");
+  const configFilepathEl = document.getElementById("mcp-config-filepath");
+  const configCountEl = document.getElementById("mcp-config-count");
+  const configOutputEl = document.getElementById("mcp-config-output");
+  const cliLabelEl = document.getElementById("mcp-cli-label");
+  const cliOutputEl = document.getElementById("mcp-cli-output");
+  const checkboxEls = Array.from(document.querySelectorAll('input[name="mcp-actor-slug"]'));
+
+  function getSelectedSlugs() {
+    return checkboxEls.filter((cb) => cb.checked).map((cb) => cb.value);
+  }
+
+  function updateMcpClientConfig() {
+    const selected = getSelectedSlugs();
+    if (selected.length === 0) {
+      configErrEl.textContent = "Select at least one MCP server to generate a client config.";
+      configErrEl.hidden = false;
+      configCountEl.textContent = "0 servers";
+      configOutputEl.textContent = "{}";
+      cliOutputEl.textContent = "";
+      return;
+    }
+    configErrEl.textContent = "";
+    configErrEl.hidden = true;
+    const built = buildMcpClientConfig(clientSelectEl.value, selected);
+    configFilepathEl.textContent = built.filePath;
+    configCountEl.textContent = `${built.serversCount} ${built.serversCount === 1 ? "server" : "servers"}`;
+    configOutputEl.textContent = built.jsonText;
+    cliLabelEl.textContent = built.cliLabel;
+    cliOutputEl.textContent = built.cliText;
+  }
+
+  clientSelectEl.addEventListener("change", updateMcpClientConfig);
+  for (const cb of checkboxEls) {
+    cb.addEventListener("change", updateMcpClientConfig);
+  }
+  document.getElementById("btn-mcp-select-all").addEventListener("click", () => {
+    for (const cb of checkboxEls) cb.checked = true;
+    updateMcpClientConfig();
+  });
+  document.getElementById("btn-copy-client-config").addEventListener("click", (e) => {
+    if (getSelectedSlugs().length === 0) return;
+    copyWithFeedback(e.currentTarget, configOutputEl.textContent || "{}");
+  });
+  document.getElementById("btn-copy-client-cli").addEventListener("click", (e) => {
+    if (getSelectedSlugs().length === 0) return;
+    copyWithFeedback(e.currentTarget, cliOutputEl.textContent || "");
+  });
+
+  updateMcpClientConfig();
+}
+
+const MCP_TOOL_CATALOG = {
+  get_shopify_catalog: { actor: "shopify-catalog-techstack-mcp", price: "$0.002", required: ["storeUrl"] },
+  detect_shopify_stack: { actor: "shopify-catalog-techstack-mcp", price: "$0.002", required: ["storeUrl"] },
+  compare_shopify_catalog_summary: { actor: "shopify-catalog-techstack-mcp", price: "$0.002", required: ["storeUrl"] },
+  check_saas_pricing: { actor: "saas-pricing-changelog-monitor", price: "$0.003", required: ["pricingUrl"] },
+  check_saas_changelog: { actor: "saas-pricing-changelog-monitor", price: "$0.003", required: ["changelogUrl"] },
+  diff_pricing_snapshots: { actor: "saas-pricing-changelog-monitor", price: "$0.003", required: ["pricingUrl"] },
+  diff_openapi_specs: { actor: "openapi-docs-diff-mcp", price: "$0.002", required: ["baselineSpecUrl", "currentSpecUrl"] },
+  summarize_openapi_spec: { actor: "openapi-docs-diff-mcp", price: "$0.002", required: ["specUrl"] },
+  check_openapi_breaking_changes: { actor: "openapi-docs-diff-mcp", price: "$0.002", required: ["baselineSpecUrl", "currentSpecUrl"] },
+  check_status_page: { actor: "status-page-sla-monitor", price: "$0.002", required: ["statusPageUrl"] },
+  get_status_incidents: { actor: "status-page-sla-monitor", price: "$0.002", required: ["statusPageUrl"] },
+  diff_status_snapshot: { actor: "status-page-sla-monitor", price: "$0.002", required: ["statusPageUrl"] },
+  fetch_federal_register: { actor: "regulatory-feed-structurer", price: "$0.002", required: [] },
+  fetch_sec_edgar_filings: { actor: "regulatory-feed-structurer", price: "$0.002", required: ["cik"] },
+  diff_regulatory_feeds: { actor: "regulatory-feed-structurer", price: "$0.002", required: ["source"] },
+};
+
+const MCP_PRESETS = {
+  valid_tools_call: {
+    payload: {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: {
+        name: "get_shopify_catalog",
+        arguments: {
+          storeUrl: "https://www.allbirds.com",
+          maxProducts: 5,
+        },
+      },
+    },
+  },
+  err_32029_rate: {
+    payload: {
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: {
+        name: "check_saas_pricing",
+        arguments: {
+          pricingUrl: "https://linear.app/pricing",
+        },
+      },
+    },
+  },
+  err_32029_session: {
+    payload: {
+      jsonrpc: "2.0",
+      id: 3,
+      method: "tools/call",
+      params: {
+        name: "diff_openapi_specs",
+        arguments: {
+          baselineSpecUrl: "https://petstore3.swagger.io/api/v3/openapi.json",
+          currentSpecUrl: "https://petstore3.swagger.io/api/v3/openapi.json",
+        },
+      },
+    },
+  },
+  err_32002_tool: {
+    payload: {
+      jsonrpc: "2.0",
+      id: 4,
+      method: "tools/call",
+      params: {
+        name: "nonexistent_tool",
+        arguments: {},
+      },
+    },
+  },
+  err_32602_params: {
+    payload: {
+      jsonrpc: "2.0",
+      id: 5,
+      method: "tools/call",
+      params: {
+        name: "get_shopify_catalog",
+        arguments: {
+          storeUrl: "http://127.0.0.1:8080/admin",
+        },
+      },
+    },
+  },
+};
+
+function isPrivateOrLocalUrl(rawUrl) {
+  if (typeof rawUrl !== "string") return false;
+  try {
+    const parsed = new URL(rawUrl);
+    const host = parsed.hostname.toLowerCase();
+    return (
+      host === "localhost" ||
+      host === "::1" ||
+      host === "[::1]" ||
+      /^127\./.test(host) ||
+      /^10\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^169\.254\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+      host.endsWith(".local") ||
+      host.endsWith(".internal")
+    );
+  } catch {
+    return true;
+  }
+}
+
+function validateMcpJsonRpc(rawJson, presetMode = "validate_only") {
+  let req;
+  try {
+    req = JSON.parse(String(rawJson || ""));
+  } catch (err) {
+    throw new Error(`Invalid JSON: ${err instanceof Error ? err.message : String(err)}`);
+  }
+
+  if (!req || typeof req !== "object" || req.jsonrpc !== "2.0" || typeof req.method !== "string") {
+    return {
+      ok: false,
+      actorSlug: "shopify-catalog-techstack-mcp",
+      method: req && req.method ? String(req.method) : "unknown",
+      statusLabel: "INVALID_ENVELOPE",
+      codeLabel: "-32600",
+      chargeImpact: "$0.000",
+      summary: "JSON-RPC 2.0 envelope requires jsonrpc: '2.0' and a string method.",
+      response: {
+        jsonrpc: "2.0",
+        id: req && req.id !== undefined ? req.id : null,
+        error: {
+          code: -32600,
+          message: "Invalid Request: expected jsonrpc '2.0' and string method",
+        },
+      },
+    };
+  }
+
+  const id = req.id !== undefined ? req.id : 1;
+  const method = req.method;
+
+  if (method === "initialize" || method === "ping" || method === "tools/list") {
+    return {
+      ok: true,
+      actorSlug: "shopify-catalog-techstack-mcp",
+      method,
+      statusLabel: "VALID",
+      codeLabel: "OK (0)",
+      chargeImpact: "$0.000 (Free)",
+      summary: "Lifecycle method is never rate-limited and never billed.",
+      response: {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          note: `${method} is exempt from 10/min and 50/session rate limits and incurs $0.000 PPE charge.`,
+        },
+      },
+    };
+  }
+
+  if (method !== "tools/call") {
+    return {
+      ok: false,
+      actorSlug: "shopify-catalog-techstack-mcp",
+      method,
+      statusLabel: "ERROR_32601",
+      codeLabel: "-32601",
+      chargeImpact: "$0.000",
+      summary: `Unsupported MCP method "${method}". Use initialize, tools/list, or tools/call.`,
+      response: {
+        jsonrpc: "2.0",
+        id,
+        error: {
+          code: -32601,
+          message: `Method not found: ${method}`,
+        },
+      },
+    };
+  }
+
+  const params = req.params && typeof req.params === "object" ? req.params : null;
+  const toolName = params && typeof params.name === "string" ? params.name : "";
+  const args = params && params.arguments && typeof params.arguments === "object" ? params.arguments : null;
+  const toolSpec = MCP_TOOL_CATALOG[toolName];
+
+  if (!toolSpec) {
+    return {
+      ok: false,
+      actorSlug: "shopify-catalog-techstack-mcp",
+      method,
+      statusLabel: "ERROR_32002",
+      codeLabel: "-32002",
+      chargeImpact: "$0.000",
+      summary: `Unknown MCP tool "${toolName || "(missing)"}". Rejected with -32002 before Actor.charge().`,
+      response: {
+        jsonrpc: "2.0",
+        id,
+        error: {
+          code: -32002,
+          message: `Tool not found: ${toolName || "(missing)"}`,
+          data: {
+            availableToolsCount: Object.keys(MCP_TOOL_CATALOG).length,
+            billed: false,
+          },
+        },
+      },
+    };
+  }
+
+  const actorSlug = toolSpec.actor;
+
+  if (presetMode === "err_32029_rate") {
+    return {
+      ok: false,
+      actorSlug,
+      method,
+      statusLabel: "ERROR_32029",
+      codeLabel: "-32029",
+      chargeImpact: "$0.000",
+      summary: "Simulated 10/min rate limit (-32029). Blocked before validation and Actor.charge().",
+      response: {
+        jsonrpc: "2.0",
+        id,
+        error: {
+          code: -32029,
+          message: "Rate limit exceeded (10 calls/min). Retry after 42s.",
+          data: {
+            retryAfterSeconds: 42,
+            limitPerMinute: 10,
+            billed: false,
+          },
+        },
+      },
+    };
+  }
+
+  if (presetMode === "err_32029_session") {
+    return {
+      ok: false,
+      actorSlug,
+      method,
+      statusLabel: "ERROR_32029",
+      codeLabel: "-32029",
+      chargeImpact: "$0.000",
+      summary: "Simulated 50/session cap (-32029). Blocked before validation and Actor.charge().",
+      response: {
+        jsonrpc: "2.0",
+        id,
+        error: {
+          code: -32029,
+          message: "Session call cap reached (50 calls/session). Start a new Standby session.",
+          data: {
+            sessionLimitReached: true,
+            maxCallsPerSession: 50,
+            billed: false,
+          },
+        },
+      },
+    };
+  }
+
+  if (!args) {
+    return {
+      ok: false,
+      actorSlug,
+      method,
+      statusLabel: "ERROR_32602",
+      codeLabel: "-32602",
+      chargeImpact: "$0.000",
+      summary: "Invalid params (-32602): params.arguments must be an object. Blocked before Actor.charge().",
+      response: {
+        jsonrpc: "2.0",
+        id,
+        error: {
+          code: -32602,
+          message: "Invalid params: params.arguments object is required",
+          data: { billed: false },
+        },
+      },
+    };
+  }
+
+  for (const reqField of toolSpec.required) {
+    if (!args[reqField] || String(args[reqField]).trim() === "") {
+      return {
+        ok: false,
+        actorSlug,
+        method,
+        statusLabel: "ERROR_32602",
+        codeLabel: "-32602",
+        chargeImpact: "$0.000",
+        summary: `Invalid params (-32602): missing required field "${reqField}" for ${toolName}.`,
+        response: {
+          jsonrpc: "2.0",
+          id,
+          error: {
+            code: -32602,
+            message: `Invalid params: missing required field '${reqField}'`,
+            data: { tool: toolName, billed: false },
+          },
+        },
+      };
+    }
+  }
+
+  for (const [k, v] of Object.entries(args)) {
+    if (k.toLowerCase().includes("url") && isPrivateOrLocalUrl(v)) {
+      return {
+        ok: false,
+        actorSlug,
+        method,
+        statusLabel: "ERROR_32602",
+        codeLabel: "-32602",
+        chargeImpact: "$0.000",
+        summary: `Invalid params (-32602): SSRF guard blocked private or local URL in "${k}".`,
+        response: {
+          jsonrpc: "2.0",
+          id,
+          error: {
+            code: -32602,
+            message: `Invalid params: URL in '${k}' must be a public HTTP(S) host`,
+            data: { ssrfBlocked: true, billed: false },
+          },
+        },
+      };
+    }
+  }
+
+  return {
+    ok: true,
+    actorSlug,
+    method,
+    statusLabel: "VALID",
+    codeLabel: "OK (0)",
+    chargeImpact: toolSpec.price,
+    summary: `Valid tools/call for ${toolName} on ${actorSlug}.`,
+    response: {
+      jsonrpc: "2.0",
+      id,
+      result: {
+        actor: actorSlug,
+        endpoint: `https://thienphucnt--${actorSlug}.apify.actor/mcp`,
+        tool: toolName,
+        estimatedPpeCharge: toolSpec.price,
+        rateGuards: {
+          perMinute: 10,
+          perSession: 50,
+        },
+      },
+    },
+  };
+}
+
+function buildMcpCurl(actorSlug, rawJson) {
+  let compact = "{}";
+  try {
+    compact = JSON.stringify(JSON.parse(String(rawJson || "{}")));
+  } catch {
+    compact = String(rawJson || "{}").replace(/\s+/g, " ").trim();
+  }
+  return [
+    `curl -sS -X POST "https://thienphucnt--${actorSlug}.apify.actor/mcp" \\`,
+    `  -H "Authorization: Bearer $APIFY_TOKEN" \\`,
+    `  -H "Content-Type: application/json" \\`,
+    `  -H "Accept: application/json, text/event-stream" \\`,
+    `  -d '${compact}'`,
+  ].join("\n");
+}
+
+const MCP_ACTOR_SLUGS = [
+  "shopify-catalog-techstack-mcp",
+  "saas-pricing-changelog-monitor",
+  "openapi-docs-diff-mcp",
+  "status-page-sla-monitor",
+  "regulatory-feed-structurer",
+];
+
+const MCP_CLIENT_META = {
+  claude: {
+    filePath: ".mcp.json",
+    cliLabel: "Claude Code CLI (claude mcp add)",
+  },
+  cursor: {
+    filePath: ".cursor/mcp.json",
+    cliLabel: "Standby Health Check (curl)",
+  },
+  windsurf: {
+    filePath: "~/.codeium/windsurf/mcp_config.json",
+    cliLabel: "Standby Health Check (curl)",
+  },
+  vscode: {
+    filePath: ".vscode/mcp.json",
+    cliLabel: "Standby Health Check (curl)",
+  },
+  cline: {
+    filePath: "cline_mcp_settings.json",
+    cliLabel: "Standby Health Check (curl)",
+  },
+};
+
+function buildMcpClientConfig(client, selectedSlugs) {
+  const normalizedClient = Object.prototype.hasOwnProperty.call(MCP_CLIENT_META, client)
+    ? client
+    : "claude";
+  const slugs = Array.isArray(selectedSlugs)
+    ? selectedSlugs.filter((s) => MCP_ACTOR_SLUGS.includes(s))
+    : MCP_ACTOR_SLUGS.slice();
+
+  if (slugs.length === 0) {
+    throw new Error("Select at least one valid MCP server slug.");
+  }
+
+  const meta = MCP_CLIENT_META[normalizedClient];
+  const entries = {};
+  for (const slug of slugs) {
+    const endpoint = `https://thienphucnt--${slug}.apify.actor/mcp`;
+    const headers = { Authorization: "Bearer <APIFY_TOKEN>" };
+    if (normalizedClient === "vscode" || normalizedClient === "claude") {
+      entries[slug] = { type: "http", url: endpoint, headers };
+    } else if (normalizedClient === "windsurf") {
+      entries[slug] = { serverUrl: endpoint, headers };
+    } else if (normalizedClient === "cline") {
+      entries[slug] = { url: endpoint, type: "streamableHttp", headers, disabled: false };
+    } else {
+      entries[slug] = { url: endpoint, headers };
+    }
+  }
+
+  const configObject =
+    normalizedClient === "vscode" ? { servers: entries } : { mcpServers: entries };
+
+  const cliLines =
+    normalizedClient === "claude"
+      ? slugs.map(
+          (slug) =>
+            `claude mcp add --transport http ${slug} https://thienphucnt--${slug}.apify.actor/mcp --header "Authorization: Bearer <APIFY_TOKEN>"`
+        )
+      : slugs.map(
+          (slug) =>
+            `curl -sS -H "Authorization: Bearer $APIFY_TOKEN" https://thienphucnt--${slug}.apify.actor/health`
+        );
+
+  return {
+    client: normalizedClient,
+    filePath: meta.filePath,
+    cliLabel: meta.cliLabel,
+    serversCount: slugs.length,
+    configObject,
+    jsonText: JSON.stringify(configObject, null, 2),
+    cliText: cliLines.join("\n"),
+  };
 }
 
 if (typeof document !== "undefined") {
@@ -561,5 +1144,8 @@ if (typeof module !== "undefined" && module.exports) {
     computeSlaBudget,
     formatDurationSeconds,
     formatSlaMarkdown,
+    validateMcpJsonRpc,
+    buildMcpCurl,
+    buildMcpClientConfig,
   };
 }

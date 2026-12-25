@@ -1,0 +1,204 @@
+name: SaaS Pricing Issue Digest
+# Scheduled weekly digest via saas-pricing-changelog-monitor (memory=256, Authorization: Bearer header auth)
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      targets_json:
+        description: "JSON array of public SaaS targets ({domain, pricingUrl, changelogUrl})"
+        required: false
+        default: '[{"domain":"linear.app","pricingUrl":"https://linear.app/pricing","changelogUrl":"https://linear.app/changelog"}]'
+      issue_mode:
+        description: "When to open or update a GitHub issue (changes-only or always)"
+        required: false
+        default: "changes-only"
+      issue_label:
+        description: "Optional GitHub issue label"
+        required: false
+        default: "pricing-watch"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  pricing-issue-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch SaaS pricing diffs and update GitHub issue digest
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          TARGETS_JSON: ${{ github.event.inputs.targets_json }}
+          ISSUE_MODE: ${{ github.event.inputs.issue_mode || 'changes-only' }}
+          ISSUE_LABEL: ${{ github.event.inputs.issue_label || 'pricing-watch' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            const MARKER = "<!-- apify-saas-pricing-digest -->";
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function buildDigest(items) {
+              const lines = [
+                MARKER,
+                "## SaaS Pricing and Changelog Digest",
+                "",
+                `Checked ${items.length} target(s) via \`saas-pricing-changelog-monitor\` (\`memory=256\`).`,
+                "",
+              ];
+
+              let anyChanged = false;
+
+              for (const item of items) {
+                const domain = item.domain || item.pricingUrl || "unknown";
+                const tiers = Array.isArray(item.pricingTiers) ? item.pricingTiers.length : 0;
+                const entries = Array.isArray(item.changelogEntries) ? item.changelogEntries.length : 0;
+                const diff = item.diff || null;
+                const changed = Boolean(diff && diff.hasChanged);
+                if (changed) anyChanged = true;
+
+                lines.push(`### ${domain}`);
+                lines.push(`- **Pricing tiers:** ${tiers}`);
+                lines.push(`- **Changelog entries:** ${entries}`);
+                lines.push(`- **Diff status:** ${changed ? "CHANGED" : "no change"}`);
+
+                if (diff && Array.isArray(diff.addedTiers) && diff.addedTiers.length > 0) {
+                  lines.push(`- **Added tiers:** ${diff.addedTiers.join(", ")}`);
+                }
+                if (diff && Array.isArray(diff.removedTiers) && diff.removedTiers.length > 0) {
+                  lines.push(`- **Removed tiers:** ${diff.removedTiers.join(", ")}`);
+                }
+                if (diff && Array.isArray(diff.priceChanges) && diff.priceChanges.length > 0) {
+                  for (const pc of diff.priceChanges.slice(0, 10)) {
+                    lines.push(`  - Price change (${pc.planName} ${pc.field}): ${pc.previousValue} -> ${pc.currentValue}`);
+                  }
+                }
+                if (diff && Array.isArray(diff.newChangelogEntries) && diff.newChangelogEntries.length > 0) {
+                  lines.push(`- **New changelog entries:** ${diff.newChangelogEntries.length}`);
+                  for (const entry of diff.newChangelogEntries.slice(0, 5)) {
+                    lines.push(`  - ${entry.title}${entry.publishedAt ? ` (${entry.publishedAt})` : ""}`);
+                  }
+                }
+                lines.push("");
+              }
+
+              return { body: lines.join("\n"), anyChanged };
+            }
+
+            async function upsertDigestIssue(body, label) {
+              const repo = process.env.GITHUB_REPOSITORY;
+              const ghToken = process.env.GITHUB_TOKEN;
+              if (!repo || !ghToken) return;
+
+              const headers = {
+                Authorization: `Bearer ${ghToken}`,
+                Accept: "application/vnd.github+json",
+                "Content-Type": "application/json",
+                "User-Agent": "apify-saas-pricing-issue-digest",
+              };
+
+              const listUrl = `https://api.github.com/repos/${repo}/issues?state=open&per_page=30`;
+              const listRes = await fetch(listUrl, { headers });
+              if (!listRes.ok) {
+                throw new Error(`GitHub list issues failed: HTTP ${listRes.status}`);
+              }
+              const issues = await listRes.json();
+              const existing = Array.isArray(issues)
+                ? issues.find((iss) => !iss.pull_request && typeof iss.body === "string" && iss.body.includes(MARKER))
+                : null;
+
+              const title = `SaaS Pricing & Changelog Digest (${new Date().toISOString().slice(0, 10)})`;
+
+              if (existing) {
+                const patchRes = await fetch(`https://api.github.com/repos/${repo}/issues/${existing.number}`, {
+                  method: "PATCH",
+                  headers,
+                  body: JSON.stringify({ title, body }),
+                });
+                if (!patchRes.ok) {
+                  throw new Error(`GitHub update issue failed: HTTP ${patchRes.status}`);
+                }
+                console.log(`Updated existing digest issue #${existing.number}`);
+              } else {
+                const payload = label ? { title, body, labels: [label] } : { title, body };
+                const createRes = await fetch(`https://api.github.com/repos/${repo}/issues`, {
+                  method: "POST",
+                  headers,
+                  body: JSON.stringify(payload),
+                });
+                if (!createRes.ok) {
+                  throw new Error(`GitHub create issue failed: HTTP ${createRes.status}`);
+                }
+                const created = await createRes.json();
+                console.log(`Created digest issue #${created.number}`);
+              }
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const targets = parseJsonEnv(process.env.TARGETS_JSON, [
+                {
+                  domain: "linear.app",
+                  pricingUrl: "https://linear.app/pricing",
+                  changelogUrl: "https://linear.app/changelog",
+                },
+              ]);
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256";
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  targets,
+                  computeDiff: true,
+                  snapshotStoreKey: "github-actions-pricing-issue-digest",
+                  maxEntriesPerChangelog: 10,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`saas-pricing-changelog-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const items = Array.isArray(raw) ? raw : [];
+              const { body, anyChanged } = buildDigest(items);
+
+              console.log(body);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, body + "\n");
+              }
+
+              const mode = (process.env.ISSUE_MODE || "changes-only").toLowerCase();
+              if (mode === "always" || anyChanged) {
+                await upsertDigestIssue(body, process.env.ISSUE_LABEL || "");
+              } else {
+                console.log("No pricing or changelog changes detected; skipping GitHub issue creation.");
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

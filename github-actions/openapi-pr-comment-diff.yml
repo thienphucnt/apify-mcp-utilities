@@ -167,7 +167,7 @@ jobs:
                 payload.baselineSpecContent = execSync("git show " + baseRef + ":" + candidate, { encoding: "utf8" });
               }
 
-              const url = "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items";
+              const url = "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=256";
               const res = await fetch(url, {
                 method: "POST",
                 headers: {

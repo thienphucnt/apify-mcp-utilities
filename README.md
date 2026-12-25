@@ -58,11 +58,12 @@ For no-code HTTP module setups without n8n, see `no-code/make-zapier-guide.md` f
 
 ## Quickstart: GitHub Actions CI (`github-actions/`)
 
-Add any workflow below to `.github/workflows/` and set the `APIFY_TOKEN` repository secret:
+Add any workflow below to `.github/workflows/` and set the `APIFY_TOKEN` repository secret (see `github-actions/README.md` for Marketplace action and matrix setup):
 
 1. `github-actions/openapi-breaking-change-check.yml`: Diffs PR changes to `openapi*.json` or `openapi*.yaml` against the base branch using `thienphucnt~openapi-docs-diff-mcp` and fails the check if `diff.hasBreakingChanges` is true.
 2. `github-actions/openapi-pr-comment-diff.yml`: Posts and updates a Markdown breaking-change summary comment directly on the pull request (plus `$GITHUB_STEP_SUMMARY`) using `Authorization: Bearer` header auth.
-3. `github-actions/saas-pricing-weekly-digest.yml`: Runs a weekly Monday cron job combining `thienphucnt~saas-pricing-changelog-monitor` and `thienphucnt~status-page-sla-monitor` into `$GITHUB_STEP_SUMMARY` (and optionally `SLACK_WEBHOOK_URL`).
+3. `github-actions/openapi-matrix-diff-check.yml`: Discovers all `openapi*.{json,yaml,yml}` specs in a multi-service monorepo and diffs each in a parallel `strategy.matrix` pinned to `memory=256` (0.25 CU).
+4. `github-actions/saas-pricing-weekly-digest.yml`: Runs a weekly Monday cron job combining `thienphucnt~saas-pricing-changelog-monitor` and `thienphucnt~status-page-sla-monitor` into `$GITHUB_STEP_SUMMARY` (and optionally `SLACK_WEBHOOK_URL`).
 
 ## Quickstart: GitLab CI & Bitbucket Pipelines (`ci-pipelines/`)
 

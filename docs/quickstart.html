@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apify Run-Link Builder &amp; MCP Deep-Link Tester | Apify MCP Utilities</title>
+  <meta name="description" content="Interactive 100% client-side Apify Console Run-Link Builder, 256 MB REST curl generator, and Cursor/VS Code MCP deep-link tester for all five browserless Apify MCP utilities.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Apify Run-Link Builder &amp; MCP Deep-Link Tester">
+  <meta property="og:description" content="Build 256 MB Apify REST curl commands, shareable run presets, and 1-click Cursor or VS Code MCP install links in your browser.">
+  <meta property="og:url" content="https://thienphucnt.github.io/apify-mcp-utilities/quickstart.html">
+  <link rel="canonical" href="https://thienphucnt.github.io/apify-mcp-utilities/quickstart.html">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Apify Run-Link Builder & MCP Deep-Link Tester",
+    "description": "Interactive 100% client-side Apify Console Run-Link Builder, 256 MB REST curl generator, and Cursor/VS Code MCP deep-link tester for all five browserless Apify MCP utilities.",
+    "url": "https://thienphucnt.github.io/apify-mcp-utilities/quickstart.html",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html">apify-mcp-utilities</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./index.html">Home</a>
+        <a href="#run-builder">Run-Link Builder</a>
+        <a href="#mcp-tester">MCP Deep-Link Tester</a>
+        <a href="#n8n-customizer">n8n Customizer</a>
+        <a href="./diff.html">OpenAPI Diff</a>
+        <a href="./tools.html">Pricing &amp; SLA</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <p class="eyebrow">100% Client-Side Builder | Zero Stored Tokens</p>
+        <h1>Apify Run-Link Builder &amp; MCP Deep-Link Tester</h1>
+        <p class="hero-sub">
+          Pick one of the five browserless Actors, customize its public target input, and copy a 256 MB REST <code>curl</code> command, an Apify Store run link, or a 1-click Cursor and VS Code MCP install link.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#run-builder">Build Batch Run</a>
+          <a class="btn btn-secondary" href="#mcp-tester">Test Standby MCP</a>
+          <a class="btn btn-secondary" href="#n8n-customizer">Customize n8n JSON</a>
+          <a class="btn btn-ghost" href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Apify Store Profile</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="run-builder" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>1. Apify Run-Link &amp; 256 MB REST Curl Builder</h2>
+          <p>All five utilities run under 130 MB RSS in local benchmarks, so pinning <code>memory=256</code> (0.25 CU) cuts Apify platform compute cost by 4x compared to the 1024 MB default.</p>
+        </div>
+
+        <div class="panel calc-grid">
+          <div class="calc-controls">
+            <label class="field">
+              <span>Select Actor</span>
+              <select id="qb-actor"></select>
+            </label>
+            <label class="field">
+              <span>Target URL / CIK Input</span>
+              <input id="qb-target" type="text" spellcheck="false" placeholder="https://allbirds.com">
+            </label>
+            <label class="field">
+              <span>Max Items / Products / Endpoints</span>
+              <input id="qb-limit" type="number" min="1" max="500" step="1" value="10">
+            </label>
+            <label class="field">
+              <span>Container Memory</span>
+              <select id="qb-memory">
+                <option value="256">256 MB (0.25 CU, Recommended)</option>
+                <option value="512">512 MB (0.50 CU)</option>
+                <option value="1024">1024 MB (1.00 CU, Apify Default)</option>
+              </select>
+            </label>
+            <div class="hero-actions" style="margin-bottom: 0;">
+              <a id="qb-store-link" class="btn btn-primary" href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Open Actor Input Tab</a>
+              <a id="qb-demo-link" class="btn btn-secondary" href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">View Live Demo Task</a>
+              <button type="button" id="qb-reset" class="btn btn-ghost">Reset Prefill</button>
+            </div>
+          </div>
+
+          <div class="calc-results">
+            <div class="code-panel">
+              <div class="code-head">
+                <span id="qb-json-label">Actor Input JSON</span>
+                <button type="button" class="btn-copy" data-copy-target="qb-input-json">Copy Input JSON</button>
+              </div>
+              <pre><code id="qb-input-json"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>1-Liner Batch REST API (<code>run-sync-get-dataset-items</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="qb-curl-cmd">Copy Curl</button>
+              </div>
+              <pre><code id="qb-curl-cmd"></code></pre>
+            </div>
+
+            <p class="calc-note">
+              Set <code>APIFY_TOKEN</code> in your shell before running <code>curl</code>. Shareable preset link: <a id="qb-share-link" href="./quickstart.html">quickstart.html</a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="mcp-tester" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>2. Standby MCP Deep-Link &amp; Tool Call Tester</h2>
+          <p>Generate 1-click Cursor or VS Code install links, copy a JSON-RPC <code>tools/call</code> command, or check a live <code>/health</code> endpoint from your browser. Rate guard: 10 calls/min and 50 calls/session.</p>
+        </div>
+
+        <div class="panel calc-grid">
+          <div class="calc-controls">
+            <label class="field">
+              <span>MCP Server</span>
+              <select id="mcp-actor"></select>
+            </label>
+            <label class="field">
+              <span>MCP Tool</span>
+              <select id="mcp-tool"></select>
+            </label>
+            <label class="field">
+              <span>Endpoint URL</span>
+              <input id="mcp-endpoint" type="text" readonly>
+            </label>
+            <div class="hero-actions" style="margin-bottom: 0.75rem;">
+              <a id="mcp-cursor-link" class="btn btn-primary" href="#">Install in Cursor</a>
+              <a id="mcp-vscode-link" class="btn btn-secondary" href="#">Install in VS Code</a>
+              <button type="button" id="mcp-health-btn" class="btn btn-ghost">Ping /health</button>
+            </div>
+            <label class="field">
+              <span>Optional In-Memory Token (for browser <code>tools/list</code> probe only; never saved)</span>
+              <input id="mcp-token" type="password" autocomplete="off" placeholder="Leave blank for /health only">
+            </label>
+            <div class="hero-actions" style="margin-bottom: 0;">
+              <button type="button" id="mcp-probe-btn" class="btn btn-secondary">Probe tools/list</button>
+            </div>
+          </div>
+
+          <div class="calc-results">
+            <div class="code-panel">
+              <div class="code-head">
+                <span id="mcp-call-label">1-Liner JSON-RPC tools/call</span>
+                <button type="button" class="btn-copy" data-copy-target="mcp-call-curl">Copy Curl</button>
+              </div>
+              <pre><code id="mcp-call-curl"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>Live Probe Output</span>
+                <button type="button" class="btn-copy" data-copy-target="mcp-probe-output">Copy Output</button>
+              </div>
+              <pre><code id="mcp-probe-output">Click "Ping /health" to check Standby container readiness without a token.</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="n8n-customizer" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>3. 1-Click n8n Workflow JSON Customizer &amp; Webhook Secret Generator</h2>
+          <p>Generate an import-ready n8n workflow JSON pinned to <code>memory=256</code> with <code>Authorization: Bearer {{ $env.APIFY_TOKEN }}</code> header auth and a client-side Web Crypto webhook secret.</p>
+        </div>
+
+        <div class="panel calc-grid">
+          <div class="calc-controls">
+            <label class="field">
+              <span>Select Actor</span>
+              <select id="n8n-actor"></select>
+            </label>
+            <label class="field">
+              <span>Target URL / CIK Input</span>
+              <input id="n8n-target" type="text" spellcheck="false" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Schedule Interval</span>
+              <select id="n8n-interval">
+                <option value="1">Every 1 hour</option>
+                <option value="6">Every 6 hours</option>
+                <option value="24" selected>Every 24 hours (Daily)</option>
+                <option value="168">Every 168 hours (Weekly)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Alert Webhook Channel</span>
+              <select id="n8n-channel">
+                <option value="slack">Slack ($env.SLACK_WEBHOOK_URL)</option>
+                <option value="discord">Discord ($env.DISCORD_WEBHOOK_URL)</option>
+                <option value="teams">MS Teams ($env.TEAMS_WEBHOOK_URL)</option>
+                <option value="none">None (Apify Dataset only)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Generated Webhook Secret (<code>N8N_WEBHOOK_SECRET</code>, client-side only)</span>
+              <input id="n8n-secret" type="text" readonly placeholder="Click Generate Secret to create a 24-byte hex token">
+            </label>
+            <div class="hero-actions" style="margin-bottom: 0;">
+              <button type="button" id="n8n-gen-secret" class="btn btn-secondary">Generate Secret</button>
+              <button type="button" id="n8n-clear-secret" class="btn btn-ghost">Clear Secret</button>
+              <button type="button" id="n8n-download-btn" class="btn btn-primary">Download n8n JSON</button>
+            </div>
+          </div>
+
+          <div class="calc-results">
+            <div class="code-panel">
+              <div class="code-head">
+                <span id="n8n-json-label">n8n Workflow JSON (memory=256, Bearer auth)</span>
+                <button type="button" class="btn-copy" data-copy-target="n8n-json-output">Copy n8n JSON</button>
+              </div>
+              <pre><code id="n8n-json-output"></code></pre>
+            </div>
+
+            <p class="calc-note">
+              Set <code>APIFY_TOKEN</code> (and your selected webhook env var) in n8n environment variables. When a webhook secret is generated, the workflow adds an <code>X-Webhook-Secret: {{ $env.N8N_WEBHOOK_SECRET }}</code> header without hardcoding the secret in JSON.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>MIT Licensed. Public business, developer, and government data only. Zero personal PII.</p>
+      <p>
+        <a href="./index.html">Home</a>
+        <span>|</span>
+        <a href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Apify Store</a>
+        <span>|</span>
+        <a href="https://github.com/thienphucnt/apify-mcp-utilities" target="_blank" rel="noopener noreferrer">GitHub Showcase</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="./quickstart.js"></script>
+</body>
+</html>
