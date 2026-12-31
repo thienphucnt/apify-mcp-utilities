@@ -1,0 +1,176 @@
+{
+  "name": "Shopify Catalog Price-Drop & Tech-Stack to GitHub Issue",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-shopify-gh-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Shopify Catalog Price-Drop & Tech-Stack to GitHub Issue\nScans public Shopify storefronts every 24 hours without headless browsers and opens a GitHub Issue when discounted products or installed public apps/pixels are detected.\n\n1. Set environment variables `APIFY_TOKEN`, `GITHUB_TOKEN`, `GITHUB_OWNER`, and `GITHUB_REPO`.\n2. Replace `https://allbirds.com` in **Scan Public Shopify Store (Apify)** with your target stores.\n3. Run once manually to verify the issue payload before activating the schedule."
+      }
+    },
+    {
+      "id": "sticky-shopify-gh-setup-1",
+      "name": "Setup & Filtering Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` and `Authorization: Bearer {{ $env.GITHUB_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers on `store-summary` records with discounts/apps or `product` records with `discountPercent > 0`.\n- **Docs:** https://apify.com/thienphucnt/shopify-catalog-techstack-mcp"
+      }
+    },
+    {
+      "id": "schedule-shopify-gh-trigger-1",
+      "name": "Daily Storefront Scan Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-shopify-gh-run-1",
+      "name": "Scan Public Shopify Store (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~shopify-catalog-techstack-mcp/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"storeUrls\": [\n    \"https://allbirds.com\"\n  ],\n  \"maxProductsPerStore\": 50,\n  \"includeTechStack\": true,\n  \"includeCollections\": true,\n  \"requestDelayMs\": 250\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-shopify-gh-signal-1",
+      "name": "IF Discount or App-Stack Signal",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-shopify-gh-signal",
+              "leftValue": "={{ Boolean(($json.recordType === 'store-summary' && ($json.discountedCount > 0 || ($json.detectedApps && $json.detectedApps.length > 0))) || ($json.recordType === 'product' && $json.discountPercent > 0)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "github-shopify-issue-1",
+      "name": "Create GitHub Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.github.com/repos/' + $env.GITHUB_OWNER + '/' + $env.GITHUB_REPO + '/issues' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.GITHUB_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.recordType === 'store-summary' ? { title: 'Shopify store alert: ' + ($json.storeName || $json.storeUrl || 'unknown') + ' (' + ($json.discountedCount || 0) + ' discounted)', body: 'Automated Shopify storefront summary from shopify-catalog-techstack-mcp.\\n\\n- Store: ' + ($json.storeName || $json.storeUrl || 'unknown') + '\\n- Theme: ' + ($json.themeName || 'unknown') + '\\n- Discounted products: ' + ($json.discountedCount || 0) + ' (avg ' + ($json.avgDiscountPercent || 0) + '%)\\n- Detected apps: ' + (($json.detectedApps && $json.detectedApps.length) ? $json.detectedApps.join(', ') : 'none'), labels: ['shopify-monitor', 'catalog-signal'] } : { title: 'Shopify price drop: ' + ($json.title || 'unknown') + ' (' + ($json.discountPercent || 0) + '% off)', body: 'Automated Shopify product discount alert from shopify-catalog-techstack-mcp.\\n\\n- Product: ' + ($json.title || 'unknown') + '\\n- Store: ' + ($json.storeUrl || 'unknown') + '\\n- Price: ' + ($json.minPrice ?? 'n/a') + '\\n- Compare-at price: ' + ($json.compareAtMaxPrice ?? 'n/a') + '\\n- Discount: ' + ($json.discountPercent || 0) + '%\\n- URL: ' + ($json.url || ''), labels: ['shopify-monitor', 'catalog-signal'] }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Storefront Scan Trigger": {
+      "main": [
+        [
+          {
+            "node": "Scan Public Shopify Store (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan Public Shopify Store (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Discount or App-Stack Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Discount or App-Stack Signal": {
+      "main": [
+        [
+          {
+            "node": "Create GitHub Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

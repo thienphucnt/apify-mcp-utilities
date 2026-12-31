@@ -1,0 +1,159 @@
+{
+  "name": "Regulatory Feed (Federal Register & SEC EDGAR) ntfy.sh Push Alert",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-reg-ntfy-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Regulatory Feed ntfy.sh Push Alert\nMonitors Federal Register rules/notices and SEC EDGAR filings (10-K, 10-Q, 8-K) every 24 hours against a persistent Apify Key-Value Store snapshot and sends an ntfy.sh push notification when new or updated alerts appear.\n\n1. Set environment variables `APIFY_TOKEN`, `NTFY_TOPIC`, and optional `NTFY_BASE_URL` (defaults to `https://ntfy.sh`).\n2. Customize `agencies`, `ciks`, `forms`, and `secUserAgent` in **Fetch Regulatory Feed (Apify)**.\n3. Run once manually to save the initial Key-Value Store baseline before enabling the schedule."
+      }
+    },
+    {
+      "id": "sticky-reg-ntfy-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth header:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **SEC Fair Access:** Set a descriptive `secUserAgent` with your app name and contact email.\n- **Docs:** https://apify.com/thienphucnt/regulatory-feed-structurer"
+      }
+    },
+    {
+      "id": "schedule-reg-ntfy-trigger-1",
+      "name": "Daily Regulatory Feed ntfy Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-reg-ntfy-run-1",
+      "name": "Fetch Regulatory Feed (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"source\": \"auto\",\n  \"agencies\": [\"securities-and-exchange-commission\"],\n  \"ciks\": [\"0000320193\"],\n  \"forms\": [\"10-K\", \"10-Q\", \"8-K\"],\n  \"secUserAgent\": \"RegulatoryNtfyBot/1.0 (compliance@example.com)\",\n  \"maxItems\": 20,\n  \"snapshotKey\": \"regulatory-feed-ntfy-snapshots\"\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-reg-ntfy-alerts-1",
+      "name": "IF New or Updated Regulatory Alerts",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-reg-ntfy-alerts",
+              "leftValue": "={{ Boolean($json.diff && ($json.diff.hasChanges || (Array.isArray($json.diff.newAlerts) && $json.diff.newAlerts.length > 0) || (Array.isArray($json.diff.updatedAlerts) && $json.diff.updatedAlerts.length > 0))) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "ntfy-reg-send-1",
+      "name": "Send Regulatory Feed Push (ntfy.sh)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.NTFY_BASE_URL || 'https://ntfy.sh').replace(/\\/$/, '') }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function () { var d = $json.diff || {}; var newAlerts = Array.isArray(d.newAlerts) ? d.newAlerts : []; var updatedAlerts = Array.isArray(d.updatedAlerts) ? d.updatedAlerts : []; var combined = newAlerts.concat(updatedAlerts); var src = $json.source || 'feed'; var tgt = $json.target || 'default'; var hasHighPriority = combined.some(function (a) { return a.category === '8-K' || a.category === 'RULE'; }) || combined.length >= 3; var lines = combined.slice(0, 5).map(function (a) { return '- [' + (a.category || 'ITEM') + '] ' + (a.title || 'Untitled') + ' (' + (a.publishedDate || 'n/a') + ')' + (a.url ? ' - ' + a.url : ''); }); return { topic: $env.NTFY_TOPIC, title: '[Regulatory Alert] ' + src + ' / ' + tgt + ' (' + newAlerts.length + ' new' + (updatedAlerts.length > 0 ? ', ' + updatedAlerts.length + ' updated' : '') + ')', priority: hasHighPriority ? 4 : 3, tags: ['scales', 'bell'], message: 'Regulatory Feed Update for ' + src + ' (' + tgt + ')\\nNew alerts: ' + newAlerts.length + ' | Updated: ' + updatedAlerts.length + ' | Unchanged: ' + (typeof d.unchangedCount === 'number' ? d.unchangedCount : 0) + (lines.length > 0 ? '\\n\\nAlerts:\\n' + lines.join('\\n') : '') }; })()) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Regulatory Feed ntfy Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Regulatory Feed (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Regulatory Feed (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF New or Updated Regulatory Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF New or Updated Regulatory Alerts": {
+      "main": [
+        [
+          {
+            "node": "Send Regulatory Feed Push (ntfy.sh)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

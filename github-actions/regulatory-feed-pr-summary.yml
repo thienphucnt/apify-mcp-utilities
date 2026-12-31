@@ -1,0 +1,248 @@
+name: Regulatory Feed PR Summary
+# PR summary table and comment upsert via regulatory-feed-structurer (memory=256, Authorization: Bearer header auth)
+
+on:
+  pull_request:
+    paths:
+      - "regulatory-targets.json"
+      - ".github/regulatory-targets.json"
+      - "ciks.json"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Regulatory source: auto, federal-register, or sec-edgar"
+        required: false
+        default: "auto"
+      query:
+        description: "Optional Federal Register search query"
+        required: false
+        default: ""
+      ciks_json:
+        description: "JSON array of SEC EDGAR CIKs"
+        required: false
+        default: '["0000320193"]'
+      forms_json:
+        description: "JSON array of SEC form types"
+        required: false
+        default: '["10-K", "10-Q", "8-K"]'
+      sec_user_agent:
+        description: "Descriptive User-Agent for SEC EDGAR fair-access policy"
+        required: false
+        default: "CompliancePRSummaryBot/1.0 (compliance@example.com)"
+      snapshot_key:
+        description: "Key-Value Store key for baseline diffing"
+        required: false
+        default: "github-actions-regulatory-pr-summary"
+      max_items:
+        description: "Maximum normalized alerts per feed (1-100)"
+        required: false
+        default: "20"
+      comment_mode:
+        description: "When to upsert PR comment (always or changes-only)"
+        required: false
+        default: "always"
+      fail_on_changes:
+        description: "Fail workflow when new regulatory alerts are detected (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  regulatory-feed-pr-summary:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run Regulatory Feed Structurer and summarize PR
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REG_SOURCE: ${{ github.event.inputs.source }}
+          REG_QUERY: ${{ github.event.inputs.query }}
+          CIKS_JSON: ${{ github.event.inputs.ciks_json }}
+          FORMS_JSON: ${{ github.event.inputs.forms_json }}
+          SEC_USER_AGENT: ${{ github.event.inputs.sec_user_agent }}
+          SNAPSHOT_KEY: ${{ github.event.inputs.snapshot_key }}
+          MAX_ITEMS: ${{ github.event.inputs.max_items || '20' }}
+          COMMENT_MODE: ${{ github.event.inputs.comment_mode || 'always' }}
+          FAIL_ON_CHANGES: ${{ github.event.inputs.fail_on_changes || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            const MARKER = "<!-- apify-regulatory-feed-pr-summary -->";
+
+            function loadTargetConfig() {
+              const rawCiks = (process.env.CIKS_JSON || "").trim();
+              const rawForms = (process.env.FORMS_JSON || "").trim();
+              let fileCfg = {};
+              for (const candidate of ["regulatory-targets.json", ".github/regulatory-targets.json", "ciks.json"]) {
+                if (fs.existsSync(candidate)) {
+                  const parsed = JSON.parse(fs.readFileSync(candidate, "utf8"));
+                  if (Array.isArray(parsed)) {
+                    fileCfg = { ciks: parsed };
+                  } else if (parsed && typeof parsed === "object") {
+                    fileCfg = parsed;
+                  }
+                  break;
+                }
+              }
+
+              const source = (process.env.REG_SOURCE || "").trim() || fileCfg.source || "auto";
+              const query = (process.env.REG_QUERY || "").trim() || fileCfg.query || "";
+              const ciks = rawCiks ? JSON.parse(rawCiks) : (Array.isArray(fileCfg.ciks) ? fileCfg.ciks : ["0000320193"]);
+              const forms = rawForms ? JSON.parse(rawForms) : (Array.isArray(fileCfg.forms) ? fileCfg.forms : ["10-K", "10-Q", "8-K"]);
+              const secUserAgent = (process.env.SEC_USER_AGENT || "").trim() || fileCfg.secUserAgent || "CompliancePRSummaryBot/1.0 (compliance@example.com)";
+              const snapshotKey = (process.env.SNAPSHOT_KEY || "").trim() || fileCfg.snapshotKey || "github-actions-regulatory-pr-summary";
+              const maxItems = Math.max(1, Math.min(100, Number.parseInt(process.env.MAX_ITEMS || String(fileCfg.maxItems || 20), 10) || 20));
+
+              if (!Array.isArray(ciks) || !Array.isArray(forms)) {
+                throw new Error("ciks_json and forms_json must be JSON arrays.");
+              }
+
+              const payload = { source, ciks, forms, secUserAgent, snapshotKey, maxItems };
+              if (query) payload.query = query;
+              if (Array.isArray(fileCfg.agencies) && fileCfg.agencies.length > 0) payload.agencies = fileCfg.agencies;
+              if (Array.isArray(fileCfg.documentTypes) && fileCfg.documentTypes.length > 0) payload.documentTypes = fileCfg.documentTypes;
+              return payload;
+            }
+
+            function buildSummary(items) {
+              const feeds = Array.isArray(items) ? items : [];
+              let anyChanged = false;
+              const newHighlights = [];
+              const recentHighlights = [];
+
+              const lines = [
+                MARKER,
+                "## Regulatory Feed PR Summary (Federal Register & SEC EDGAR)",
+                "",
+                "| Source | Target | Alerts | New | Status |",
+                "|---|---|---:|---:|---|",
+              ];
+
+              for (const feed of feeds) {
+                const feedSource = feed.source || "unknown";
+                const target = feed.target || "unknown";
+                const alertCount = typeof feed.alertCount === "number" ? feed.alertCount : 0;
+                const diff = feed.diff || null;
+                const newAlerts = diff && Array.isArray(diff.newAlerts) ? diff.newAlerts : [];
+                const changed = Boolean((diff && diff.hasChanges) || newAlerts.length > 0);
+                if (changed) anyChanged = true;
+
+                lines.push(`| ${feedSource} | ${target} | ${alertCount} | ${newAlerts.length} | ${changed ? "changed" : "steady"} |`);
+                for (const alert of newAlerts.slice(0, 5)) {
+                  newHighlights.push(`- [${alert.category || feedSource}] ${alert.title} (${alert.publishedDate || "n/a"}) - ${alert.url}`);
+                }
+                const alerts = Array.isArray(feed.alerts) ? feed.alerts : [];
+                for (const alert of alerts.slice(0, 3)) {
+                  recentHighlights.push(`- [${alert.category || feedSource}] ${alert.title} (${alert.publishedDate || "n/a"}) - ${alert.url}`);
+                }
+              }
+
+              if (newHighlights.length > 0) {
+                lines.push("", "### New Regulatory Alerts", "", ...newHighlights.slice(0, 15));
+              } else if (recentHighlights.length > 0) {
+                lines.push("", "### Latest Alerts", "", ...recentHighlights.slice(0, 10));
+              }
+
+              return { body: lines.join("\n"), anyChanged };
+            }
+
+            async function upsertPrComment(body) {
+              const pr = process.env.PR_NUMBER;
+              const repo = process.env.GITHUB_REPOSITORY;
+              const ghToken = process.env.GITHUB_TOKEN;
+              if (!pr || !repo || !ghToken) return;
+
+              const headers = {
+                Authorization: `Bearer ${ghToken}`,
+                Accept: "application/vnd.github+json",
+                "User-Agent": "apify-regulatory-feed-pr-summary",
+                "Content-Type": "application/json",
+              };
+
+              const listUrl = `https://api.github.com/repos/${repo}/issues/${pr}/comments?per_page=100`;
+              const listRes = await fetch(listUrl, { headers });
+              if (!listRes.ok) {
+                throw new Error(`GitHub list PR comments failed: HTTP ${listRes.status}`);
+              }
+              const comments = await listRes.json();
+              const existing = Array.isArray(comments)
+                ? comments.find((c) => typeof c.body === "string" && c.body.includes(MARKER))
+                : null;
+
+              const targetUrl = existing
+                ? `https://api.github.com/repos/${repo}/issues/comments/${existing.id}`
+                : `https://api.github.com/repos/${repo}/issues/${pr}/comments`;
+              const method = existing ? "PATCH" : "POST";
+
+              const writeRes = await fetch(targetUrl, {
+                method,
+                headers,
+                body: JSON.stringify({ body }),
+              });
+              if (!writeRes.ok) {
+                throw new Error(`GitHub PR comment upsert failed: HTTP ${writeRes.status}`);
+              }
+              console.log(existing ? `Updated PR comment #${existing.id}` : "Created PR comment");
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const payload = loadTargetConfig();
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256";
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+              });
+
+              if (!res.ok) {
+                throw new Error(`regulatory-feed-structurer failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const items = await res.json();
+              const { body, anyChanged } = buildSummary(items);
+
+              console.log(body);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, body + "\n");
+              }
+
+              const commentMode = (process.env.COMMENT_MODE || "always").toLowerCase();
+              if (commentMode === "always" || anyChanged) {
+                await upsertPrComment(body);
+              } else {
+                console.log("No new regulatory alerts detected; skipping PR comment.");
+              }
+
+              if (anyChanged && process.env.FAIL_ON_CHANGES === "true") {
+                console.error("New regulatory alerts detected.");
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

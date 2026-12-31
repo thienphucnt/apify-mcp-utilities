@@ -1,0 +1,257 @@
+name: Regulatory Feed GitLab Issue Alert
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Regulatory source: auto, federal-register, or sec-edgar"
+        required: false
+        default: "auto"
+      query:
+        description: "Optional Federal Register search query"
+        required: false
+        default: ""
+      ciks_json:
+        description: "JSON array of SEC EDGAR CIKs"
+        required: false
+        default: '["0000320193"]'
+      forms_json:
+        description: "JSON array of SEC form types"
+        required: false
+        default: '["10-K", "10-Q", "8-K"]'
+      sec_user_agent:
+        description: "Descriptive User-Agent for SEC EDGAR fair-access policy"
+        required: false
+        default: "ComplianceDigestBot/1.0 (compliance@example.com)"
+      snapshot_key:
+        description: "Key-Value Store key for baseline diffing"
+        required: false
+        default: "github-actions-regulatory-gitlab-issue"
+      alert_mode:
+        description: "When to create optional GitLab Issue: changes-only or always"
+        required: false
+        default: "changes-only"
+      gitlab_labels:
+        description: "Comma-separated GitLab Issue labels"
+        required: false
+        default: "regulatory-feed,compliance-signal"
+      fail_on_alerts:
+        description: "Fail the workflow if new regulatory alerts are detected (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  regulatory-gitlab-issue:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch Federal Register & SEC EDGAR alerts and open optional GitLab Issue
+        id: regulatory_gitlab_issue
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GITLAB_PROJECT_ID: ${{ secrets.GITLAB_PROJECT_ID }}
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GITLAB_BASE_URL: ${{ vars.GITLAB_BASE_URL || 'https://gitlab.com' }}
+          REG_SOURCE: ${{ github.event.inputs.source }}
+          REG_QUERY: ${{ github.event.inputs.query }}
+          CIKS_JSON: ${{ github.event.inputs.ciks_json }}
+          FORMS_JSON: ${{ github.event.inputs.forms_json }}
+          SEC_USER_AGENT: ${{ github.event.inputs.sec_user_agent }}
+          SNAPSHOT_KEY: ${{ github.event.inputs.snapshot_key }}
+          ALERT_MODE: ${{ github.event.inputs.alert_mode || 'changes-only' }}
+          GITLAB_LABELS: ${{ github.event.inputs.gitlab_labels || 'regulatory-feed,compliance-signal' }}
+          FAIL_ON_ALERTS: ${{ github.event.inputs.fail_on_alerts || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function buildSummary(feeds) {
+              const lines = [
+                "## Regulatory Feed & SEC EDGAR GitLab Issue Gate",
+                "",
+                `Checked ${feeds.length} feed(s) via \`regulatory-feed-structurer\` (\`memory=256\`).`,
+                "",
+                "| Source | Target | Alerts | New | Status |",
+                "|---|---|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              let totalAlerts = 0;
+              let totalNewAlerts = 0;
+              const highlights = [];
+              const eventBullets = [];
+              const feedTargets = [];
+
+              for (const feed of feeds) {
+                const feedSource = feed.source || "unknown";
+                const target = feed.target || "unknown";
+                feedTargets.push(`${feedSource}:${target}`);
+                const alertCount = typeof feed.alertCount === "number" ? feed.alertCount : 0;
+                const diff = feed.diff || null;
+                const newAlerts = diff && Array.isArray(diff.newAlerts) ? diff.newAlerts : [];
+                const changed = Boolean(diff && diff.hasChanges);
+
+                if (changed) anyChanged = true;
+                totalAlerts += alertCount;
+                totalNewAlerts += newAlerts.length;
+
+                lines.push(`| ${feedSource} | ${target} | ${alertCount} | ${newAlerts.length} | ${changed ? "changed" : "steady"} |`);
+                eventBullets.push(`- **${feedSource}** (${target}): ${alertCount} alerts | ${newAlerts.length} new | ${changed ? "changed" : "steady"}`);
+
+                for (const alert of newAlerts.slice(0, 5)) {
+                  const msg = `[${alert.category || feedSource}] ${alert.title} (${alert.publishedDate || "n/a"}) - ${alert.url}`;
+                  highlights.push(`- ${msg}`);
+                  eventBullets.push(`  - ${msg}`);
+                }
+              }
+
+              if (highlights.length > 0) {
+                lines.push("", "### New Alerts", ...highlights.slice(0, 15));
+              }
+
+              return {
+                summary: lines.join("\n"),
+                eventBullets,
+                feedTargets,
+                feedCount: feeds.length,
+                totalAlerts,
+                totalNewAlerts,
+                anyChanged,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const source = (process.env.REG_SOURCE || "auto").trim() || "auto";
+              const query = (process.env.REG_QUERY || "").trim();
+              const rawCiks = (process.env.CIKS_JSON || "").trim();
+              const rawForms = (process.env.FORMS_JSON || "").trim();
+              const ciks = rawCiks ? JSON.parse(rawCiks) : ["0000320193"];
+              const forms = rawForms ? JSON.parse(rawForms) : ["10-K", "10-Q", "8-K"];
+              const secUserAgent = (process.env.SEC_USER_AGENT || "").trim() || "ComplianceDigestBot/1.0 (compliance@example.com)";
+              const snapshotKey = (process.env.SNAPSHOT_KEY || "").trim() || "github-actions-regulatory-gitlab-issue";
+              const alertMode = (process.env.ALERT_MODE || "changes-only").trim().toLowerCase();
+
+              if (!Array.isArray(ciks) || !Array.isArray(forms)) {
+                throw new Error("ciks_json and forms_json must be JSON arrays.");
+              }
+
+              const payload = {
+                source,
+                ciks,
+                forms,
+                secUserAgent,
+                snapshotKey,
+                maxItems: 20,
+              };
+              if (query) {
+                payload.query = query;
+              }
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+              });
+
+              if (!res.ok) {
+                throw new Error(`regulatory-feed-structurer failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const feeds = Array.isArray(raw) ? raw : [];
+              const result = buildSummary(feeds);
+
+              console.log(result.summary);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary + "\n");
+              }
+
+              let gitlabIssueCreated = false;
+              let gitlabIssueUrl = "";
+              const gitlabProjectId = (process.env.GITLAB_PROJECT_ID || "").trim();
+              const gitlabToken = (process.env.GITLAB_TOKEN || "").trim();
+              const gitlabBaseUrl = ((process.env.GITLAB_BASE_URL || "https://gitlab.com").trim() || "https://gitlab.com").replace(/\/+$/, "");
+              const shouldAlert = alertMode === "always" || result.anyChanged;
+
+              if (gitlabProjectId && gitlabToken && shouldAlert) {
+                const targetSummary = result.feedTargets.length > 0 ? result.feedTargets.slice(0, 5).join(", ") : "regulatory";
+                const bulletText = result.eventBullets.slice(0, 15).join("\n");
+                const issueTitle = `Regulatory feed alert: new=${result.totalNewAlerts} | total=${result.totalAlerts} (${targetSummary})`;
+                const issueDescription = [
+                  `Automated Federal Register & SEC EDGAR report from \`regulatory-feed-structurer\` (\`memory=256\`).`,
+                  "",
+                  `- **Repository:** \`${process.env.GITHUB_REPOSITORY || "n/a"}\``,
+                  `- **Ref:** \`${process.env.GITHUB_REF_NAME || "n/a"}\``,
+                  `- **Feeds checked:** ${result.feedCount}`,
+                  `- **Total alerts:** ${result.totalAlerts}`,
+                  `- **New alerts:** ${result.totalNewAlerts}`,
+                  bulletText ? "\n### Detected Signals\n\n" + bulletText : "",
+                  "",
+                  "Actor: https://apify.com/thienphucnt/regulatory-feed-structurer",
+                ].join("\n");
+
+                const gitlabEndpoint = `${gitlabBaseUrl}/api/v4/projects/${encodeURIComponent(gitlabProjectId)}/issues`;
+                const gitlabRes = await fetch(gitlabEndpoint, {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "PRIVATE-TOKEN": gitlabToken,
+                  },
+                  body: JSON.stringify({
+                    title: issueTitle,
+                    description: issueDescription,
+                    labels: (process.env.GITLAB_LABELS || "regulatory-feed,compliance-signal").trim(),
+                  }),
+                });
+                if (!gitlabRes.ok) {
+                  throw new Error(`GitLab Issues API failed: HTTP ${gitlabRes.status} ${await gitlabRes.text()}`);
+                }
+                const createdIssue = await gitlabRes.json();
+                gitlabIssueCreated = true;
+                gitlabIssueUrl = (createdIssue && createdIssue.web_url) ? String(createdIssue.web_url) : "";
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(
+                  process.env.GITHUB_OUTPUT,
+                  [
+                    `has_changes=${result.anyChanged}`,
+                    `feed_count=${result.feedCount}`,
+                    `total_alerts=${result.totalAlerts}`,
+                    `new_alerts_count=${result.totalNewAlerts}`,
+                    `gitlab_issue_created=${gitlabIssueCreated}`,
+                    `gitlab_issue_url=${gitlabIssueUrl}`,
+                  ].join("\n") + "\n"
+                );
+              }
+
+              const failOnAlerts = (process.env.FAIL_ON_ALERTS || "false").trim().toLowerCase();
+              if (result.anyChanged && failOnAlerts === "true") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

@@ -1,0 +1,17 @@
+{
+  "source": "auto",
+  "query": "artificial intelligence",
+  "ciks": [
+    "0000320193"
+  ],
+  "forms": [
+    "10-K",
+    "10-Q",
+    "8-K"
+  ],
+  "secUserAgent": "YourCompanyComplianceBot/1.0 (compliance@example.com)",
+  "maxItems": 10,
+  "snapshotKey": "REGULATORY_ALERT_SNAPSHOTS",
+  "requestTimeoutMs": 15000,
+  "secRequestDelayMs": 150
+}

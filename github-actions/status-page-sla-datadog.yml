@@ -1,0 +1,267 @@
+name: Status Page SLA Datadog Event
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      status_urls_json:
+        description: "JSON array of public Statuspage.io, Instatus, or RSS/Atom status URLs"
+        required: false
+        default: '["https://www.githubstatus.com/api/v2/summary.json"]'
+      alert_mode:
+        description: "When to post optional Datadog event: degraded-only or always"
+        required: false
+        default: "degraded-only"
+      priority:
+        description: "Datadog event priority: normal or low"
+        required: false
+        default: "normal"
+      include_resolved:
+        description: "Include resolved incidents in SLA metrics (true/false)"
+        required: false
+        default: "true"
+      max_incidents:
+        description: "Maximum incidents to inspect per status page (1-100)"
+        required: false
+        default: "20"
+      fail_on_degraded:
+        description: "Fail the workflow if any vendor reports degraded components, active incidents, or minor/major/critical status (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  status-page-sla-datadog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check vendor SLA status and post optional Datadog event
+        id: sla_datadog
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          DATADOG_API_KEY: ${{ secrets.DATADOG_API_KEY }}
+          DATADOG_SITE: ${{ vars.DATADOG_SITE || 'datadoghq.com' }}
+          STATUS_URLS_JSON: ${{ github.event.inputs.status_urls_json }}
+          ALERT_MODE: ${{ github.event.inputs.alert_mode || 'degraded-only' }}
+          DATADOG_PRIORITY: ${{ github.event.inputs.priority || 'normal' }}
+          INCLUDE_RESOLVED: ${{ github.event.inputs.include_resolved || 'true' }}
+          MAX_INCIDENTS: ${{ github.event.inputs.max_incidents || '20' }}
+          FAIL_ON_DEGRADED: ${{ github.event.inputs.fail_on_degraded || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function buildSummary(items) {
+              const degradedStatuses = new Set(["degraded_performance", "partial_outage", "major_outage"]);
+              const degradedIndicators = new Set(["minor", "major", "critical"]);
+
+              const lines = [
+                "## Status Page SLA Datadog Event",
+                "",
+                `Checked ${items.length} status page(s) via \`status-page-sla-monitor\` (\`memory=256\`).`,
+                "",
+                "| Vendor | Overall Status | Active Incidents | Degraded Components | MTTR (min) | Status |",
+                "|---|---|---:|---:|---:|---|",
+              ];
+
+              let anyDegraded = false;
+              let degradedCount = 0;
+              let totalActiveIncidents = 0;
+              let totalDegradedComponents = 0;
+              const degradedVendors = [];
+              const detailLines = [];
+              const eventBullets = [];
+
+              for (const item of items) {
+                const name = item.pageName || item.sourceUrl || "unknown";
+                const indicator = item.overallIndicator || "unknown";
+                const sla = item.slaMetrics || {};
+                const active = typeof sla.activeIncidents === "number" ? sla.activeIncidents : 0;
+                const mttr = typeof sla.mttrMinutes === "number" ? String(sla.mttrMinutes) : "n/a";
+                const components = Array.isArray(item.components) ? item.components : [];
+                const degradedComps = components.filter((c) => c && degradedStatuses.has(c.status));
+                const incidents = Array.isArray(item.incidents) ? item.incidents : [];
+
+                totalActiveIncidents += active;
+                totalDegradedComponents += degradedComps.length;
+
+                const isDegraded =
+                  degradedIndicators.has(indicator) ||
+                  active > 0 ||
+                  degradedComps.length > 0;
+
+                if (isDegraded) {
+                  anyDegraded = true;
+                  degradedCount += 1;
+                  degradedVendors.push(name);
+                }
+
+                lines.push(
+                  `| ${name} | ${indicator} | ${active} | ${degradedComps.length} | ${mttr} | ${isDegraded ? "DEGRADED" : "operational"} |`
+                );
+
+                if (isDegraded) {
+                  detailLines.push(`### ${name} (${indicator})`);
+                  for (const comp of degradedComps.slice(0, 15)) {
+                    const msg = `Component \`${comp.name || "component"}\`: ${comp.status}`;
+                    detailLines.push(`- ${msg}`);
+                    eventBullets.push(`- **${name}** ${msg}`);
+                  }
+                  for (const inc of incidents.filter((i) => i && i.status !== "resolved").slice(0, 5)) {
+                    const msg = `Active incident: ${inc.name || inc.title || "incident"} (${inc.impact || inc.status || "active"})`;
+                    detailLines.push(`- ${msg}`);
+                    eventBullets.push(`- **${name}** ${msg}`);
+                  }
+                  detailLines.push("");
+                }
+              }
+
+              if (detailLines.length > 0) {
+                lines.push("", ...detailLines);
+              }
+
+              return {
+                summary: lines.join("\n"),
+                anyDegraded,
+                degradedCount,
+                totalActiveIncidents,
+                totalDegradedComponents,
+                degradedVendors,
+                eventBullets,
+                targetCount: items.length,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const statusUrls = parseJsonEnv(process.env.STATUS_URLS_JSON, [
+                "https://www.githubstatus.com/api/v2/summary.json",
+              ]);
+              if (!Array.isArray(statusUrls) || statusUrls.length === 0) {
+                throw new Error("status_urls_json must be a non-empty JSON array.");
+              }
+
+              const maxIncidents = Math.max(1, Math.min(100, Number.parseInt(process.env.MAX_INCIDENTS || "20", 10) || 20));
+              const includeResolved = (process.env.INCLUDE_RESOLVED || "true") !== "false";
+              const alertMode = (process.env.ALERT_MODE || "degraded-only").trim().toLowerCase();
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  statusUrls,
+                  computeDiff: true,
+                  includeResolved,
+                  snapshotStoreKey: "github-actions-status-datadog",
+                  maxIncidents,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`status-page-sla-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const items = Array.isArray(raw) ? raw : [];
+              const result = buildSummary(items);
+
+              console.log(result.summary);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary + "\n");
+              }
+
+              let datadogEventPosted = false;
+              const ddApiKey = (process.env.DATADOG_API_KEY || "").trim();
+              if (ddApiKey && (alertMode === "always" || result.anyDegraded)) {
+                const ddSite = (process.env.DATADOG_SITE || "datadoghq.com").trim() || "datadoghq.com";
+                const rawPriority = (process.env.DATADOG_PRIORITY || "normal").trim().toLowerCase();
+                const priority = rawPriority === "low" ? "low" : "normal";
+                const vendorSummary = result.degradedVendors.length > 0 ? result.degradedVendors.join(", ") : "all operational";
+                const slug = (result.degradedVendors[0] || "all").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "all";
+                const bulletText = result.eventBullets.slice(0, 12).join("\n");
+
+                const ddPayload = {
+                  title: `Vendor SLA Alert: ${result.degradedCount}/${result.targetCount} status page(s) degraded (${vendorSummary})`,
+                  text: [
+                    "%%%",
+                    `**Pages checked:** ${result.targetCount} | **Degraded:** ${result.degradedCount}`,
+                    `**Active incidents:** ${result.totalActiveIncidents} | **Degraded components:** ${result.totalDegradedComponents}`,
+                    `**Vendors:** ${vendorSummary}`,
+                    `**Repository:** ${process.env.GITHUB_REPOSITORY || "n/a"}`,
+                    `**Ref:** ${process.env.GITHUB_REF_NAME || "n/a"}`,
+                    bulletText ? "\n" + bulletText : "",
+                    "%%%",
+                  ].join("\n"),
+                  alert_type: result.anyDegraded ? "error" : "info",
+                  priority,
+                  source_type_name: "apify",
+                  aggregation_key: `status-page-sla-${slug}`,
+                  tags: [
+                    "source:apify",
+                    "actor:status-page-sla-monitor",
+                    "event:status-page-sla",
+                    `repo:${process.env.GITHUB_REPOSITORY || "unknown"}`,
+                  ],
+                };
+
+                const ddRes = await fetch(`https://api.${ddSite}/api/v1/events`, {
+                  method: "POST",
+                  headers: {
+                    Accept: "application/json",
+                    "Content-Type": "application/json",
+                    "DD-API-KEY": ddApiKey,
+                  },
+                  body: JSON.stringify(ddPayload),
+                });
+                if (!ddRes.ok) {
+                  throw new Error(`Datadog Events API v1 failed: HTTP ${ddRes.status} ${await ddRes.text()}`);
+                }
+                datadogEventPosted = true;
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(
+                  process.env.GITHUB_OUTPUT,
+                  [
+                    `any_degraded=${result.anyDegraded}`,
+                    `degraded_count=${result.degradedCount}`,
+                    `active_incidents=${result.totalActiveIncidents}`,
+                    `degraded_components=${result.totalDegradedComponents}`,
+                    `target_count=${result.targetCount}`,
+                    `datadog_event_posted=${datadogEventPosted}`,
+                  ].join("\n") + "\n"
+                );
+              }
+
+              const failOnDegraded = (process.env.FAIL_ON_DEGRADED || "false").trim().toLowerCase();
+              if (result.anyDegraded && failOnDegraded === "true") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exitCode = 1;
+            });
+          '

@@ -1,0 +1,172 @@
+{
+  "name": "OpenAPI Breaking-Change Alert to Linear Issue",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-openapi-linear-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## OpenAPI Breaking-Change Alert to Linear Issue\nMonitors a public OpenAPI 2.0/3.0/3.1 spec once every 24 hours against a persistent Apify Key-Value Store snapshot and creates a Linear issue via GraphQL only when breaking changes are detected.\n\n1. Set environment variables `APIFY_TOKEN`, `LINEAR_API_KEY`, and `LINEAR_TEAM_ID`.\n2. Edit `specUrl` and `snapshotKey` in **Diff OpenAPI Spec (Apify)** and run once manually to save your baseline snapshot."
+      }
+    },
+    {
+      "id": "sticky-openapi-linear-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `Authorization: {{ $env.LINEAR_API_KEY }}` for Linear GraphQL (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff` is `null` on run #1).\n- **Docs:** https://apify.com/thienphucnt/openapi-docs-diff-mcp"
+      }
+    },
+    {
+      "id": "schedule-openapi-linear-trigger-1",
+      "name": "Daily OpenAPI Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-openapi-linear-run-1",
+      "name": "Diff OpenAPI Spec (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"specUrl\": \"https://petstore3.swagger.io/api/v3/openapi.json\",\n  \"snapshotKey\": \"openapi-petstore-linear-snapshot\",\n  \"includeSchemas\": false,\n  \"maxEndpoints\": 200\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-openapi-linear-breaking-1",
+      "name": "IF Breaking Changes Detected",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-openapi-linear-breaking",
+              "leftValue": "={{ Boolean($json.diff && $json.diff.hasBreakingChanges) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "linear-openapi-issue-1",
+      "name": "Create Linear Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linear.app/graphql",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $env.LINEAR_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'mutation IssueCreate($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { id identifier url title } } }', variables: { input: { teamId: $env.LINEAR_TEAM_ID, title: 'OpenAPI breaking changes: ' + (($json.spec && $json.spec.title) ? $json.spec.title : ($json.source || 'API')) + ' v' + (($json.spec && $json.spec.version) ? $json.spec.version : 'unknown'), description: 'Automated breaking-change alert from openapi-docs-diff-mcp for ' + (($json.spec && $json.spec.title) ? $json.spec.title : ($json.source || 'API')) + ' (v' + (($json.spec && $json.spec.version) ? $json.spec.version : 'unknown') + '). Breaking changes: ' + (($json.diff && typeof $json.diff.breakingCount === 'number') ? $json.diff.breakingCount : 0) + ', Non-breaking changes: ' + (($json.diff && typeof $json.diff.nonBreakingCount === 'number') ? $json.diff.nonBreakingCount : 0) + '. Source: ' + ($json.source || 'unknown') + (($json.diff && Array.isArray($json.diff.breakingChanges) && $json.diff.breakingChanges.length > 0) ? '\\n\\nBreaking changes:\\n' + $json.diff.breakingChanges.slice(0, 10).map(function(c) { return '- [' + (c.type || 'CHANGE') + '] ' + (c.method || '') + ' ' + (c.path || '') + (c.detail ? ': ' + c.detail : ''); }).join('\\n') : ''), priority: 2 } } }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily OpenAPI Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Diff OpenAPI Spec (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Diff OpenAPI Spec (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Breaking Changes Detected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Breaking Changes Detected": {
+      "main": [
+        [
+          {
+            "node": "Create Linear Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

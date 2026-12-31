@@ -1,0 +1,159 @@
+{
+  "name": "Regulatory Feed (Federal Register & SEC EDGAR) Mattermost Alert",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-reg-mattermost-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Regulatory Feed Mattermost Alert\nMonitors Federal Register rules/notices and SEC EDGAR filings (10-K, 10-Q, 8-K) every 24 hours against a persistent Apify Key-Value Store snapshot and posts a formatted Mattermost incoming webhook alert when new or updated alerts appear.\n\n1. Set environment variables `APIFY_TOKEN` and `MATTERMOST_WEBHOOK_URL`.\n2. Customize `agencies`, `ciks`, `forms`, and `secUserAgent` in **Fetch Regulatory Feed (Apify)**.\n3. Run once manually to save the initial Key-Value Store baseline before enabling the schedule."
+      }
+    },
+    {
+      "id": "sticky-reg-mattermost-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth header:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **SEC Fair Access:** Set a descriptive `secUserAgent` with your app name and contact email.\n- **Docs:** https://apify.com/thienphucnt/regulatory-feed-structurer"
+      }
+    },
+    {
+      "id": "schedule-reg-mattermost-trigger-1",
+      "name": "Daily Regulatory Feed Mattermost Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-reg-mattermost-run-1",
+      "name": "Fetch Regulatory Feed (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"source\": \"auto\",\n  \"agencies\": [\"securities-and-exchange-commission\"],\n  \"ciks\": [\"0000320193\"],\n  \"forms\": [\"10-K\", \"10-Q\", \"8-K\"],\n  \"secUserAgent\": \"RegulatoryMattermostBot/1.0 (compliance@example.com)\",\n  \"maxItems\": 20,\n  \"snapshotKey\": \"regulatory-feed-mattermost-snapshots\"\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-reg-mattermost-alerts-1",
+      "name": "IF New or Updated Regulatory Alerts",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-reg-mattermost-alerts",
+              "leftValue": "={{ Boolean($json.diff && ($json.diff.hasChanges || (Array.isArray($json.diff.newAlerts) && $json.diff.newAlerts.length > 0) || (Array.isArray($json.diff.updatedAlerts) && $json.diff.updatedAlerts.length > 0))) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "mattermost-reg-send-1",
+      "name": "Post Regulatory Alert (Mattermost)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.MATTERMOST_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function () { var d = $json.diff || {}; var newAlerts = Array.isArray(d.newAlerts) ? d.newAlerts : []; var updatedAlerts = Array.isArray(d.updatedAlerts) ? d.updatedAlerts : []; var combined = newAlerts.concat(updatedAlerts); var src = $json.source || 'feed'; var tgt = $json.target || 'default'; var hasHighPriority = combined.some(function (a) { return a.category === '8-K' || a.category === 'RULE'; }) || combined.length >= 3; var lines = combined.slice(0, 5).map(function (a) { return '- [' + (a.category || 'ITEM') + '] ' + (a.title || 'Untitled') + ' (' + (a.publishedDate || 'n/a') + ')' + (a.url ? ' - ' + a.url : ''); }).join('\\n'); var header = '#### [Regulatory Alert] ' + src + ' / ' + tgt + '\\nNew alerts: **' + newAlerts.length + '** | Updated: **' + updatedAlerts.length + '** | Unchanged: **' + (typeof d.unchangedCount === 'number' ? d.unchangedCount : 0) + '**' + (lines ? '\\n\\n**Alerts:**\\n' + lines : ''); return { username: 'Regulatory Feed Monitor', text: header, attachments: [{ fallback: '[Regulatory Alert] ' + src + ' / ' + tgt + ' (' + newAlerts.length + ' new, ' + updatedAlerts.length + ' updated)', color: hasHighPriority ? '#DC2626' : '#2563EB', title: src + ' (' + tgt + ') Regulatory Update', title_link: (combined[0] && combined[0].url) ? combined[0].url : 'https://apify.com/thienphucnt/regulatory-feed-structurer', text: lines || 'Regulatory feed changes detected.', fields: [{ short: true, title: 'Source', value: String(src) }, { short: true, title: 'Target', value: String(tgt) }, { short: true, title: 'New Alerts', value: String(newAlerts.length) }, { short: true, title: 'Updated Alerts', value: String(updatedAlerts.length) }] }] }; })()) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Regulatory Feed Mattermost Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Regulatory Feed (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Regulatory Feed (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF New or Updated Regulatory Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF New or Updated Regulatory Alerts": {
+      "main": [
+        [
+          {
+            "node": "Post Regulatory Alert (Mattermost)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

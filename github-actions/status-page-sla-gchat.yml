@@ -1,0 +1,240 @@
+name: Status Page SLA Google Chat Alert
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      status_urls_json:
+        description: "JSON array of public status page or RSS/Atom feed URLs"
+        required: false
+        default: '["https://www.githubstatus.com/api/v2/summary.json"]'
+      include_resolved:
+        description: "Include resolved incidents in SLA metrics (true/false)"
+        required: false
+        default: "true"
+      snapshot_store_key:
+        description: "Key-Value Store key for baseline diffing"
+        required: false
+        default: "github-actions-sla-gchat"
+      alert_mode:
+        description: "When to send optional Google Chat webhook: changes-only, degraded-only, or always"
+        required: false
+        default: "changes-only"
+      fail_on_degraded:
+        description: "Fail the workflow if any vendor is degraded or has active incidents (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  sla-gchat-alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch status page SLA diffs and post summary/Google Chat alert
+        id: sla_gchat
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GOOGLE_CHAT_WEBHOOK_URL: ${{ secrets.GOOGLE_CHAT_WEBHOOK_URL }}
+          STATUS_URLS_JSON: ${{ github.event.inputs.status_urls_json }}
+          INCLUDE_RESOLVED: ${{ github.event.inputs.include_resolved || 'true' }}
+          SNAPSHOT_STORE_KEY: ${{ github.event.inputs.snapshot_store_key || 'github-actions-sla-gchat' }}
+          ALERT_MODE: ${{ github.event.inputs.alert_mode || 'changes-only' }}
+          FAIL_ON_DEGRADED: ${{ github.event.inputs.fail_on_degraded || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function isDegradedIndicator(indicator) {
+              const norm = String(indicator || "").trim().toLowerCase();
+              return norm !== "" && norm !== "none" && norm !== "operational" && norm !== "unknown";
+            }
+
+            function buildSummary(items) {
+              const lines = [
+                "## Status Page SLA Google Chat Alert",
+                "",
+                `Checked ${items.length} status feed(s) via \`status-page-sla-monitor\` (\`memory=256\`).`,
+                "",
+                "| Vendor | Status | Degraded Components | Active | Resolved | MTTR (min) | Diff |",
+                "|---|---|---:|---:|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              let anyDegraded = false;
+              let degradedCount = 0;
+              let totalActive = 0;
+              const detailLines = [];
+              const gchatRows = [];
+
+              for (const item of items) {
+                const name = item.pageName || item.sourceUrl || "unknown";
+                const indicator = item.overallIndicator || "unknown";
+                const components = Array.isArray(item.components) ? item.components : [];
+                const degraded = components.filter((c) => c && c.status && c.status !== "operational").length;
+                const sla = item.slaMetrics || {};
+                const active = typeof sla.activeIncidents === "number" ? sla.activeIncidents : 0;
+                const resolved = typeof sla.resolvedIncidents === "number" ? sla.resolvedIncidents : 0;
+                const mttr = typeof sla.mttrMinutes === "number" ? String(sla.mttrMinutes) : "n/a";
+                const diff = item.diff || null;
+                const changed = Boolean(diff && (diff.hasChanges || diff.hasChanged || diff.statusChanged));
+                const vendorDegraded = isDegradedIndicator(indicator) || degraded > 0 || active > 0;
+
+                if (changed) anyChanged = true;
+                if (vendorDegraded) {
+                  anyDegraded = true;
+                  degradedCount += 1;
+                }
+                totalActive += active;
+
+                lines.push(`| ${name} | ${indicator} | ${degraded} | ${active} | ${resolved} | ${mttr} | ${changed ? "CHANGED" : "steady"} |`);
+                gchatRows.push(`- *${name}*: ${indicator} | degraded: ${degraded} | active: ${active} | MTTR: ${mttr}m | ${changed ? "CHANGED" : "steady"}`);
+
+                if (changed && diff) {
+                  detailLines.push(`### ${name} Changes`);
+                  if (diff.previousIndicator && diff.currentIndicator && diff.previousIndicator !== diff.currentIndicator) {
+                    detailLines.push(`- Indicator: ${diff.previousIndicator} -> ${diff.currentIndicator}`);
+                  }
+                  if (Array.isArray(diff.newIncidents) && diff.newIncidents.length > 0) {
+                    for (const inc of diff.newIncidents.slice(0, 5)) {
+                      detailLines.push(`- New incident: ${inc.name || inc.id} (${inc.impact || "unknown"}, ${inc.status || "open"})`);
+                    }
+                  }
+                  if (Array.isArray(diff.resolvedIncidents) && diff.resolvedIncidents.length > 0) {
+                    for (const inc of diff.resolvedIncidents.slice(0, 5)) {
+                      detailLines.push(`- Resolved incident: ${inc.name || inc.id}`);
+                    }
+                  }
+                  detailLines.push("");
+                }
+              }
+
+              if (detailLines.length > 0) {
+                lines.push("", ...detailLines);
+              }
+
+              return {
+                summary: lines.join("\n"),
+                gchatRows,
+                anyChanged,
+                anyDegraded,
+                degradedCount,
+                totalActive,
+                targetCount: items.length,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const statusUrls = parseJsonEnv(process.env.STATUS_URLS_JSON, [
+                "https://www.githubstatus.com/api/v2/summary.json",
+              ]);
+              if (!Array.isArray(statusUrls) || statusUrls.length === 0) {
+                throw new Error("status_urls_json must be a non-empty JSON array.");
+              }
+
+              const includeResolved = (process.env.INCLUDE_RESOLVED || "true") !== "false";
+              const snapshotStoreKey = (process.env.SNAPSHOT_STORE_KEY || "").trim() || "github-actions-sla-gchat";
+              const alertMode = (process.env.ALERT_MODE || "changes-only").trim().toLowerCase();
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  statusUrls,
+                  computeDiff: true,
+                  includeResolved,
+                  snapshotStoreKey,
+                  maxIncidents: 20,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`status-page-sla-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const items = Array.isArray(raw) ? raw : [];
+              const result = buildSummary(items);
+
+              console.log(result.summary);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary + "\n");
+              }
+
+              let gchatAlertSent = false;
+              const gchatWebhookUrl = (process.env.GOOGLE_CHAT_WEBHOOK_URL || "").trim();
+              const shouldAlert =
+                alertMode === "always" ||
+                (alertMode === "degraded-only" && result.anyDegraded) ||
+                (alertMode === "changes-only" && (result.anyChanged || result.anyDegraded));
+
+              if (gchatWebhookUrl && shouldAlert) {
+                const title = result.anyDegraded
+                  ? "*Status Page SLA Degradation Alert*"
+                  : result.anyChanged
+                    ? "*Status Page SLA Changes Detected*"
+                    : "*Status Page SLA Weekly Check*";
+                const gchatText = [
+                  `${title}: ${result.degradedCount}/${result.targetCount} degraded | active incidents: ${result.totalActive}`,
+                  `Repository: ${process.env.GITHUB_REPOSITORY || "n/a"} | Ref: ${process.env.GITHUB_REF_NAME || "n/a"}`,
+                  result.gchatRows.length > 0 ? "\n" + result.gchatRows.slice(0, 10).join("\n") : "",
+                ].join("\n");
+
+                const gchatRes = await fetch(gchatWebhookUrl, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ text: gchatText }),
+                });
+                if (!gchatRes.ok) {
+                  throw new Error(`Google Chat webhook failed: HTTP ${gchatRes.status} ${await gchatRes.text()}`);
+                }
+                gchatAlertSent = true;
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(
+                  process.env.GITHUB_OUTPUT,
+                  [
+                    `any_changed=${result.anyChanged}`,
+                    `any_degraded=${result.anyDegraded}`,
+                    `degraded_count=${result.degradedCount}`,
+                    `active_incidents=${result.totalActive}`,
+                    `target_count=${result.targetCount}`,
+                    `gchat_alert_sent=${gchatAlertSent}`,
+                  ].join("\n") + "\n"
+                );
+              }
+
+              const failOnDegraded = (process.env.FAIL_ON_DEGRADED || "false").trim().toLowerCase();
+              if (result.anyDegraded && failOnDegraded === "true") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

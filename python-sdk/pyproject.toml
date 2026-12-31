@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "apify-mcp-utilities"
+version = "0.1.0"
+description = "Zero-dependency Python 3.10+ client for Apify browserless MCP utilities and batch runs."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/thienphucnt/apify-mcp-utilities"
+Repository = "https://github.com/thienphucnt/apify-mcp-utilities"
+
+[tool.setuptools]
+packages = ["apify_mcp_utilities"]

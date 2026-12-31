@@ -1,0 +1,176 @@
+{
+  "name": "SEC EDGAR & Federal Register Alerts to Jira Cloud Issue",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-reg-jira-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## SEC EDGAR & Federal Register Alerts to Jira Cloud Issue\nPolls Federal Register rules and SEC EDGAR filings every 24 hours against a persistent Apify Key-Value Store snapshot and creates a Jira Cloud issue via REST API v3 only when new regulatory alerts appear.\n\n1. Set environment variables `APIFY_TOKEN`, `JIRA_BASE_URL`, `JIRA_BASIC_AUTH`, `JIRA_PROJECT_KEY`, and optional `JIRA_ISSUE_TYPE` (defaults to `Task`).\n2. Customize `agencies`, `ciks`, `forms`, and `secUserAgent` in **Fetch Regulatory Feed Diff (Apify)**, then run once manually to seed the baseline snapshot."
+      }
+    },
+    {
+      "id": "sticky-reg-jira-setup-1",
+      "name": "Setup & Filtering Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `Authorization: Basic {{ $env.JIRA_BASIC_AUTH }}` (base64 `email:api_token`) for Jira Cloud `/rest/api/3/issue` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers only when `diff.hasChanges` is true and `diff.newAlerts` is non-empty.\n- **Docs:** https://apify.com/thienphucnt/regulatory-feed-structurer"
+      }
+    },
+    {
+      "id": "schedule-reg-jira-trigger-1",
+      "name": "Daily Regulatory Feed Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-reg-jira-run-1",
+      "name": "Fetch Regulatory Feed Diff (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"source\": \"auto\",\n  \"agencies\": [\"securities-and-exchange-commission\"],\n  \"ciks\": [\"0000320193\"],\n  \"forms\": [\"10-K\", \"10-Q\", \"8-K\"],\n  \"secUserAgent\": \"ComplianceJiraBot/1.0 (compliance@example.com)\",\n  \"maxItems\": 20,\n  \"snapshotKey\": \"REGULATORY_JIRA_SNAPSHOTS\"\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-reg-jira-alerts-1",
+      "name": "IF New Regulatory Alerts",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-reg-jira-alerts",
+              "leftValue": "={{ Boolean($json.diff && $json.diff.hasChanges && $json.diff.newAlerts && $json.diff.newAlerts.length > 0) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "jira-reg-issue-1",
+      "name": "Create Jira Cloud Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.JIRA_BASE_URL + '/rest/api/3/issue' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Basic ' + $env.JIRA_BASIC_AUTH }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ fields: { project: { key: $env.JIRA_PROJECT_KEY }, issuetype: { name: $env.JIRA_ISSUE_TYPE || 'Task' }, summary: 'Regulatory alert (' + ($json.source || 'feed') + ' / ' + ($json.target || 'default') + '): ' + (($json.diff && $json.diff.newAlerts) ? $json.diff.newAlerts.length : 0) + ' new items', description: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Automated regulatory feed diff from regulatory-feed-structurer. Source: ' + ($json.source || 'unknown') + ' | Target: ' + ($json.target || 'unknown') + ' | Unchanged: ' + (($json.diff && $json.diff.unchangedCount) || 0) + '. New alerts: ' + (($json.diff && $json.diff.newAlerts) ? $json.diff.newAlerts.slice(0, 5).map(a => a.title + ' [' + a.category + '] (' + a.publishedDate + ') - ' + a.url).join(' | ') : 'none') }] }] }, labels: ['regulatory-feed', 'compliance', 'apify'] } }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Regulatory Feed Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Regulatory Feed Diff (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Regulatory Feed Diff (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF New Regulatory Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF New Regulatory Alerts": {
+      "main": [
+        [
+          {
+            "node": "Create Jira Cloud Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

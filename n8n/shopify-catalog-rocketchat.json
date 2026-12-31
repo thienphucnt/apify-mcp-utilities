@@ -1,0 +1,159 @@
+{
+  "name": "Shopify Catalog & Tech-Stack Rocket.Chat Alert",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-shopify-rocketchat-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Shopify Catalog & Tech-Stack Rocket.Chat Alert\nScans public Shopify storefronts every 24 hours without headless browsers to detect product counts, on-sale discounts, price drops, and installed public apps/pixels, then posts a formatted Rocket.Chat incoming webhook alert.\n\n1. Set environment variables `APIFY_TOKEN` and `ROCKETCHAT_WEBHOOK_URL`.\n2. Replace `https://allbirds.com` in **Scan Public Shopify Store (Apify)** with your target stores.\n3. Run once manually to verify output before activating the schedule."
+      }
+    },
+    {
+      "id": "sticky-shopify-rocketchat-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth header:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers only when `productCount > 0`, `onSaleCount > 0`, `detectedApps` is non-empty, or `diff` / discount signals are present.\n- **Docs:** https://apify.com/thienphucnt/shopify-catalog-techstack-mcp"
+      }
+    },
+    {
+      "id": "schedule-shopify-rocketchat-trigger-1",
+      "name": "Daily Shopify Catalog Rocket.Chat Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-shopify-rocketchat-run-1",
+      "name": "Scan Public Shopify Store (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~shopify-catalog-techstack-mcp/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"storeUrls\": [\n    \"https://allbirds.com\"\n  ],\n  \"maxProductsPerStore\": 50,\n  \"includeTechStack\": true,\n  \"includeCollections\": true,\n  \"requestDelayMs\": 250\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-shopify-rocketchat-changed-1",
+      "name": "IF Catalog, Sale, or Tech-Stack Signal",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-shopify-rocketchat-signal",
+              "leftValue": "={{ Boolean(Number($json.productCount || 0) > 0 || Number($json.onSaleCount || 0) > 0 || (Array.isArray($json.detectedApps) && $json.detectedApps.length > 0) || ($json.diff && ($json.diff.hasChanges || (Array.isArray($json.diff.priceDrops) && $json.diff.priceDrops.length > 0) || (Array.isArray($json.diff.newProducts) && $json.diff.newProducts.length > 0) || (Array.isArray($json.diff.appsAdded) && $json.diff.appsAdded.length > 0) || (Array.isArray($json.diff.appsRemoved) && $json.diff.appsRemoved.length > 0))) || ($json.recordType === 'store-summary' && (Number($json.discountedCount || 0) > 0 || (Array.isArray($json.detectedApps) && $json.detectedApps.length > 0))) || ($json.recordType === 'product' && Number($json.discountPercent || 0) > 0)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "rocketchat-shopify-send-1",
+      "name": "Post Shopify Catalog Alert (Rocket.Chat)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.ROCKETCHAT_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function () { var store = $json.storeName || $json.storeUrl || 'Shopify Store'; var apps = Array.isArray($json.detectedApps) ? $json.detectedApps : []; var productCount = $json.productCount ?? $json.productsExtracted ?? 0; var onSaleCount = $json.onSaleCount ?? $json.discountedCount ?? 0; var d = $json.diff || {}; var drops = Array.isArray(d.priceDrops) ? d.priceDrops : (Array.isArray($json.priceDrops) ? $json.priceDrops : []); var added = Array.isArray(d.newProducts) ? d.newProducts : (Array.isArray($json.newProducts) ? $json.newProducts : []); var appsLine = apps.length > 0 ? '**Detected apps (' + apps.length + '):** ' + apps.slice(0, 10).join(', ') : ''; var dropLines = drops.slice(0, 5).map(function (p) { return '- ' + (p.title || 'Product') + ': ' + (p.from !== undefined ? p.from : '?') + ' -> ' + (p.to !== undefined ? p.to : '?'); }).join('\\n'); var addedLines = added.slice(0, 5).map(function (p) { return '- ' + (p.title || 'Product'); }).join('\\n'); var details = (appsLine ? appsLine : '') + (dropLines ? (appsLine ? '\\n\\n' : '') + '**Price drops:**\\n' + dropLines : '') + (addedLines ? ((appsLine || dropLines) ? '\\n\\n' : '') + '**New products:**\\n' + addedLines : ''); var summary = '**[Shopify Alert] ' + store + '**\\nProducts: **' + productCount + '** | On sale: **' + onSaleCount + '** | Detected apps: **' + apps.length + '** | Price drops: **' + drops.length + '** | New products: **' + added.length + '**' + (details ? '\\n\\n' + details : ''); return { alias: 'Shopify Catalog Monitor', text: summary, attachments: [{ title: store + ' Catalog & Tech-Stack Update', title_link: $json.storeUrl || 'https://apify.com/thienphucnt/shopify-catalog-techstack-mcp', color: onSaleCount > 0 || drops.length > 0 ? '#059669' : '#2563EB', text: details || 'Shopify catalog scan completed.', fields: [{ short: true, title: 'Products', value: String(productCount) }, { short: true, title: 'On Sale', value: String(onSaleCount) }, { short: true, title: 'Detected Apps', value: String(apps.length) }, { short: true, title: 'Price Drops', value: String(drops.length) }] }] }; })()) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Shopify Catalog Rocket.Chat Trigger": {
+      "main": [
+        [
+          {
+            "node": "Scan Public Shopify Store (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan Public Shopify Store (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Catalog, Sale, or Tech-Stack Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Catalog, Sale, or Tech-Stack Signal": {
+      "main": [
+        [
+          {
+            "node": "Post Shopify Catalog Alert (Rocket.Chat)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

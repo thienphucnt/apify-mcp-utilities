@@ -1,0 +1,180 @@
+{
+  "name": "Vendor Status Page & SLA Sync to Supabase",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-sla-supabase-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Vendor Status Page & SLA Sync to Supabase\nMonitors public Statuspage.io, Instatus, and RSS/Atom vendor status pages every 15 minutes against a persistent Apify Key-Value Store snapshot and inserts a row into Supabase via PostgREST only when incidents, component states, or overall SLA status change or degrade.\n\n1. Set environment variables `APIFY_TOKEN`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_TABLE` (defaults to `status_page_sla_events`).\n2. Edit `statusUrls` and `snapshotStoreKey` in **Fetch & Diff Status Page (Apify)**.\n3. Run once manually to seed the baseline snapshot before activating the 15-minute schedule."
+      }
+    },
+    {
+      "id": "sticky-sla-supabase-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `apikey` + `Authorization: Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}` for Supabase PostgREST (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (only logs if active incidents or degraded state exist).\n- **Docs:** https://apify.com/thienphucnt/status-page-sla-monitor"
+      }
+    },
+    {
+      "id": "schedule-sla-supabase-trigger-1",
+      "name": "15-Min Status Page Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-sla-supabase-run-1",
+      "name": "Fetch & Diff Status Page (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"statusUrls\": [\n    \"https://www.githubstatus.com/api/v2/summary.json\"\n  ],\n  \"snapshotStoreKey\": \"status-page-sla-supabase-snapshots\",\n  \"includeResolved\": false,\n  \"maxIncidents\": 20,\n  \"computeDiff\": true\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-sla-supabase-changed-1",
+      "name": "IF Status Changed or Degraded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-sla-supabase-changed",
+              "leftValue": "={{ Boolean(($json.diff && ($json.diff.hasChanges || $json.diff.overallIndicatorChanged || (Array.isArray($json.diff.newIncidents) && $json.diff.newIncidents.length > 0) || (Array.isArray($json.diff.updatedIncidents) && $json.diff.updatedIncidents.length > 0) || (Array.isArray($json.diff.resolvedIncidents) && $json.diff.resolvedIncidents.length > 0) || (Array.isArray($json.diff.componentChanges) && $json.diff.componentChanges.length > 0))) || ($json.overallIndicator && $json.overallIndicator !== 'none' && $json.overallIndicator !== 'unknown')) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "supabase-sla-insert-1",
+      "name": "Insert Supabase Row",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.SUPABASE_URL || '').replace(/\\/+$/, '') + '/rest/v1/' + encodeURIComponent($env.SUPABASE_TABLE || 'status_page_sla_events') }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function () { var d = $json.diff || {}; var newInc = Array.isArray(d.newIncidents) ? d.newIncidents : []; var updInc = Array.isArray(d.updatedIncidents) ? d.updatedIncidents : []; var resInc = Array.isArray(d.resolvedIncidents) ? d.resolvedIncidents : []; var compChg = Array.isArray(d.componentChanges) ? d.componentChanges : []; var activeCount = Array.isArray($json.incidents) ? $json.incidents.length : 0; var summaryText = ($json.pageName || $json.sourceUrl || 'Vendor') + ' (' + ($json.overallIndicator || 'unknown') + ') - new: ' + newInc.length + ', updated: ' + updInc.length + ', resolved: ' + resInc.length + ', component changes: ' + compChg.length; return { page_name: $json.pageName || '', source_url: $json.sourceUrl || '', format: $json.format || '', overall_indicator: $json.overallIndicator || 'none', overall_description: $json.overallDescription || '', active_incident_count: activeCount, new_incident_count: newInc.length, updated_incident_count: updInc.length, resolved_incident_count: resInc.length, component_change_count: compChg.length, new_incidents: newInc.slice(0, 25), component_changes: compChg.slice(0, 25), summary: summaryText, detected_at: new Date().toISOString() }; })()) }}"
+      }
+    }
+  ],
+  "connections": {
+    "15-Min Status Page Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch & Diff Status Page (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch & Diff Status Page (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Status Changed or Degraded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Status Changed or Degraded": {
+      "main": [
+        [
+          {
+            "node": "Insert Supabase Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

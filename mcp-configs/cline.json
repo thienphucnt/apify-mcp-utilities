@@ -1,0 +1,44 @@
+{
+  "mcpServers": {
+    "shopify-catalog-techstack-mcp": {
+      "url": "https://thienphucnt--shopify-catalog-techstack-mcp.apify.actor/mcp",
+      "type": "streamableHttp",
+      "headers": {
+        "Authorization": "Bearer <APIFY_TOKEN>"
+      },
+      "disabled": false
+    },
+    "saas-pricing-changelog-monitor": {
+      "url": "https://thienphucnt--saas-pricing-changelog-monitor.apify.actor/mcp",
+      "type": "streamableHttp",
+      "headers": {
+        "Authorization": "Bearer <APIFY_TOKEN>"
+      },
+      "disabled": false
+    },
+    "openapi-docs-diff-mcp": {
+      "url": "https://thienphucnt--openapi-docs-diff-mcp.apify.actor/mcp",
+      "type": "streamableHttp",
+      "headers": {
+        "Authorization": "Bearer <APIFY_TOKEN>"
+      },
+      "disabled": false
+    },
+    "status-page-sla-monitor": {
+      "url": "https://thienphucnt--status-page-sla-monitor.apify.actor/mcp",
+      "type": "streamableHttp",
+      "headers": {
+        "Authorization": "Bearer <APIFY_TOKEN>"
+      },
+      "disabled": false
+    },
+    "regulatory-feed-structurer": {
+      "url": "https://thienphucnt--regulatory-feed-structurer.apify.actor/mcp",
+      "type": "streamableHttp",
+      "headers": {
+        "Authorization": "Bearer <APIFY_TOKEN>"
+      },
+      "disabled": false
+    }
+  }
+}

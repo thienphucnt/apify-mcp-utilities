@@ -1,0 +1,159 @@
+{
+  "name": "Vendor Status Page & SLA Incident Alert to Telegram",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-status-telegram-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Vendor Status Page & SLA Incident Alert to Telegram\nMonitors public vendor status pages every 15 minutes against a persistent Apify Key-Value Store snapshot and posts a formatted alert to a Telegram chat when status changes or new incidents are detected.\n\n1. Set environment variables `APIFY_TOKEN`, `TELEGRAM_BOT_TOKEN`, and `TELEGRAM_CHAT_ID`.\n2. Edit `statusUrls` and `snapshotStoreKey` in **Fetch & Diff Vendor Status (Apify)**.\n3. Run once manually to seed the Key-Value Store snapshot before activating the schedule."
+      }
+    },
+    {
+      "id": "sticky-status-telegram-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth header:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff.hasChanged` is `false` on run #1).\n- **Docs:** https://apify.com/thienphucnt/status-page-sla-monitor"
+      }
+    },
+    {
+      "id": "schedule-status-telegram-trigger-1",
+      "name": "15-Minute Status Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-status-telegram-run-1",
+      "name": "Fetch & Diff Vendor Status (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"statusUrls\": [\n    \"https://www.githubstatus.com/api/v2/summary.json\"\n  ],\n  \"snapshotStoreKey\": \"status-page-telegram-snapshots\",\n  \"includeResolved\": false,\n  \"maxIncidents\": 20,\n  \"computeDiff\": true\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-status-telegram-changed-1",
+      "name": "IF Status Changed or New Incidents",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-status-telegram-changed",
+              "leftValue": "={{ Boolean($json.diff && ($json.diff.hasChanged || $json.diff.hasChanges || $json.diff.statusChanged || (Array.isArray($json.diff.newIncidents) && $json.diff.newIncidents.length > 0))) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "telegram-status-send-1",
+      "name": "Post Status Alert to Telegram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/sendMessage' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $env.TELEGRAM_CHAT_ID, text: 'Vendor Status Alert: ' + ($json.pageName || 'Status Page') + ' (' + ($json.overallIndicator || 'unknown') + ')\\nDescription: ' + ($json.overallDescription || 'n/a') + '\\nNew incidents: ' + (($json.diff && Array.isArray($json.diff.newIncidents)) ? $json.diff.newIncidents.length : 0) + ' | Active incidents: ' + (Array.isArray($json.incidents) ? $json.incidents.length : 0) + '\\nStatus page: ' + ($json.statusUrl || 'n/a') + (($json.diff && Array.isArray($json.diff.newIncidents) && $json.diff.newIncidents.length > 0) ? '\\n' + $json.diff.newIncidents.slice(0, 5).map(function (inc) { return '- [INCIDENT] ' + (inc.name || inc.title || 'Incident') + (inc.impact ? ' (' + inc.impact + ')' : ''); }).join('\\n') : ''), disable_web_page_preview: true }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "15-Minute Status Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch & Diff Vendor Status (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch & Diff Vendor Status (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Status Changed or New Incidents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Status Changed or New Incidents": {
+      "main": [
+        [
+          {
+            "node": "Post Status Alert to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

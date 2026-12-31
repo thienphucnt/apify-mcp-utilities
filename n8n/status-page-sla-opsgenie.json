@@ -1,0 +1,176 @@
+{
+  "name": "Vendor Status Page & SLA Incident to Opsgenie Alert",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-status-sla-opsgenie-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Vendor Status Page & SLA Incident to Opsgenie Alert\nMonitors public vendor status pages (Statuspage.io, Instatus, RSS/Atom) every 15 minutes against a persistent Apify Key-Value Store snapshot and creates an Opsgenie Alerts API v2 alert only when degraded components, active incidents, or status changes are detected.\n\n1. Set environment variables `APIFY_TOKEN`, `OPSGENIE_API_KEY`, and optional `OPSGENIE_PRIORITY` (defaults to `P1` for critical or `P2` otherwise).\n2. Edit `statusUrls` and `snapshotStoreKey` in **Fetch Vendor Status (Apify)** and run once manually to save your baseline snapshot."
+      }
+    },
+    {
+      "id": "sticky-status-sla-opsgenie-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `Authorization: GenieKey {{ $env.OPSGENIE_API_KEY }}` for Opsgenie Alerts API v2 (`https://api.opsgenie.com/v2/alerts`) with no secrets hardcoded.\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff.hasChanges` is `false` on run #1).\n- **Docs:** https://apify.com/thienphucnt/status-page-sla-monitor"
+      }
+    },
+    {
+      "id": "schedule-status-sla-opsgenie-trigger-1",
+      "name": "15-Min Status Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-status-sla-opsgenie-run-1",
+      "name": "Fetch Vendor Status (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"statusUrls\": [\n    \"https://www.githubstatus.com/api/v2/summary.json\"\n  ],\n  \"snapshotStoreKey\": \"STATUS_OPSGENIE_SNAPSHOTS\",\n  \"includeResolved\": false,\n  \"maxIncidents\": 20,\n  \"computeDiff\": true\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-status-sla-opsgenie-alert-1",
+      "name": "IF Status Degraded or Changed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-status-sla-opsgenie-alert",
+              "leftValue": "={{ Boolean(($json.diff && $json.diff.hasChanges) || ($json.overallIndicator && $json.overallIndicator !== 'none') || (Array.isArray($json.incidents) && $json.incidents.length > 0)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "opsgenie-status-sla-alert-1",
+      "name": "Create Opsgenie Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.opsgenie.com/v2/alerts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'GenieKey ' + $env.OPSGENIE_API_KEY }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message: 'Vendor status alert: ' + ($json.pageName || 'Vendor') + ' (' + ($json.overallIndicator || 'unknown') + ') | active incidents: ' + (Array.isArray($json.incidents) ? $json.incidents.length : 0), alias: 'status-page-sla-' + ($json.pageName || 'vendor') + '-' + ($json.overallIndicator || 'degraded'), description: 'Vendor: ' + ($json.pageName || 'Vendor') + '\\nIndicator: ' + ($json.overallIndicator || 'unknown') + '\\nDescription: ' + ($json.overallDescription || 'Status degraded') + '\\nStatus URL: ' + ($json.statusUrl || 'n/a') + '\\nActive incidents: ' + (Array.isArray($json.incidents) ? $json.incidents.length : 0) + '\\n\\n' + (Array.isArray($json.incidents) ? $json.incidents.slice(0, 10).map(function (inc) { return '- [' + (inc.impact || inc.status || 'incident') + '] ' + (inc.name || 'Unnamed incident'); }).join('\\n') : ''), priority: $env.OPSGENIE_PRIORITY || ($json.overallIndicator === 'critical' ? 'P1' : 'P2'), source: $json.statusUrl || $json.pageName || 'status-page-sla-monitor', entity: $json.pageName || 'vendor-status', tags: ['source:apify', 'actor:status-page-sla-monitor', 'status-page-sla'], details: { pageName: $json.pageName || '', overallIndicator: $json.overallIndicator || '', overallDescription: $json.overallDescription || '', activeIncidentsCount: String(Array.isArray($json.incidents) ? $json.incidents.length : 0), statusUrl: $json.statusUrl || '' } }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "15-Min Status Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Vendor Status (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Vendor Status (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Status Degraded or Changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Status Degraded or Changed": {
+      "main": [
+        [
+          {
+            "node": "Create Opsgenie Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

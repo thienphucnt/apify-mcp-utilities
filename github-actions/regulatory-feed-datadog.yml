@@ -1,0 +1,259 @@
+name: Regulatory Feed Datadog Event
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Regulatory source: auto, federal-register, or sec-edgar"
+        required: false
+        default: "auto"
+      query:
+        description: "Optional Federal Register search query"
+        required: false
+        default: ""
+      ciks_json:
+        description: "JSON array of SEC EDGAR CIKs"
+        required: false
+        default: '["0000320193"]'
+      forms_json:
+        description: "JSON array of SEC form types"
+        required: false
+        default: '["10-K", "10-Q", "8-K"]'
+      sec_user_agent:
+        description: "Descriptive User-Agent for SEC EDGAR fair-access policy"
+        required: false
+        default: "ComplianceDatadogBot/1.0 (compliance@example.com)"
+      snapshot_key:
+        description: "Key-Value Store key for baseline diffing"
+        required: false
+        default: "github-actions-regulatory-datadog"
+      alert_mode:
+        description: "When to post optional Datadog event: changes-only or always"
+        required: false
+        default: "changes-only"
+      priority:
+        description: "Datadog event priority: normal or low"
+        required: false
+        default: "normal"
+      fail_on_alerts:
+        description: "Fail the workflow if any new regulatory alerts are detected (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  regulatory-feed-datadog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check regulatory feeds & SEC EDGAR filings and post optional Datadog event
+        id: regulatory_datadog
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          DATADOG_API_KEY: ${{ secrets.DATADOG_API_KEY }}
+          DATADOG_SITE: ${{ vars.DATADOG_SITE || 'datadoghq.com' }}
+          REG_SOURCE: ${{ github.event.inputs.source }}
+          REG_QUERY: ${{ github.event.inputs.query }}
+          CIKS_JSON: ${{ github.event.inputs.ciks_json }}
+          FORMS_JSON: ${{ github.event.inputs.forms_json }}
+          SEC_USER_AGENT: ${{ github.event.inputs.sec_user_agent }}
+          SNAPSHOT_KEY: ${{ github.event.inputs.snapshot_key }}
+          ALERT_MODE: ${{ github.event.inputs.alert_mode || 'changes-only' }}
+          DATADOG_PRIORITY: ${{ github.event.inputs.priority || 'normal' }}
+          FAIL_ON_ALERTS: ${{ github.event.inputs.fail_on_alerts || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function buildSummary(feeds) {
+              const lines = [
+                "## Regulatory Feed Datadog Event (Federal Register & SEC EDGAR)",
+                "",
+                `Checked ${feeds.length} feed(s) via \`regulatory-feed-structurer\` (\`memory=256\`).`,
+                "",
+                "| Source | Target | Alerts | New | Status |",
+                "|---|---|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              let totalAlerts = 0;
+              let totalNewAlerts = 0;
+              const flaggedFeeds = [];
+              const highlights = [];
+
+              for (const feed of feeds) {
+                const feedSource = feed.source || "unknown";
+                const target = feed.target || "unknown";
+                const alertCount = typeof feed.alertCount === "number" ? feed.alertCount : 0;
+                const diff = feed.diff || null;
+                const newAlerts = diff && Array.isArray(diff.newAlerts) ? diff.newAlerts : [];
+                const changed = Boolean(diff && diff.hasChanges && newAlerts.length > 0);
+
+                if (changed) {
+                  anyChanged = true;
+                  flaggedFeeds.push(`${feedSource}:${target}`);
+                }
+                totalAlerts += alertCount;
+                totalNewAlerts += newAlerts.length;
+
+                lines.push(`| ${feedSource} | ${target} | ${alertCount} | ${newAlerts.length} | ${changed ? "ALERT" : "steady"} |`);
+
+                for (const alert of newAlerts.slice(0, 5)) {
+                  highlights.push(`- [${alert.category || feedSource}] ${alert.title} (${alert.publishedDate || "n/a"}) - ${alert.url}`);
+                }
+              }
+
+              if (highlights.length > 0) {
+                lines.push("", "### New Regulatory Alerts", ...highlights.slice(0, 15));
+              }
+
+              return {
+                summary: lines.join("\n"),
+                anyChanged,
+                feedCount: feeds.length,
+                totalAlerts,
+                totalNewAlerts,
+                flaggedFeeds,
+                highlights,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const source = (process.env.REG_SOURCE || "auto").trim() || "auto";
+              const query = (process.env.REG_QUERY || "").trim();
+              const ciks = parseJsonEnv(process.env.CIKS_JSON, ["0000320193"]);
+              const forms = parseJsonEnv(process.env.FORMS_JSON, ["10-K", "10-Q", "8-K"]);
+              if (!Array.isArray(ciks) || !Array.isArray(forms)) {
+                throw new Error("ciks_json and forms_json must be JSON arrays.");
+              }
+
+              const secUserAgent = (process.env.SEC_USER_AGENT || "").trim() || "ComplianceDatadogBot/1.0 (compliance@example.com)";
+              const snapshotKey = (process.env.SNAPSHOT_KEY || "").trim() || "github-actions-regulatory-datadog";
+              const alertMode = (process.env.ALERT_MODE || "changes-only").trim().toLowerCase();
+
+              const payload = {
+                source,
+                ciks,
+                forms,
+                secUserAgent,
+                snapshotKey,
+                maxItems: 20,
+              };
+              if (query) {
+                payload.query = query;
+              }
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+              });
+
+              if (!res.ok) {
+                throw new Error(`regulatory-feed-structurer failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const feeds = Array.isArray(raw) ? raw : [];
+              const result = buildSummary(feeds);
+
+              console.log(result.summary);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary + "\n");
+              }
+
+              let datadogEventPosted = false;
+              const ddApiKey = (process.env.DATADOG_API_KEY || "").trim();
+              if (ddApiKey && (alertMode === "always" || result.anyChanged)) {
+                const ddSite = (process.env.DATADOG_SITE || "datadoghq.com").trim() || "datadoghq.com";
+                const rawPriority = (process.env.DATADOG_PRIORITY || "normal").trim().toLowerCase();
+                const priority = rawPriority === "low" ? "low" : "normal";
+                const feedSummary = result.flaggedFeeds.length > 0 ? result.flaggedFeeds.join(", ") : "all steady";
+                const slug = (result.flaggedFeeds[0] || "all").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "all";
+                const bulletText = result.highlights.slice(0, 12).join("\n");
+
+                const ddPayload = {
+                  title: `Regulatory Feed Alert: ${result.totalNewAlerts} new filing/rule alerts across ${result.feedCount} feed(s) (${feedSummary})`,
+                  text: [
+                    "%%%",
+                    `**Feeds checked:** ${result.feedCount} | **Total alerts:** ${result.totalAlerts} | **New alerts:** ${result.totalNewAlerts}`,
+                    `**Flagged feeds:** ${feedSummary}`,
+                    `**Repository:** ${process.env.GITHUB_REPOSITORY || "n/a"}`,
+                    `**Ref:** ${process.env.GITHUB_REF_NAME || "n/a"}`,
+                    bulletText ? "\n" + bulletText : "",
+                    "%%%",
+                  ].join("\n"),
+                  alert_type: result.anyChanged ? "warning" : "info",
+                  priority,
+                  source_type_name: "apify",
+                  aggregation_key: `regulatory-feed-${slug}`,
+                  tags: [
+                    "source:apify",
+                    "actor:regulatory-feed-structurer",
+                    "event:regulatory-feed",
+                    `repo:${process.env.GITHUB_REPOSITORY || "unknown"}`,
+                  ],
+                };
+
+                const ddRes = await fetch(`https://api.${ddSite}/api/v1/events`, {
+                  method: "POST",
+                  headers: {
+                    Accept: "application/json",
+                    "Content-Type": "application/json",
+                    "DD-API-KEY": ddApiKey,
+                  },
+                  body: JSON.stringify(ddPayload),
+                });
+                if (!ddRes.ok) {
+                  throw new Error(`Datadog Events API v1 failed: HTTP ${ddRes.status} ${await ddRes.text()}`);
+                }
+                datadogEventPosted = true;
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(
+                  process.env.GITHUB_OUTPUT,
+                  [
+                    `has_changes=${result.anyChanged}`,
+                    `feed_count=${result.feedCount}`,
+                    `total_alerts=${result.totalAlerts}`,
+                    `new_alert_count=${result.totalNewAlerts}`,
+                    `datadog_event_posted=${datadogEventPosted}`,
+                  ].join("\n") + "\n"
+                );
+              }
+
+              const failOnAlerts = (process.env.FAIL_ON_ALERTS || "false").trim().toLowerCase();
+              if (result.anyChanged && failOnAlerts === "true") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exitCode = 1;
+            });
+          '

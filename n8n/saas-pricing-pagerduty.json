@@ -1,0 +1,172 @@
+{
+  "name": "SaaS Pricing & Changelog Diff to PagerDuty Incident",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-saas-pricing-pagerduty-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## SaaS Pricing & Changelog Diff to PagerDuty Incident\nMonitors public B2B SaaS pricing pages and changelogs once every 24 hours against a persistent Apify Key-Value Store snapshot and triggers a PagerDuty Events API v2 incident only when semantic pricing or changelog changes are detected.\n\n1. Set environment variables `APIFY_TOKEN`, `PAGERDUTY_ROUTING_KEY`, and optional `PAGERDUTY_SEVERITY` (defaults to `warning`).\n2. Edit `targets` in **Fetch & Diff SaaS Pricing (Apify)** and run once manually to save your baseline snapshot."
+      }
+    },
+    {
+      "id": "sticky-saas-pricing-pagerduty-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `$env.PAGERDUTY_ROUTING_KEY` for PagerDuty Events API v2 (`https://events.pagerduty.com/v2/enqueue`) with no secrets hardcoded.\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff.hasChanged` is `false` on run #1).\n- **Docs:** https://apify.com/thienphucnt/saas-pricing-changelog-monitor"
+      }
+    },
+    {
+      "id": "schedule-saas-pricing-pagerduty-trigger-1",
+      "name": "Daily Pricing Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-saas-pricing-pagerduty-run-1",
+      "name": "Fetch & Diff SaaS Pricing (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"targets\": [\n    {\n      \"domain\": \"linear.app\",\n      \"pricingUrl\": \"https://linear.app/pricing\",\n      \"changelogUrl\": \"https://linear.app/changelog\"\n    }\n  ],\n  \"snapshotStoreKey\": \"saas-pricing-pagerduty-snapshots\",\n  \"computeDiff\": true,\n  \"maxEntriesPerChangelog\": 20\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-saas-pricing-pagerduty-diff-1",
+      "name": "IF Pricing or Changelog Changed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-saas-pricing-pagerduty-diff",
+              "leftValue": "={{ Boolean($json.diff && $json.diff.hasChanged) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "pagerduty-saas-pricing-incident-1",
+      "name": "Trigger PagerDuty Incident",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "https://events.pagerduty.com/v2/enqueue",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ routing_key: $env.PAGERDUTY_ROUTING_KEY, event_action: 'trigger', dedup_key: 'saas-pricing-' + ($json.domain || 'target') + '-' + ($json.checkedAt || 'latest'), payload: { summary: 'SaaS pricing/changelog update for ' + ($json.domain || 'target') + ' (priceChanges: ' + (($json.diff && Array.isArray($json.diff.priceChanges)) ? $json.diff.priceChanges.length : 0) + ', newChangelogEntries: ' + (($json.diff && Array.isArray($json.diff.newChangelogEntries)) ? $json.diff.newChangelogEntries.length : 0) + ')', source: $json.pricingUrl || $json.changelogUrl || $json.domain || 'saas-pricing-changelog-monitor', severity: $env.PAGERDUTY_SEVERITY || 'warning', component: $json.domain || 'saas-pricing', group: 'competitive-intel', class: 'saas-pricing-changelog-diff', custom_details: { domain: $json.domain || null, priceChangesCount: ($json.diff && Array.isArray($json.diff.priceChanges)) ? $json.diff.priceChanges.length : 0, newChangelogEntriesCount: ($json.diff && Array.isArray($json.diff.newChangelogEntries)) ? $json.diff.newChangelogEntries.length : 0, priceChanges: ($json.diff && Array.isArray($json.diff.priceChanges)) ? $json.diff.priceChanges.slice(0, 10) : [], newChangelogEntries: ($json.diff && Array.isArray($json.diff.newChangelogEntries)) ? $json.diff.newChangelogEntries.slice(0, 10) : [] } }, links: $json.pricingUrl ? [{ href: $json.pricingUrl, text: 'Pricing Page' }] : ($json.changelogUrl ? [{ href: $json.changelogUrl, text: 'Changelog Page' }] : []) }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Pricing Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch & Diff SaaS Pricing (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch & Diff SaaS Pricing (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Pricing or Changelog Changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Pricing or Changelog Changed": {
+      "main": [
+        [
+          {
+            "node": "Trigger PagerDuty Incident",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

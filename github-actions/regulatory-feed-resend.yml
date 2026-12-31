@@ -1,0 +1,238 @@
+name: Regulatory Feed Resend Email Alert
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Regulatory source: auto, federal-register, or sec-edgar"
+        required: false
+        default: "auto"
+      query:
+        description: "Optional Federal Register search query"
+        required: false
+        default: ""
+      ciks_json:
+        description: "JSON array of SEC EDGAR CIKs"
+        required: false
+        default: '["0000320193"]'
+      forms_json:
+        description: "JSON array of SEC form types"
+        required: false
+        default: '["10-K", "10-Q", "8-K"]'
+      sec_user_agent:
+        description: "Descriptive User-Agent for SEC EDGAR fair-access policy"
+        required: false
+        default: "ComplianceDigestBot/1.0 (compliance@example.com)"
+      snapshot_key:
+        description: "Key-Value Store key for baseline diffing"
+        required: false
+        default: "github-actions-regulatory-resend"
+      alert_mode:
+        description: "When to send optional Resend email alert: changes-only or always"
+        required: false
+        default: "changes-only"
+      fail_on_changes:
+        description: "Fail the workflow if new regulatory alerts are detected (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  regulatory-resend-alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch Federal Register & SEC EDGAR alerts and post summary/Resend email alert
+        id: regulatory_resend
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_TO_EMAIL: ${{ secrets.RESEND_TO_EMAIL }}
+          RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
+          REG_SOURCE: ${{ github.event.inputs.source }}
+          REG_QUERY: ${{ github.event.inputs.query }}
+          CIKS_JSON: ${{ github.event.inputs.ciks_json }}
+          FORMS_JSON: ${{ github.event.inputs.forms_json }}
+          SEC_USER_AGENT: ${{ github.event.inputs.sec_user_agent }}
+          SNAPSHOT_KEY: ${{ github.event.inputs.snapshot_key }}
+          ALERT_MODE: ${{ github.event.inputs.alert_mode || 'changes-only' }}
+          FAIL_ON_CHANGES: ${{ github.event.inputs.fail_on_changes || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function buildSummary(feeds) {
+              const lines = [
+                "## Regulatory Feed & SEC EDGAR Resend Email Alert",
+                "",
+                `Checked ${feeds.length} feed(s) via \`regulatory-feed-structurer\` (\`memory=256\`).`,
+                "",
+                "| Source | Target | Alerts | New | Status |",
+                "|---|---|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              let totalAlerts = 0;
+              let totalNewAlerts = 0;
+              const highlights = [];
+              const emailBullets = [];
+
+              for (const feed of feeds) {
+                const feedSource = feed.source || "unknown";
+                const target = feed.target || "unknown";
+                const alertCount = typeof feed.alertCount === "number" ? feed.alertCount : 0;
+                const diff = feed.diff || null;
+                const newAlerts = diff && Array.isArray(diff.newAlerts) ? diff.newAlerts : [];
+                const changed = Boolean(diff && diff.hasChanges);
+
+                if (changed) anyChanged = true;
+                totalAlerts += alertCount;
+                totalNewAlerts += newAlerts.length;
+
+                lines.push(`| ${feedSource} | ${target} | ${alertCount} | ${newAlerts.length} | ${changed ? "changed" : "steady"} |`);
+                emailBullets.push(`- ${feedSource} (${target}): ${alertCount} alerts | ${newAlerts.length} new | ${changed ? "changed" : "steady"}`);
+
+                for (const alert of newAlerts.slice(0, 5)) {
+                  const msg = `[${alert.category || feedSource}] ${alert.title} (${alert.publishedDate || "n/a"}) - ${alert.url}`;
+                  highlights.push(`- ${msg}`);
+                  emailBullets.push(`  - ${msg}`);
+                }
+              }
+
+              if (highlights.length > 0) {
+                lines.push("", "### New Alerts", ...highlights.slice(0, 15));
+              }
+
+              return {
+                summary: lines.join("\n"),
+                emailBullets,
+                feedCount: feeds.length,
+                totalAlerts,
+                totalNewAlerts,
+                anyChanged,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const source = (process.env.REG_SOURCE || "auto").trim() || "auto";
+              const query = (process.env.REG_QUERY || "").trim();
+              const rawCiks = (process.env.CIKS_JSON || "").trim();
+              const rawForms = (process.env.FORMS_JSON || "").trim();
+              const ciks = rawCiks ? JSON.parse(rawCiks) : ["0000320193"];
+              const forms = rawForms ? JSON.parse(rawForms) : ["10-K", "10-Q", "8-K"];
+              const secUserAgent = (process.env.SEC_USER_AGENT || "").trim() || "ComplianceDigestBot/1.0 (compliance@example.com)";
+              const snapshotKey = (process.env.SNAPSHOT_KEY || "").trim() || "github-actions-regulatory-resend";
+              const alertMode = (process.env.ALERT_MODE || "changes-only").trim().toLowerCase();
+
+              if (!Array.isArray(ciks) || !Array.isArray(forms)) {
+                throw new Error("ciks_json and forms_json must be JSON arrays.");
+              }
+
+              const payload = {
+                source,
+                ciks,
+                forms,
+                secUserAgent,
+                snapshotKey,
+                maxItems: 20,
+              };
+              if (query) {
+                payload.query = query;
+              }
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+              });
+
+              if (!res.ok) {
+                throw new Error(`regulatory-feed-structurer failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const feeds = Array.isArray(raw) ? raw : [];
+              const result = buildSummary(feeds);
+
+              console.log(result.summary);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary + "\n");
+              }
+
+              let resendEmailSent = false;
+              const resendApiKey = (process.env.RESEND_API_KEY || "").trim();
+              const resendToEmail = (process.env.RESEND_TO_EMAIL || "").trim();
+              const resendFromEmail = (process.env.RESEND_FROM_EMAIL || "").trim() || "Regulatory Feed CI <onboarding@resend.dev>";
+              const shouldAlert = alertMode === "always" || (alertMode === "changes-only" && result.anyChanged);
+
+              if (resendApiKey && resendToEmail && shouldAlert) {
+                const title = result.anyChanged
+                  ? "New Regulatory & SEC EDGAR Alerts Detected"
+                  : "Regulatory Feed Weekly Check";
+                const emailText = [
+                  `${title}: ${result.totalNewAlerts} new (${result.totalAlerts} total across ${result.feedCount} feed(s))`,
+                  `Repository: ${process.env.GITHUB_REPOSITORY || "n/a"} | Ref: ${process.env.GITHUB_REF_NAME || "n/a"}`,
+                  result.emailBullets.length > 0 ? "\n" + result.emailBullets.slice(0, 15).join("\n") : "",
+                ].join("\n");
+
+                const resendRes = await fetch("https://api.resend.com/emails", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${resendApiKey}`,
+                  },
+                  body: JSON.stringify({
+                    from: resendFromEmail,
+                    to: resendToEmail.split(",").map((v) => v.trim()).filter(Boolean),
+                    subject: `[Regulatory Feed] ${result.totalNewAlerts} new alert(s) across ${result.feedCount} feed(s)`,
+                    text: emailText,
+                  }),
+                });
+                if (!resendRes.ok) {
+                  throw new Error(`Resend API failed: HTTP ${resendRes.status} ${await resendRes.text()}`);
+                }
+                resendEmailSent = true;
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(
+                  process.env.GITHUB_OUTPUT,
+                  [
+                    `has_changes=${result.anyChanged}`,
+                    `feed_count=${result.feedCount}`,
+                    `total_alerts=${result.totalAlerts}`,
+                    `new_alerts_count=${result.totalNewAlerts}`,
+                    `resend_email_sent=${resendEmailSent}`,
+                  ].join("\n") + "\n"
+                );
+              }
+
+              const failOnChanges = (process.env.FAIL_ON_CHANGES || "false").trim().toLowerCase();
+              if (result.anyChanged && failOnChanges === "true") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

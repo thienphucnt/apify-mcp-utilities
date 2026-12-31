@@ -1,0 +1,260 @@
+name: OpenAPI Breaking Change ntfy.sh Push Alert
+
+on:
+  pull_request:
+    paths:
+      - "openapi.json"
+      - "openapi.yaml"
+      - "openapi.yml"
+      - "**/openapi*.json"
+      - "**/openapi*.yaml"
+      - "**/openapi*.yml"
+  workflow_dispatch:
+    inputs:
+      spec_url:
+        description: "Optional public target OpenAPI spec URL (leave blank to read repo file)"
+        required: false
+        default: ""
+      baseline_spec_url:
+        description: "Optional public baseline OpenAPI spec URL (leave blank to diff against base git ref)"
+        required: false
+        default: ""
+      snapshot_key:
+        description: "Optional Apify Key-Value Store snapshot key when monitoring a single spec_url"
+        required: false
+        default: ""
+      alert_mode:
+        description: "When to send optional ntfy.sh push alert: breaking-only, changes-only, or always"
+        required: false
+        default: "breaking-only"
+      fail_on_breaking:
+        description: "Fail the workflow if breaking changes are detected (true/false)"
+        required: false
+        default: "true"
+
+permissions:
+  contents: read
+
+jobs:
+  openapi-breaking-ntfy-alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Diff OpenAPI spec and post summary/ntfy.sh push alert
+        id: openapi_ntfy
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_BASE_URL: ${{ secrets.NTFY_BASE_URL }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          SPEC_URL: ${{ github.event.inputs.spec_url }}
+          BASELINE_SPEC_URL: ${{ github.event.inputs.baseline_spec_url }}
+          SNAPSHOT_KEY: ${{ github.event.inputs.snapshot_key }}
+          ALERT_MODE: ${{ github.event.inputs.alert_mode || 'breaking-only' }}
+          FAIL_ON_BREAKING: ${{ github.event.inputs.fail_on_breaking || 'true' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const { execSync } = require("node:child_process");
+
+            function buildPayload() {
+              const specUrl = (process.env.SPEC_URL || "").trim();
+              const baselineUrl = (process.env.BASELINE_SPEC_URL || "").trim();
+              const snapshotKey = (process.env.SNAPSHOT_KEY || "").trim();
+              if (specUrl && baselineUrl) {
+                return { specUrl, baselineSpecUrl: baselineUrl, includeSchemas: false };
+              }
+              if (specUrl && snapshotKey) {
+                return { specUrl, snapshotKey, includeSchemas: false };
+              }
+              const candidate = ["openapi.json", "openapi.yaml", "openapi.yml"].find((f) => fs.existsSync(f));
+              if (!candidate) {
+                throw new Error("No openapi.json/yaml file found in repo root and no spec_url provided.");
+              }
+              const specContent = fs.readFileSync(candidate, "utf8");
+              const baseRef = process.env.GITHUB_BASE_REF ? "origin/" + process.env.GITHUB_BASE_REF : "HEAD~1";
+              const baselineSpecContent = execSync("git show " + baseRef + ":" + candidate, { encoding: "utf8" });
+              return { specContent, baselineSpecContent, includeSchemas: false };
+            }
+
+            function buildSummary(first) {
+              const summary = first && first.summary ? first.summary : {};
+              const spec = first && first.spec ? first.spec : {};
+              const diff = first && first.diff ? first.diff : null;
+              const breaking = diff && Array.isArray(diff.breakingChanges) ? diff.breakingChanges : [];
+              const nonBreaking = diff && Array.isArray(diff.nonBreakingChanges) ? diff.nonBreakingChanges : [];
+              const endpointCount = Number(summary.endpointCount ?? summary.totalEndpoints ?? spec.endpointCount ?? 0);
+              const breakingCount = diff ? Number(diff.breakingCount ?? breaking.length) : 0;
+              const nonBreakingCount = diff ? Number(diff.nonBreakingCount ?? nonBreaking.length) : 0;
+              const hasBreaking = Boolean(diff && diff.hasBreakingChanges) || breakingCount > 0;
+              const hasAnyChange = hasBreaking || nonBreakingCount > 0;
+              const title = spec.title || summary.title || "OpenAPI Spec";
+              const version = spec.version || summary.version || "unknown";
+
+              const lines = [
+                "## OpenAPI Breaking-Change ntfy.sh Push Gate",
+                "",
+                `Checked \`${title}\` (v${version}) via \`openapi-docs-diff-mcp\` (\`memory=256\`).`,
+                "",
+                "| Metric | Value |",
+                "|---|---:|",
+                `| Endpoints | ${endpointCount} |`,
+                `| Breaking changes | ${breakingCount} |`,
+                `| Non-breaking changes | ${nonBreakingCount} |`,
+                "",
+              ];
+
+              if (breaking.length > 0) {
+                lines.push(
+                  "### Breaking Changes",
+                  "",
+                  "| Type | Method | Path | Detail |",
+                  "|---|---|---|---|"
+                );
+                for (const item of breaking.slice(0, 20)) {
+                  lines.push(
+                    `| ${item.type || "BREAKING"} | ${item.method || "-"} | ${item.path || "-"} | ${(item.detail || "").replace(/\|/g, "\\|")} |`
+                  );
+                }
+                lines.push("");
+              }
+
+              if (nonBreaking.length > 0) {
+                lines.push(
+                  "### Non-Breaking Changes",
+                  "",
+                  "| Type | Method | Path | Detail |",
+                  "|---|---|---|---|"
+                );
+                for (const item of nonBreaking.slice(0, 15)) {
+                  lines.push(
+                    `| ${item.type || "CHANGE"} | ${item.method || "-"} | ${item.path || "-"} | ${(item.detail || "").replace(/\|/g, "\\|")} |`
+                  );
+                }
+                lines.push("");
+              }
+
+              return {
+                markdown: lines.join("\n"),
+                title,
+                version,
+                endpointCount,
+                breakingCount,
+                nonBreakingCount,
+                hasBreaking,
+                hasAnyChange,
+                breaking,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const payload = buildPayload();
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+              });
+
+              if (!res.ok) {
+                throw new Error(`openapi-docs-diff-mcp failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const first = Array.isArray(raw) ? raw[0] : null;
+              const result = buildSummary(first);
+
+              console.log(result.markdown);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.markdown + "\n");
+              }
+
+              const alertMode = (process.env.ALERT_MODE || "breaking-only").trim().toLowerCase();
+              const shouldAlert =
+                alertMode === "always" ||
+                (alertMode === "changes-only" && result.hasAnyChange) ||
+                (alertMode === "breaking-only" && result.hasBreaking);
+
+              let ntfyPushSent = false;
+              const ntfyTopic = (process.env.NTFY_TOPIC || "").trim();
+              const ntfyBaseUrl = ((process.env.NTFY_BASE_URL || "").trim() || "https://ntfy.sh").replace(/\/$/, "");
+              const ntfyToken = (process.env.NTFY_TOKEN || "").trim();
+              if (ntfyTopic && shouldAlert) {
+                const changeLines = result.breaking
+                  .slice(0, 15)
+                  .map((c) => `- [${c.type || "BREAKING"}] ${c.method || ""} ${c.path || ""}: ${c.detail || c.summary || ""}`)
+                  .join("\n");
+
+                const pushMessage = [
+                  `OpenAPI Breaking Changes: ${result.title} (v${result.version})`,
+                  `Breaking: ${result.breakingCount} | Non-breaking: ${result.nonBreakingCount} | Endpoints: ${result.endpointCount}`,
+                  `Repository: ${process.env.GITHUB_REPOSITORY || "n/a"} | Ref: ${process.env.GITHUB_REF_NAME || "n/a"}`,
+                  changeLines ? "\n" + changeLines : "",
+                ].join("\n");
+
+                const ntfyHeaders = {
+                  "Content-Type": "application/json",
+                };
+                if (ntfyToken) {
+                  ntfyHeaders.Authorization = `Bearer ${ntfyToken}`;
+                }
+
+                const ntfyRes = await fetch(ntfyBaseUrl, {
+                  method: "POST",
+                  headers: ntfyHeaders,
+                  body: JSON.stringify({
+                    topic: ntfyTopic,
+                    title: `[OpenAPI Breaking] ${result.title} v${result.version} (${result.breakingCount} breaking)`,
+                    priority: result.hasBreaking ? 4 : 3,
+                    tags: result.hasBreaking ? ["rotating_light", "api"] : ["white_check_mark", "api"],
+                    message: pushMessage,
+                  }),
+                });
+                if (!ntfyRes.ok) {
+                  throw new Error(`ntfy.sh API failed: HTTP ${ntfyRes.status} ${await ntfyRes.text()}`);
+                }
+                ntfyPushSent = true;
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(
+                  process.env.GITHUB_OUTPUT,
+                  [
+                    `has_breaking_changes=${result.hasBreaking}`,
+                    `breaking_count=${result.breakingCount}`,
+                    `non_breaking_count=${result.nonBreakingCount}`,
+                    `endpoint_count=${result.endpointCount}`,
+                    `ntfy_push_sent=${ntfyPushSent}`,
+                  ].join("\n") + "\n"
+                );
+              }
+
+              const failOnBreaking = (process.env.FAIL_ON_BREAKING || "true").trim().toLowerCase();
+              if (result.hasBreaking && failOnBreaking !== "false") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

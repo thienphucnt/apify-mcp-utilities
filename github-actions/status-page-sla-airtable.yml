@@ -1,0 +1,286 @@
+name: Status Page SLA Airtable Sync
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      status_urls_json:
+        description: "JSON array of public Statuspage.io, Instatus, or RSS/Atom status URLs"
+        required: false
+        default: '["https://www.githubstatus.com/api/v2/summary.json"]'
+      airtable_table_name:
+        description: "Airtable table name for vendor SLA and incident records"
+        required: false
+        default: "Status Page SLA"
+      sync_mode:
+        description: "When to create optional Airtable records: degraded-only or always"
+        required: false
+        default: "degraded-only"
+      include_resolved:
+        description: "Include resolved incidents in SLA metrics (true/false)"
+        required: false
+        default: "true"
+      max_incidents:
+        description: "Maximum incidents to inspect per status page (1-100)"
+        required: false
+        default: "20"
+      fail_on_degraded:
+        description: "Fail the workflow if any vendor reports degraded components, active incidents, or minor/major/critical status (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  status-page-sla-airtable-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check vendor SLA status and sync optional Airtable records
+        id: sla_airtable
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          AIRTABLE_TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
+          AIRTABLE_BASE_ID: ${{ secrets.AIRTABLE_BASE_ID }}
+          AIRTABLE_TABLE_NAME: ${{ github.event.inputs.airtable_table_name || 'Status Page SLA' }}
+          STATUS_URLS_JSON: ${{ github.event.inputs.status_urls_json }}
+          SYNC_MODE: ${{ github.event.inputs.sync_mode || 'degraded-only' }}
+          INCLUDE_RESOLVED: ${{ github.event.inputs.include_resolved || 'true' }}
+          MAX_INCIDENTS: ${{ github.event.inputs.max_incidents || '20' }}
+          FAIL_ON_DEGRADED: ${{ github.event.inputs.fail_on_degraded || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function formatVendorDetail(degradedComps, incidents) {
+              const parts = [];
+              for (const comp of degradedComps.slice(0, 15)) {
+                parts.push(`Component ${comp.name || "component"}: ${comp.status}`);
+              }
+              for (const inc of incidents.filter((i) => i && i.status !== "resolved").slice(0, 5)) {
+                parts.push(`Incident: ${inc.name || inc.title || "incident"} (${inc.impact || inc.status || "active"})`);
+              }
+              return parts.join("\n") || "All components operational";
+            }
+
+            function buildSummary(items) {
+              const degradedStatuses = new Set(["degraded_performance", "partial_outage", "major_outage"]);
+              const degradedIndicators = new Set(["minor", "major", "critical"]);
+
+              const lines = [
+                "## Status Page SLA Airtable Sync",
+                "",
+                `Checked ${items.length} status page(s) via \`status-page-sla-monitor\` (\`memory=256\`).`,
+                "",
+                "| Vendor | Overall Status | Active Incidents | Degraded Components | MTTR (min) | Status |",
+                "|---|---|---:|---:|---:|---|",
+              ];
+
+              let anyDegraded = false;
+              let degradedCount = 0;
+              let totalActiveIncidents = 0;
+              let totalDegradedComponents = 0;
+              const detailLines = [];
+              const recordsToSync = [];
+
+              for (const item of items) {
+                const name = item.pageName || item.sourceUrl || "unknown";
+                const indicator = item.overallIndicator || "unknown";
+                const sla = item.slaMetrics || {};
+                const active = typeof sla.activeIncidents === "number" ? sla.activeIncidents : 0;
+                const mttr = typeof sla.mttrMinutes === "number" ? sla.mttrMinutes : null;
+                const mttrLabel = mttr !== null ? String(mttr) : "n/a";
+                const components = Array.isArray(item.components) ? item.components : [];
+                const degradedComps = components.filter((c) => c && degradedStatuses.has(c.status));
+                const incidents = Array.isArray(item.incidents) ? item.incidents : [];
+
+                totalActiveIncidents += active;
+                totalDegradedComponents += degradedComps.length;
+
+                const isDegraded =
+                  degradedIndicators.has(indicator) ||
+                  active > 0 ||
+                  degradedComps.length > 0;
+
+                if (isDegraded) {
+                  anyDegraded = true;
+                  degradedCount += 1;
+                }
+
+                lines.push(
+                  `| ${name} | ${indicator} | ${active} | ${degradedComps.length} | ${mttrLabel} | ${isDegraded ? "DEGRADED" : "operational"} |`
+                );
+
+                recordsToSync.push({
+                  vendor: name,
+                  sourceUrl: item.sourceUrl || "",
+                  overallIndicator: indicator,
+                  activeIncidents: active,
+                  degradedComponents: degradedComps.length,
+                  mttrMinutes: mttr,
+                  degraded: isDegraded,
+                  summary: formatVendorDetail(degradedComps, incidents),
+                });
+
+                if (isDegraded) {
+                  detailLines.push(`### ${name} (${indicator})`);
+                  for (const comp of degradedComps.slice(0, 15)) {
+                    detailLines.push(`- Component \`${comp.name || "component"}\`: ${comp.status}`);
+                  }
+                  for (const inc of incidents.filter((i) => i && i.status !== "resolved").slice(0, 5)) {
+                    detailLines.push(`- Active incident: ${inc.name || inc.title || "incident"} (${inc.impact || inc.status || "active"})`);
+                  }
+                  detailLines.push("");
+                }
+              }
+
+              if (detailLines.length > 0) {
+                lines.push("", ...detailLines);
+              }
+
+              return {
+                summary: lines.join("\n"),
+                anyDegraded,
+                degradedCount,
+                totalActiveIncidents,
+                totalDegradedComponents,
+                targetCount: items.length,
+                recordsToSync,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const statusUrls = parseJsonEnv(process.env.STATUS_URLS_JSON, [
+                "https://www.githubstatus.com/api/v2/summary.json",
+              ]);
+              if (!Array.isArray(statusUrls) || statusUrls.length === 0) {
+                throw new Error("status_urls_json must be a non-empty JSON array.");
+              }
+
+              const maxIncidents = Math.max(1, Math.min(100, Number.parseInt(process.env.MAX_INCIDENTS || "20", 10) || 20));
+              const includeResolved = (process.env.INCLUDE_RESOLVED || "true") !== "false";
+              const syncMode = (process.env.SYNC_MODE || "degraded-only").trim().toLowerCase();
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  statusUrls,
+                  computeDiff: true,
+                  includeResolved,
+                  snapshotStoreKey: "github-actions-status-airtable",
+                  maxIncidents,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`status-page-sla-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const items = Array.isArray(raw) ? raw : [];
+              const result = buildSummary(items);
+
+              console.log(result.summary);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary + "\n");
+              }
+
+              const selected = syncMode === "always"
+                ? result.recordsToSync
+                : result.recordsToSync.filter((r) => r.degraded);
+
+              let airtableSynced = false;
+              let airtableRecordsCreated = 0;
+              const airtableToken = (process.env.AIRTABLE_TOKEN || "").trim();
+              const airtableBaseId = (process.env.AIRTABLE_BASE_ID || "").trim();
+              const airtableTableName = (process.env.AIRTABLE_TABLE_NAME || "Status Page SLA").trim() || "Status Page SLA";
+
+              if (airtableToken && airtableBaseId && selected.length > 0) {
+                const airtableUrl = `https://api.airtable.com/v0/${encodeURIComponent(airtableBaseId)}/${encodeURIComponent(airtableTableName)}`;
+                const detectedAt = new Date().toISOString();
+
+                for (let i = 0; i < selected.length; i += 10) {
+                  const batch = selected.slice(i, i + 10);
+                  const airtablePayload = {
+                    records: batch.map((rec) => ({
+                      fields: {
+                        Vendor: rec.vendor,
+                        SourceUrl: rec.sourceUrl,
+                        OverallIndicator: rec.overallIndicator,
+                        ActiveIncidents: rec.activeIncidents,
+                        DegradedComponents: rec.degradedComponents,
+                        MttrMinutes: rec.mttrMinutes,
+                        IsDegraded: rec.degraded,
+                        Summary: rec.summary,
+                        Repository: process.env.GITHUB_REPOSITORY || "",
+                        Ref: process.env.GITHUB_REF_NAME || "",
+                        DetectedAt: detectedAt,
+                      },
+                    })),
+                  };
+
+                  const atRes = await fetch(airtableUrl, {
+                    method: "POST",
+                    headers: {
+                      Accept: "application/json",
+                      "Content-Type": "application/json",
+                      Authorization: `Bearer ${airtableToken}`,
+                    },
+                    body: JSON.stringify(airtablePayload),
+                  });
+                  if (!atRes.ok) {
+                    throw new Error(`Airtable REST API v0 failed: HTTP ${atRes.status} ${await atRes.text()}`);
+                  }
+                  airtableRecordsCreated += batch.length;
+                }
+                airtableSynced = true;
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(
+                  process.env.GITHUB_OUTPUT,
+                  [
+                    `any_degraded=${result.anyDegraded}`,
+                    `degraded_count=${result.degradedCount}`,
+                    `active_incidents=${result.totalActiveIncidents}`,
+                    `degraded_components=${result.totalDegradedComponents}`,
+                    `target_count=${result.targetCount}`,
+                    `airtable_synced=${airtableSynced}`,
+                    `airtable_records_created=${airtableRecordsCreated}`,
+                  ].join("\n") + "\n"
+                );
+              }
+
+              const failOnDegraded = (process.env.FAIL_ON_DEGRADED || "false").trim().toLowerCase();
+              if (result.anyDegraded && failOnDegraded === "true") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

@@ -1,0 +1,159 @@
+{
+  "name": "Status Page & SLA Incident Alert to Discord",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-status-discord-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Status Page & SLA Discord Alert\nMonitors public Statuspage.io, Instatus, or RSS/Atom status feeds every 15 minutes and posts a formatted Discord embed when status changes or degrades.\n\n1. Set environment variables `APIFY_TOKEN` and `DISCORD_WEBHOOK_URL`.\n2. Edit `statusUrls` in **Check Vendor Status (Apify)**.\n3. Run once manually to seed the Key-Value Store baseline before activating the schedule."
+      }
+    },
+    {
+      "id": "sticky-status-discord-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth header:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Alert trigger:** Fires when `diff.hasChanges` is true or `overallIndicator !== 'none'`.\n- **Docs:** https://apify.com/thienphucnt/status-page-sla-monitor"
+      }
+    },
+    {
+      "id": "schedule-status-discord-trigger-1",
+      "name": "Every 15 Minutes Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-status-discord-run-1",
+      "name": "Check Vendor Status (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"statusUrls\": [\n    \"https://www.githubstatus.com/api/v2/summary.json\"\n  ],\n  \"snapshotStoreKey\": \"STATUS_SNAPSHOTS\",\n  \"includeResolved\": false,\n  \"maxIncidents\": 20,\n  \"computeDiff\": true\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-status-discord-degraded-1",
+      "name": "IF Status Changed or Degraded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-status-discord-alert",
+              "leftValue": "={{ Boolean(($json.diff && $json.diff.hasChanges) || ($json.overallIndicator && $json.overallIndicator !== 'none')) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "discord-status-webhook-1",
+      "name": "Post Status Alert Embed to Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DISCORD_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ embeds: [{ title: 'Vendor Status Alert: ' + ($json.pageName || 'Unknown Vendor'), description: String($json.overallDescription || 'Status update detected'), color: $json.overallIndicator === 'none' ? 3066993 : ($json.overallIndicator === 'minor' ? 15105570 : 15158332), fields: [{ name: 'Indicator', value: String($json.overallIndicator || 'unknown'), inline: true }, { name: 'Active Incidents', value: String(($json.incidents || []).length), inline: true }, { name: 'Changed', value: String(Boolean($json.diff && $json.diff.hasChanges)), inline: true }] }] }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Every 15 Minutes Trigger": {
+      "main": [
+        [
+          {
+            "node": "Check Vendor Status (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Vendor Status (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Status Changed or Degraded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Status Changed or Degraded": {
+      "main": [
+        [
+          {
+            "node": "Post Status Alert Embed to Discord",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

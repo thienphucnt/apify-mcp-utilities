@@ -1,0 +1,224 @@
+name: Regulatory Feed JSON Snapshot Archive
+# Scheduled weekly regulatory snapshot archive via regulatory-feed-structurer (memory=256, Authorization: Bearer header auth)
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Regulatory source: auto, federal-register, or sec-edgar"
+        required: false
+        default: "auto"
+      query:
+        description: "Optional Federal Register search query"
+        required: false
+        default: ""
+      ciks_json:
+        description: "JSON array of SEC EDGAR CIKs"
+        required: false
+        default: '["0000320193"]'
+      forms_json:
+        description: "JSON array of SEC form types"
+        required: false
+        default: '["10-K", "10-Q", "8-K"]'
+      sec_user_agent:
+        description: "Descriptive User-Agent for SEC EDGAR fair-access policy"
+        required: false
+        default: "ComplianceArchiveBot/1.0 (compliance@example.com)"
+      snapshot_key:
+        description: "Key-Value Store key for baseline diffing"
+        required: false
+        default: "github-actions-regulatory-archive"
+      snapshot_path:
+        description: "Repository path for the archived JSON snapshot"
+        required: false
+        default: "snapshots/regulatory-feed-snapshot.json"
+      commit_mode:
+        description: "When to commit the snapshot JSON (changes-only or always)"
+        required: false
+        default: "changes-only"
+
+permissions:
+  contents: write
+
+jobs:
+  regulatory-feed-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch Federal Register and SEC EDGAR snapshot and write step summary
+        id: fetch
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          REG_SOURCE: ${{ github.event.inputs.source }}
+          REG_QUERY: ${{ github.event.inputs.query }}
+          CIKS_JSON: ${{ github.event.inputs.ciks_json }}
+          FORMS_JSON: ${{ github.event.inputs.forms_json }}
+          SEC_USER_AGENT: ${{ github.event.inputs.sec_user_agent }}
+          SNAPSHOT_KEY: ${{ github.event.inputs.snapshot_key }}
+          SNAPSHOT_PATH: ${{ github.event.inputs.snapshot_path || 'snapshots/regulatory-feed-snapshot.json' }}
+          COMMIT_MODE: ${{ github.event.inputs.commit_mode || 'changes-only' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function buildSummary(feeds, snapshotPath) {
+              const lines = [
+                "## Regulatory Feed JSON Snapshot Archive (Federal Register & SEC EDGAR)",
+                "",
+                `Checked ${feeds.length} regulatory feed(s) via \`regulatory-feed-structurer\` (\`memory=256\`).`,
+                `Snapshot path: \`${snapshotPath}\``,
+                "",
+                "| Source | Target | Alerts | New | Diff |",
+                "|---|---|---:|---:|---|",
+              ];
+
+              const alertRows = [];
+              let anyDiffChanges = false;
+
+              for (const feed of feeds) {
+                const feedSource = feed.source || "unknown";
+                const target = feed.target || "unknown";
+                const alertCount = typeof feed.alertCount === "number" ? feed.alertCount : 0;
+                const diff = feed.diff || {};
+                const newAlerts = Array.isArray(diff.newAlerts) ? diff.newAlerts : [];
+                const hasChanges = Boolean(diff.hasChanges);
+                if (hasChanges) anyDiffChanges = true;
+
+                lines.push(
+                  `| ${feedSource} | ${target} | ${alertCount} | ${newAlerts.length} | ${hasChanges ? "changed" : "steady"} |`
+                );
+
+                for (const alert of newAlerts.slice(0, 10)) {
+                  const title = (alert.title || "Alert").replace(/\|/g, "\\|");
+                  const link = alert.url ? `[link](${alert.url})` : "n/a";
+                  alertRows.push(
+                    `| ${feedSource} | ${alert.category || feedSource} | ${title} | ${alert.publishedDate || "n/a"} | ${link} |`
+                  );
+                }
+              }
+
+              if (alertRows.length > 0) {
+                lines.push("", "### New Regulatory & SEC EDGAR Alerts");
+                lines.push("| Source | Category | Title | Published | Link |");
+                lines.push("|---|---|---|---|---|");
+                lines.push(...alertRows.slice(0, 20));
+              }
+
+              return {
+                markdown: lines.join("\n"),
+                anyDiffChanges,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const source = (process.env.REG_SOURCE || "auto").trim() || "auto";
+              const query = (process.env.REG_QUERY || "").trim();
+              const ciks = parseJsonEnv(process.env.CIKS_JSON, ["0000320193"]);
+              const forms = parseJsonEnv(process.env.FORMS_JSON, ["10-K", "10-Q", "8-K"]);
+              if (!Array.isArray(ciks) || !Array.isArray(forms)) {
+                throw new Error("ciks_json and forms_json must be JSON arrays.");
+              }
+
+              const secUserAgent = (process.env.SEC_USER_AGENT || "").trim() || "ComplianceArchiveBot/1.0 (compliance@example.com)";
+              const snapshotKey = (process.env.SNAPSHOT_KEY || "").trim() || "github-actions-regulatory-archive";
+              const snapshotPath = (process.env.SNAPSHOT_PATH || "snapshots/regulatory-feed-snapshot.json").trim();
+              const commitMode = (process.env.COMMIT_MODE || "changes-only").trim().toLowerCase();
+
+              const body = {
+                source,
+                ciks,
+                forms,
+                secUserAgent,
+                snapshotKey,
+                maxItems: 20,
+              };
+              if (query) {
+                body.query = query;
+              }
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256";
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(body),
+              });
+
+              if (!res.ok) {
+                throw new Error(`regulatory-feed-structurer failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const feeds = Array.isArray(raw) ? raw : [];
+              const { markdown, anyDiffChanges } = buildSummary(feeds, snapshotPath);
+
+              console.log(markdown);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown + "\n");
+              }
+
+              const shouldCommit = commitMode === "always" || anyDiffChanges || !fs.existsSync(snapshotPath);
+
+              if (shouldCommit) {
+                fs.mkdirSync(path.dirname(snapshotPath), { recursive: true });
+                const payload = {
+                  generatedAt: new Date().toISOString(),
+                  actor: "thienphucnt/regulatory-feed-structurer",
+                  feedsCount: feeds.length,
+                  anyDiffChanges,
+                  feeds,
+                };
+                fs.writeFileSync(snapshotPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
+                console.log(`Wrote regulatory snapshot to ${snapshotPath}`);
+              } else {
+                console.log("No regulatory feed changes detected for changes-only mode; skipping snapshot write.");
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `should_commit=${shouldCommit ? "true" : "false"}\n`);
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `snapshot_path=${snapshotPath}\n`);
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '
+
+      - name: Commit updated regulatory snapshot
+        if: steps.fetch.outputs.should_commit == 'true'
+        env:
+          SNAPSHOT_PATH: ${{ steps.fetch.outputs.snapshot_path }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$SNAPSHOT_PATH"
+          if git diff --cached --quiet; then
+            echo "Snapshot file unchanged; nothing to commit."
+          else
+            git commit -m "chore(regulatory): archive regulatory feed snapshot [skip ci]"
+            git push
+          fi

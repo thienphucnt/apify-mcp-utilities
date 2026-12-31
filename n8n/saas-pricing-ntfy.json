@@ -1,0 +1,159 @@
+{
+  "name": "SaaS Pricing & Changelog ntfy.sh Push Alert",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-saas-pricing-ntfy-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## SaaS Pricing & Changelog ntfy.sh Push Alert\nMonitors public SaaS pricing pages and changelogs every 24 hours against a persistent Apify Key-Value Store snapshot and sends an ntfy.sh push notification when pricing tiers or changelog entries change.\n\n1. Set environment variables `APIFY_TOKEN`, `NTFY_TOPIC`, and optional `NTFY_BASE_URL` (defaults to `https://ntfy.sh`).\n2. Edit `targets` and `snapshotStoreKey` in **Monitor SaaS Pricing (Apify)**.\n3. Run once manually to seed the Key-Value Store snapshot before activating the schedule."
+      }
+    },
+    {
+      "id": "sticky-saas-pricing-ntfy-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth header:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers only when `hasChanges`, `pricingChanges`, `priceChanges`, `addedTiers`, `removedTiers`, `changelogEntries`, or `newChangelogEntries` are non-empty.\n- **Docs:** https://apify.com/thienphucnt/saas-pricing-changelog-monitor"
+      }
+    },
+    {
+      "id": "schedule-saas-pricing-ntfy-trigger-1",
+      "name": "Daily SaaS Pricing ntfy Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-saas-pricing-ntfy-run-1",
+      "name": "Monitor SaaS Pricing (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"targets\": [\n    {\n      \"domain\": \"linear.app\",\n      \"pricingUrl\": \"https://linear.app/pricing\",\n      \"changelogUrl\": \"https://linear.app/changelog\"\n    }\n  ],\n  \"snapshotStoreKey\": \"saas-pricing-ntfy-snapshots\",\n  \"computeDiff\": true,\n  \"maxEntriesPerChangelog\": 20\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-saas-pricing-ntfy-changed-1",
+      "name": "IF Pricing or Changelog Changed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-saas-pricing-ntfy-changed",
+              "leftValue": "={{ Boolean($json.diff && ($json.diff.hasChanges || $json.diff.hasChanged || (Array.isArray($json.diff.pricingChanges) && $json.diff.pricingChanges.length > 0) || (Array.isArray($json.diff.priceChanges) && $json.diff.priceChanges.length > 0) || (Array.isArray($json.diff.addedTiers) && $json.diff.addedTiers.length > 0) || (Array.isArray($json.diff.removedTiers) && $json.diff.removedTiers.length > 0) || (Array.isArray($json.diff.changelogEntries) && $json.diff.changelogEntries.length > 0) || (Array.isArray($json.diff.newChangelogEntries) && $json.diff.newChangelogEntries.length > 0))) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "ntfy-saas-pricing-send-1",
+      "name": "Send SaaS Pricing Push (ntfy.sh)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.NTFY_BASE_URL || 'https://ntfy.sh').replace(/\\/$/, '') }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ topic: $env.NTFY_TOPIC, title: '[Pricing/Changelog Update] ' + ($json.domain || $json.url || 'SaaS Target'), priority: 3, tags: ['chart_with_upwards_trend', 'moneybag'], message: (function () { var d = $json.diff || {}; var pc = Array.isArray(d.pricingChanges) ? d.pricingChanges : (Array.isArray(d.priceChanges) ? d.priceChanges : []); var at = Array.isArray(d.addedTiers) ? d.addedTiers : []; var rt = Array.isArray(d.removedTiers) ? d.removedTiers : []; var cl = Array.isArray(d.changelogEntries) ? d.changelogEntries : (Array.isArray(d.newChangelogEntries) ? d.newChangelogEntries : []); var target = $json.domain || $json.url || 'unknown'; return 'SaaS Pricing & Changelog Update for ' + target + '\\nPrice changes: ' + pc.length + ' | Added tiers: ' + at.length + ' | Removed tiers: ' + rt.length + '\\nNew changelog entries: ' + cl.length + (pc.length > 0 ? '\\n\\nPrice changes:\\n' + pc.slice(0, 5).map(function (p) { return '- ' + (typeof p === 'string' ? p : ((p.plan || p.tier || 'Plan') + ': ' + (p.from !== undefined ? p.from : '?') + ' -> ' + (p.to !== undefined ? p.to : '?'))); }).join('\\n') : '') + (cl.length > 0 ? '\\n\\nNew changelog entries:\\n' + cl.slice(0, 5).map(function (e) { return '- ' + (typeof e === 'string' ? e : (e.title || e.summary || 'Entry')); }).join('\\n') : ''); })() }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily SaaS Pricing ntfy Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Monitor SaaS Pricing (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monitor SaaS Pricing (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Pricing or Changelog Changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Pricing or Changelog Changed": {
+      "main": [
+        [
+          {
+            "node": "Send SaaS Pricing Push (ntfy.sh)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,202 @@
+name: Status Page & SLA Incident Release Gate
+# Pre-release vendor SLA and degraded component gate via status-page-sla-monitor (memory=256, Authorization: Bearer header auth)
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      status_urls_json:
+        description: "Optional JSON array of public Statuspage.io, Instatus, or RSS/Atom status URLs"
+        required: false
+        default: ""
+      snapshot_store_key:
+        description: "Apify Key-Value Store key for baseline status snapshots"
+        required: false
+        default: "status-page-sla-release-gate"
+      include_resolved:
+        description: "Include resolved incidents in SLA metrics (true/false)"
+        required: false
+        default: "true"
+      fail_on_degraded:
+        description: "Fail workflow when any vendor reports degraded components, active incidents, or minor/major/critical status (true/false)"
+        required: false
+        default: "true"
+
+permissions:
+  contents: read
+
+jobs:
+  status-page-sla-release-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check vendor SLA & degraded components via Apify
+        id: sla_gate
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          STATUS_URLS_JSON: ${{ github.event.inputs.status_urls_json }}
+          SNAPSHOT_STORE_KEY: ${{ github.event.inputs.snapshot_store_key || 'status-page-sla-release-gate' }}
+          INCLUDE_RESOLVED: ${{ github.event.inputs.include_resolved || 'true' }}
+          FAIL_ON_DEGRADED: ${{ github.event.inputs.fail_on_degraded || 'true' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function loadStatusUrls() {
+              const raw = (process.env.STATUS_URLS_JSON || "").trim();
+              if (raw) {
+                const parsed = JSON.parse(raw);
+                if (!Array.isArray(parsed) || parsed.length === 0) {
+                  throw new Error("status_urls_json must be a non-empty JSON array.");
+                }
+                return parsed;
+              }
+              for (const candidate of ["status-urls.json", ".github/status-urls.json"]) {
+                if (fs.existsSync(candidate)) {
+                  const parsed = JSON.parse(fs.readFileSync(candidate, "utf8"));
+                  if (Array.isArray(parsed) && parsed.length > 0) {
+                    return parsed;
+                  }
+                }
+              }
+              return ["https://www.githubstatus.com/api/v2/summary.json"];
+            }
+
+            function buildSummary(items) {
+              const rows = Array.isArray(items) ? items : [];
+              const degradedStatuses = new Set(["degraded_performance", "partial_outage", "major_outage"]);
+              const degradedIndicators = new Set(["minor", "major", "critical"]);
+
+              let anyDegraded = false;
+              let totalActiveIncidents = 0;
+              let totalDegradedComponents = 0;
+              const degradedVendors = [];
+              const degradedComponentRows = [];
+
+              const lines = [
+                "## Vendor Status Page & SLA Release Gate",
+                "",
+                `Checked at: ${new Date().toISOString()}`,
+                "",
+                "| Vendor | Overall Status | Active Incidents | Degraded Components | MTTR (min) | Gate |",
+                "|---|---|---:|---:|---:|---|",
+              ];
+
+              for (const item of rows) {
+                const name = item.pageName || item.sourceUrl || "unknown";
+                const indicator = item.overallIndicator || "unknown";
+                const sla = item.slaMetrics || {};
+                const active = typeof sla.activeIncidents === "number" ? sla.activeIncidents : 0;
+                const mttr = typeof sla.mttrMinutes === "number" ? String(sla.mttrMinutes) : "n/a";
+                const components = Array.isArray(item.components) ? item.components : [];
+                const degradedComps = components.filter((c) => c && degradedStatuses.has(c.status));
+
+                totalActiveIncidents += active;
+                totalDegradedComponents += degradedComps.length;
+
+                const isDegraded =
+                  degradedIndicators.has(indicator) ||
+                  active > 0 ||
+                  degradedComps.length > 0;
+
+                if (isDegraded) {
+                  anyDegraded = true;
+                  degradedVendors.push(name);
+                }
+
+                for (const comp of degradedComps.slice(0, 20)) {
+                  degradedComponentRows.push(`| ${name} | ${comp.name || "component"} | ${comp.status} |`);
+                }
+
+                lines.push(
+                  `| ${name} | ${indicator} | ${active} | ${degradedComps.length} | ${mttr} | ${isDegraded ? "DEGRADED" : "PASS"} |`
+                );
+              }
+
+              if (degradedComponentRows.length > 0) {
+                lines.push(
+                  "",
+                  "### Degraded Components",
+                  "",
+                  "| Vendor | Component | Status |",
+                  "|---|---|---|",
+                  ...degradedComponentRows
+                );
+              }
+
+              return {
+                markdown: lines.join("\n") + "\n",
+                anyDegraded,
+                degradedVendors,
+                totalActiveIncidents,
+                totalDegradedComponents,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const statusUrls = loadStatusUrls();
+              const includeResolved = (process.env.INCLUDE_RESOLVED || "true") !== "false";
+              const snapshotStoreKey = (process.env.SNAPSHOT_STORE_KEY || "").trim() || "status-page-sla-release-gate";
+
+              const url = "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256";
+              const res = await fetch(url, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  statusUrls,
+                  computeDiff: true,
+                  includeResolved,
+                  snapshotStoreKey,
+                  maxIncidents: 20,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`status-page-sla-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const items = await res.json();
+              const summary = buildSummary(items);
+              console.log(summary.markdown);
+
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.markdown);
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `any_degraded=${summary.anyDegraded}\n`);
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `active_incidents=${summary.totalActiveIncidents}\n`);
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `degraded_components=${summary.totalDegradedComponents}\n`);
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `degraded_vendors=${summary.degradedVendors.join(", ")}\n`);
+              }
+
+              if (process.env.FAIL_ON_DEGRADED === "true" && summary.anyDegraded) {
+                throw new Error(
+                  `Release gate blocked: degraded vendor SLA detected (${summary.degradedVendors.join(", ")}).`
+                );
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

@@ -1,0 +1,159 @@
+{
+  "name": "Shopify Catalog Price-Drop & App-Stack Alert to Telegram",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-shopify-telegram-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Shopify Catalog Price-Drop & App-Stack Alert to Telegram\nScans public Shopify storefronts once every 24 hours without headless browsers to detect price drops, new products, theme details, and installed public apps/pixels, posting a formatted alert to a Telegram chat.\n\n1. Set environment variables `APIFY_TOKEN`, `TELEGRAM_BOT_TOKEN`, and `TELEGRAM_CHAT_ID`.\n2. Replace `https://allbirds.com` in **Scan Public Shopify Store (Apify)** with your target stores.\n3. Activate the workflow once a manual test run completes."
+      }
+    },
+    {
+      "id": "sticky-shopify-telegram-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth header:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers on `priceDrops`, `newProducts`, `appsAdded`, `appsRemoved`, or `productCount > 0` (plus discounted `store-summary` or `product` signals).\n- **Docs:** https://apify.com/thienphucnt/shopify-catalog-techstack-mcp"
+      }
+    },
+    {
+      "id": "schedule-shopify-telegram-trigger-1",
+      "name": "Daily Storefront Scan Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-shopify-telegram-run-1",
+      "name": "Scan Public Shopify Store (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~shopify-catalog-techstack-mcp/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"storeUrls\": [\n    \"https://allbirds.com\"\n  ],\n  \"maxProductsPerStore\": 50,\n  \"includeTechStack\": true,\n  \"includeCollections\": true,\n  \"requestDelayMs\": 250\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-shopify-telegram-signal-1",
+      "name": "IF Catalog or App-Stack Signal",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-shopify-telegram-signal",
+              "leftValue": "={{ Boolean((Array.isArray($json.priceDrops) && $json.priceDrops.length > 0) || (Array.isArray($json.newProducts) && $json.newProducts.length > 0) || (Array.isArray($json.appsAdded) && $json.appsAdded.length > 0) || (Array.isArray($json.appsRemoved) && $json.appsRemoved.length > 0) || ($json.productCount > 0) || ($json.recordType === 'store-summary' && ($json.discountedCount > 0 || (Array.isArray($json.detectedApps) && $json.detectedApps.length > 0))) || ($json.recordType === 'product' && $json.discountPercent > 0)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "telegram-shopify-send-1",
+      "name": "Post Shopify Alert to Telegram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/sendMessage' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $env.TELEGRAM_CHAT_ID, text: $json.recordType === 'product' ? ('Shopify Price Drop: ' + ($json.title || 'Product') + ' (' + ($json.storeUrl || 'store') + ')\\nPrice: ' + ($json.minPrice ?? 'n/a') + ' | CompareAt: ' + ($json.compareAtMaxPrice ?? 'n/a') + ' | Discount: ' + ($json.discountPercent ?? 0) + '%\\n' + ($json.url || '')) : ('Shopify Catalog Alert: ' + ($json.storeName || $json.storeUrl || 'Store') + '\\nProducts: ' + ($json.productCount ?? 0) + ' | Price drops: ' + (Array.isArray($json.priceDrops) ? $json.priceDrops.length : 0) + ' | New products: ' + (Array.isArray($json.newProducts) ? $json.newProducts.length : 0) + '\\nApps added: ' + ((Array.isArray($json.appsAdded) && $json.appsAdded.length) ? $json.appsAdded.join(', ') : 'none') + ' | Apps removed: ' + ((Array.isArray($json.appsRemoved) && $json.appsRemoved.length) ? $json.appsRemoved.join(', ') : 'none') + (Array.isArray($json.priceDrops) && $json.priceDrops.length > 0 ? '\\n' + $json.priceDrops.slice(0, 3).map(function (d) { return '- [DROP] ' + (d.title || d.handle || 'Product') + ': ' + (d.from ?? d.oldPrice ?? '?') + ' -> ' + (d.to ?? d.newPrice ?? '?'); }).join('\\n') : '') + (Array.isArray($json.newProducts) && $json.newProducts.length > 0 ? '\\n' + $json.newProducts.slice(0, 3).map(function (p) { return '- [NEW] ' + (p.title || p.handle || 'Product'); }).join('\\n') : '')), disable_web_page_preview: true }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Storefront Scan Trigger": {
+      "main": [
+        [
+          {
+            "node": "Scan Public Shopify Store (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan Public Shopify Store (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Catalog or App-Stack Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Catalog or App-Stack Signal": {
+      "main": [
+        [
+          {
+            "node": "Post Shopify Alert to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

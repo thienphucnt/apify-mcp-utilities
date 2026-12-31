@@ -1,0 +1,269 @@
+name: Status Page SLA ntfy.sh Push Alert
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      status_urls_json:
+        description: "JSON array of public status page or RSS/Atom feed URLs"
+        required: false
+        default: '["https://www.githubstatus.com/api/v2/summary.json"]'
+      include_resolved:
+        description: "Include resolved incidents in SLA metrics (true/false)"
+        required: false
+        default: "true"
+      snapshot_store_key:
+        description: "Key-Value Store key for baseline diffing"
+        required: false
+        default: "github-actions-sla-ntfy"
+      alert_mode:
+        description: "When to send optional ntfy.sh push alert: changes-only, degraded-only, or always"
+        required: false
+        default: "changes-only"
+      fail_on_incidents:
+        description: "Fail the workflow if active incidents or degradations are detected (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  sla-ntfy-alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch status page SLA diffs and post summary/ntfy.sh push alert
+        id: sla_ntfy
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_BASE_URL: ${{ secrets.NTFY_BASE_URL }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          STATUS_URLS_JSON: ${{ github.event.inputs.status_urls_json }}
+          INCLUDE_RESOLVED: ${{ github.event.inputs.include_resolved || 'true' }}
+          SNAPSHOT_STORE_KEY: ${{ github.event.inputs.snapshot_store_key || 'github-actions-sla-ntfy' }}
+          ALERT_MODE: ${{ github.event.inputs.alert_mode || 'changes-only' }}
+          FAIL_ON_INCIDENTS: ${{ github.event.inputs.fail_on_incidents || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function isDegradedIndicator(indicator) {
+              const norm = String(indicator || "").trim().toLowerCase();
+              return norm !== "" && norm !== "none" && norm !== "operational" && norm !== "unknown";
+            }
+
+            function buildSummary(items) {
+              const lines = [
+                "## Status Page SLA ntfy.sh Push Alert",
+                "",
+                `Checked ${items.length} status feed(s) via \`status-page-sla-monitor\` (\`memory=256\`).`,
+                "",
+                "| Vendor | Status | Degraded Components | Active | Resolved | MTTR (min) | Diff |",
+                "|---|---|---:|---:|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              let anyDegraded = false;
+              let changedCount = 0;
+              let degradedCount = 0;
+              let totalActive = 0;
+              const changedVendors = [];
+              const detailLines = [];
+              const pushBullets = [];
+
+              for (const item of items) {
+                const name = item.pageName || item.sourceUrl || "unknown";
+                const indicator = item.overallIndicator || "unknown";
+                const components = Array.isArray(item.components) ? item.components : [];
+                const degraded = components.filter((c) => c && c.status && c.status !== "operational").length;
+                const sla = item.slaMetrics || {};
+                const active = typeof sla.activeIncidents === "number" ? sla.activeIncidents : 0;
+                const resolved = typeof sla.resolvedIncidents === "number" ? sla.resolvedIncidents : 0;
+                const mttr = typeof sla.mttrMinutes === "number" ? String(sla.mttrMinutes) : "n/a";
+                const diff = item.diff || null;
+                const changed = Boolean(diff && (diff.hasChanges || diff.hasChanged || diff.statusChanged));
+                const vendorDegraded = isDegradedIndicator(indicator) || degraded > 0 || active > 0;
+
+                if (changed) {
+                  anyChanged = true;
+                  changedCount += 1;
+                  changedVendors.push(name);
+                }
+                if (vendorDegraded) {
+                  anyDegraded = true;
+                  degradedCount += 1;
+                }
+                totalActive += active;
+
+                lines.push(`| ${name} | ${indicator} | ${degraded} | ${active} | ${resolved} | ${mttr} | ${changed ? "CHANGED" : "steady"} |`);
+                pushBullets.push(`- ${name}: ${indicator} | degraded: ${degraded} | active: ${active} | MTTR: ${mttr}m | ${changed ? "CHANGED" : "steady"}`);
+
+                if (changed && diff) {
+                  detailLines.push(`### ${name} Changes`);
+                  if (diff.previousIndicator && diff.currentIndicator && diff.previousIndicator !== diff.currentIndicator) {
+                    const msg = `Indicator: ${diff.previousIndicator} -> ${diff.currentIndicator}`;
+                    detailLines.push(`- ${msg}`);
+                    pushBullets.push(`  - ${name}: ${msg}`);
+                  }
+                  if (Array.isArray(diff.newIncidents) && diff.newIncidents.length > 0) {
+                    for (const inc of diff.newIncidents.slice(0, 5)) {
+                      const msg = `New incident: ${inc.name || inc.id} (${inc.impact || "unknown"}, ${inc.status || "open"})`;
+                      detailLines.push(`- ${msg}`);
+                      pushBullets.push(`  - ${name}: ${msg}`);
+                    }
+                  }
+                  if (Array.isArray(diff.resolvedIncidents) && diff.resolvedIncidents.length > 0) {
+                    for (const inc of diff.resolvedIncidents.slice(0, 5)) {
+                      const msg = `Resolved incident: ${inc.name || inc.id}`;
+                      detailLines.push(`- ${msg}`);
+                      pushBullets.push(`  - ${name}: ${msg}`);
+                    }
+                  }
+                  detailLines.push("");
+                }
+              }
+
+              if (detailLines.length > 0) {
+                lines.push("", ...detailLines);
+              }
+
+              return {
+                summary: lines.join("\n"),
+                pushBullets,
+                anyChanged,
+                anyDegraded,
+                changedCount,
+                degradedCount,
+                totalActive,
+                targetCount: items.length,
+                changedVendors,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const statusUrls = parseJsonEnv(process.env.STATUS_URLS_JSON, [
+                "https://www.githubstatus.com/api/v2/summary.json",
+              ]);
+              if (!Array.isArray(statusUrls) || statusUrls.length === 0) {
+                throw new Error("status_urls_json must be a non-empty JSON array.");
+              }
+
+              const includeResolved = (process.env.INCLUDE_RESOLVED || "true") !== "false";
+              const snapshotStoreKey = (process.env.SNAPSHOT_STORE_KEY || "").trim() || "github-actions-sla-ntfy";
+              const alertMode = (process.env.ALERT_MODE || "changes-only").trim().toLowerCase();
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  statusUrls,
+                  computeDiff: true,
+                  includeResolved,
+                  snapshotStoreKey,
+                  maxIncidents: 20,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`status-page-sla-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const items = Array.isArray(raw) ? raw : [];
+              const result = buildSummary(items);
+
+              console.log(result.summary);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary + "\n");
+              }
+
+              let ntfyPushSent = false;
+              const ntfyTopic = (process.env.NTFY_TOPIC || "").trim();
+              const ntfyBaseUrl = ((process.env.NTFY_BASE_URL || "").trim() || "https://ntfy.sh").replace(/\/$/, "");
+              const ntfyToken = (process.env.NTFY_TOKEN || "").trim();
+              const shouldAlert =
+                alertMode === "always" ||
+                (alertMode === "degraded-only" && result.anyDegraded) ||
+                (alertMode === "changes-only" && (result.anyChanged || result.anyDegraded));
+
+              if (ntfyTopic && shouldAlert) {
+                const vendorSummary = result.changedVendors.length > 0 ? result.changedVendors.join(", ") : "steady";
+                const bulletText = result.pushBullets.slice(0, 15).join("\n");
+                const pushMessage = [
+                  `Status Page SLA Update: ${result.degradedCount}/${result.targetCount} degraded | active incidents: ${result.totalActive}`,
+                  `Repository: ${process.env.GITHUB_REPOSITORY || "n/a"} | Ref: ${process.env.GITHUB_REF_NAME || "n/a"}`,
+                  bulletText ? "\n" + bulletText : "",
+                ].join("\n");
+
+                const ntfyHeaders = {
+                  "Content-Type": "application/json",
+                };
+                if (ntfyToken) {
+                  ntfyHeaders.Authorization = `Bearer ${ntfyToken}`;
+                }
+
+                const ntfyRes = await fetch(ntfyBaseUrl, {
+                  method: "POST",
+                  headers: ntfyHeaders,
+                  body: JSON.stringify({
+                    topic: ntfyTopic,
+                    title: `[Status Page SLA] ${result.degradedCount}/${result.targetCount} degraded, ${result.changedCount} changed (${vendorSummary})`,
+                    priority: result.anyDegraded ? 4 : 3,
+                    tags: result.anyDegraded ? ["rotating_light", "bell"] : ["white_check_mark", "satellite"],
+                    message: pushMessage,
+                  }),
+                });
+                if (!ntfyRes.ok) {
+                  throw new Error(`ntfy.sh API failed: HTTP ${ntfyRes.status} ${await ntfyRes.text()}`);
+                }
+                ntfyPushSent = true;
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(
+                  process.env.GITHUB_OUTPUT,
+                  [
+                    `any_changed=${result.anyChanged}`,
+                    `any_degraded=${result.anyDegraded}`,
+                    `changed_count=${result.changedCount}`,
+                    `degraded_count=${result.degradedCount}`,
+                    `active_incidents=${result.totalActive}`,
+                    `target_count=${result.targetCount}`,
+                    `ntfy_push_sent=${ntfyPushSent}`,
+                  ].join("\n") + "\n"
+                );
+              }
+
+              const failOnIncidents = (process.env.FAIL_ON_INCIDENTS || "false").trim().toLowerCase();
+              if ((result.anyDegraded || result.totalActive > 0) && failOnIncidents === "true") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

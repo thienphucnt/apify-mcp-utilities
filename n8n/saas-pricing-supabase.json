@@ -1,0 +1,180 @@
+{
+  "name": "SaaS Pricing & Changelog Sync to Supabase",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-saas-supabase-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## SaaS Pricing & Changelog Sync to Supabase\nMonitors competitor SaaS pricing pages and changelogs every 24 hours against a persistent Apify Key-Value Store snapshot and inserts a row into Supabase via PostgREST only when tier prices or changelog entries change.\n\n1. Set environment variables `APIFY_TOKEN`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_TABLE` (defaults to `saas_pricing_changes`).\n2. Edit `targets` and `snapshotStoreKey` in **Fetch & Diff SaaS Pricing (Apify)**.\n3. Run once manually to seed the baseline snapshot before activating the daily schedule."
+      }
+    },
+    {
+      "id": "sticky-saas-supabase-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `apikey` + `Authorization: Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}` for Supabase PostgREST (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff` is `null` or unchanged on run #1).\n- **Docs:** https://apify.com/thienphucnt/saas-pricing-changelog-monitor"
+      }
+    },
+    {
+      "id": "schedule-saas-supabase-trigger-1",
+      "name": "Daily SaaS Pricing Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-saas-supabase-run-1",
+      "name": "Fetch & Diff SaaS Pricing (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"targets\": [\n    {\n      \"domain\": \"linear.app\",\n      \"pricingUrl\": \"https://linear.app/pricing\",\n      \"changelogUrl\": \"https://linear.app/changelog\"\n    }\n  ],\n  \"snapshotStoreKey\": \"saas-pricing-supabase-snapshots\",\n  \"computeDiff\": true,\n  \"maxEntriesPerChangelog\": 20\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-saas-supabase-changed-1",
+      "name": "IF Pricing or Changelog Changed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-saas-supabase-changed",
+              "leftValue": "={{ Boolean($json.diff && ($json.diff.hasChanged || $json.diff.hasChanges || $json.diff.changed || (Array.isArray($json.diff.priceChanges) && $json.diff.priceChanges.length > 0) || (Array.isArray($json.diff.changedTiers) && $json.diff.changedTiers.length > 0) || (Array.isArray($json.diff.newChangelogEntries) && $json.diff.newChangelogEntries.length > 0) || (Array.isArray($json.diff.changelogChanges) && $json.diff.changelogChanges.length > 0) || (typeof $json.diff.summary === 'string' && $json.diff.summary.trim().length > 0 && !/^no\\s+changes?/i.test($json.diff.summary.trim())))) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "supabase-saas-insert-1",
+      "name": "Insert Supabase Row",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.SUPABASE_URL || '').replace(/\\/+$/, '') + '/rest/v1/' + encodeURIComponent($env.SUPABASE_TABLE || 'saas_pricing_changes') }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function () { var tiers = ($json.diff && Array.isArray($json.diff.changedTiers)) ? $json.diff.changedTiers : (($json.diff && Array.isArray($json.diff.priceChanges)) ? $json.diff.priceChanges : []); var entries = ($json.diff && Array.isArray($json.diff.changelogChanges)) ? $json.diff.changelogChanges : (($json.diff && Array.isArray($json.diff.newChangelogEntries)) ? $json.diff.newChangelogEntries : []); var summaryText = ($json.diff && typeof $json.diff.summary === 'string' && $json.diff.summary) ? $json.diff.summary : ('Price changes: ' + tiers.length + ' | New changelog entries: ' + entries.length); return { domain: $json.domain || '', pricing_url: $json.pricingUrl || '', changelog_url: $json.changelogUrl || '', price_change_count: tiers.length, changelog_change_count: entries.length, changed_tiers: tiers.slice(0, 25), changelog_changes: entries.slice(0, 25), summary: summaryText, detected_at: new Date().toISOString() }; })()) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily SaaS Pricing Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch & Diff SaaS Pricing (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch & Diff SaaS Pricing (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Pricing or Changelog Changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Pricing or Changelog Changed": {
+      "main": [
+        [
+          {
+            "node": "Insert Supabase Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

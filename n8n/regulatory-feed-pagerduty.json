@@ -1,0 +1,172 @@
+{
+  "name": "SEC EDGAR & Federal Register Alerts to PagerDuty Incident",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-reg-pagerduty-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## SEC EDGAR & Federal Register Alerts to PagerDuty Incident\nPolls Federal Register rules and SEC EDGAR filings every 24 hours against a persistent Apify Key-Value Store snapshot and triggers a PagerDuty Events API v2 incident (`/v2/enqueue`) only when new regulatory alerts appear.\n\n1. Set environment variables `APIFY_TOKEN`, `PAGERDUTY_ROUTING_KEY`, and optional `PAGERDUTY_SEVERITY` (defaults to `warning`).\n2. Customize `agencies`, `ciks`, `forms`, and `secUserAgent` in **Fetch Regulatory Feed Diff (Apify)**, then run once manually to seed the baseline snapshot."
+      }
+    },
+    {
+      "id": "sticky-reg-pagerduty-setup-1",
+      "name": "Setup & Filtering Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `$env.PAGERDUTY_ROUTING_KEY` for PagerDuty Events API v2 (`https://events.pagerduty.com/v2/enqueue`) with no secrets hardcoded.\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers only when `diff.hasChanges` is true and `diff.newAlerts` is non-empty.\n- **Docs:** https://apify.com/thienphucnt/regulatory-feed-structurer"
+      }
+    },
+    {
+      "id": "schedule-reg-pagerduty-trigger-1",
+      "name": "Daily Regulatory Feed Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-reg-pagerduty-run-1",
+      "name": "Fetch Regulatory Feed Diff (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"source\": \"auto\",\n  \"agencies\": [\"securities-and-exchange-commission\"],\n  \"ciks\": [\"0000320193\"],\n  \"forms\": [\"10-K\", \"10-Q\", \"8-K\"],\n  \"secUserAgent\": \"CompliancePagerDutyBot/1.0 (compliance@example.com)\",\n  \"maxItems\": 20,\n  \"snapshotKey\": \"REGULATORY_PAGERDUTY_SNAPSHOTS\"\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-reg-pagerduty-alerts-1",
+      "name": "IF New Regulatory Alerts",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-reg-pagerduty-alerts",
+              "leftValue": "={{ Boolean($json.diff && $json.diff.hasChanges && $json.diff.newAlerts && $json.diff.newAlerts.length > 0) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "pagerduty-reg-incident-1",
+      "name": "Trigger PagerDuty Incident",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "https://events.pagerduty.com/v2/enqueue",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ routing_key: $env.PAGERDUTY_ROUTING_KEY, event_action: 'trigger', dedup_key: 'regulatory-feed-' + ($json.source || 'feed') + '-' + ($json.target || 'default'), payload: { summary: 'Regulatory alert (' + ($json.source || 'feed') + ' / ' + ($json.target || 'default') + '): ' + (($json.diff && $json.diff.newAlerts) ? $json.diff.newAlerts.length : 0) + ' new items', source: $json.target || $json.source || 'regulatory-feed-structurer', severity: $env.PAGERDUTY_SEVERITY || 'warning', component: $json.source || 'regulatory-feed', group: 'compliance-regulatory', class: 'regulatory-feed-alert', custom_details: { source: $json.source || null, target: $json.target || null, unchangedCount: ($json.diff && $json.diff.unchangedCount) || 0, newAlertCount: ($json.diff && $json.diff.newAlerts) ? $json.diff.newAlerts.length : 0, newAlerts: ($json.diff && $json.diff.newAlerts) ? $json.diff.newAlerts.slice(0, 10).map(a => ({ title: a.title || null, category: a.category || null, publishedDate: a.publishedDate || null, url: a.url || null })) : [] } }, links: ($json.diff && Array.isArray($json.diff.newAlerts) && $json.diff.newAlerts[0] && $json.diff.newAlerts[0].url) ? [{ href: $json.diff.newAlerts[0].url, text: $json.diff.newAlerts[0].title || 'Latest Regulatory Filing' }] : [] }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Regulatory Feed Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Regulatory Feed Diff (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Regulatory Feed Diff (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF New Regulatory Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF New Regulatory Alerts": {
+      "main": [
+        [
+          {
+            "node": "Trigger PagerDuty Incident",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

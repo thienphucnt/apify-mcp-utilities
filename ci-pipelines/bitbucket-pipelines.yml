@@ -1,0 +1,149 @@
+image: node:20-alpine
+
+definitions:
+  steps:
+    - step: &openapi-diff-step
+        name: OpenAPI Breaking-Change Gate
+        script:
+          - |
+            node -e '
+              const fs = require("node:fs");
+              const { execSync } = require("node:child_process");
+
+              async function main() {
+                const token = process.env.APIFY_TOKEN;
+                if (!token) {
+                  throw new Error("APIFY_TOKEN repository variable is required.");
+                }
+
+                const payload = {};
+                if (process.env.OPENAPI_SPEC_URL && process.env.OPENAPI_BASELINE_SPEC_URL) {
+                  payload.specUrl = process.env.OPENAPI_SPEC_URL;
+                  payload.baselineSpecUrl = process.env.OPENAPI_BASELINE_SPEC_URL;
+                } else {
+                  const candidate = ["openapi.json", "openapi.yaml", "openapi.yml"].find((f) => fs.existsSync(f));
+                  if (!candidate) {
+                    console.log("No openapi.json/yaml/yml found in repo root; skipping.");
+                    return;
+                  }
+                  payload.specContent = fs.readFileSync(candidate, "utf8");
+                  const destBranch = process.env.BITBUCKET_PR_DESTINATION_BRANCH;
+                  if (destBranch) {
+                    execSync("git fetch origin " + destBranch + " --depth=1", { stdio: "inherit" });
+                    payload.baselineSpecContent = execSync("git show origin/" + destBranch + ":" + candidate, { encoding: "utf8" });
+                  } else {
+                    payload.baselineSpecContent = execSync("git show HEAD~1:" + candidate, { encoding: "utf8" });
+                  }
+                }
+
+                const memory = process.env.APIFY_MEMORY_MB || "256";
+                const url = "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=" + encodeURIComponent(memory);
+                const res = await fetch(url, {
+                  method: "POST",
+                  headers: {
+                    "content-type": "application/json",
+                    authorization: "Bearer " + token,
+                  },
+                  body: JSON.stringify(payload),
+                });
+                if (!res.ok) {
+                  throw new Error("Apify API error: HTTP " + res.status + " " + (await res.text()));
+                }
+
+                const items = await res.json();
+                const first = Array.isArray(items) ? items[0] : null;
+                const diff = first && first.diff ? first.diff : null;
+                if (!diff) {
+                  console.log("No baseline diff returned.");
+                  return;
+                }
+
+                console.log("Breaking changes:", diff.breakingCount ?? 0, "Non-breaking changes:", diff.nonBreakingCount ?? 0);
+                if (diff.hasBreakingChanges) {
+                  console.error(JSON.stringify(diff.breakingChanges || [], null, 2));
+                  process.exitCode = 1;
+                }
+              }
+
+              main().catch((err) => {
+                console.error(err);
+                process.exit(1);
+              });
+            '
+
+    - step: &saas-pricing-step
+        name: SaaS Pricing & Changelog Monitor
+        script:
+          - |
+            node -e '
+              async function main() {
+                const token = process.env.APIFY_TOKEN;
+                if (!token) {
+                  throw new Error("APIFY_TOKEN repository variable is required.");
+                }
+
+                const defaultTargets = [
+                  {
+                    domain: "linear.app",
+                    pricingUrl: "https://linear.app/pricing",
+                    changelogUrl: "https://linear.app/changelog",
+                  },
+                ];
+                const targets = process.env.SAAS_TARGETS_JSON
+                  ? JSON.parse(process.env.SAAS_TARGETS_JSON)
+                  : defaultTargets;
+
+                const payload = {
+                  targets,
+                  snapshotStoreKey: "bitbucket-saas-pricing-snapshots",
+                  computeDiff: true,
+                  maxEntriesPerChangelog: 10,
+                  requestDelayMs: 300,
+                  requestTimeoutMs: 15000,
+                };
+
+                const memory = process.env.APIFY_MEMORY_MB || "256";
+                const url = "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=" + encodeURIComponent(memory);
+                const res = await fetch(url, {
+                  method: "POST",
+                  headers: {
+                    "content-type": "application/json",
+                    authorization: "Bearer " + token,
+                  },
+                  body: JSON.stringify(payload),
+                });
+                if (!res.ok) {
+                  throw new Error("Apify API error: HTTP " + res.status + " " + (await res.text()));
+                }
+
+                const items = await res.json();
+                const changed = (Array.isArray(items) ? items : []).filter((item) => item && item.diff && item.diff.hasChanged);
+                console.log("Checked targets:", Array.isArray(items) ? items.length : 0, "Changed:", changed.length);
+
+                if (changed.length > 0 && process.env.SLACK_WEBHOOK_URL) {
+                  const lines = changed.map((c) => "- " + c.domain + ": pricing/changelog updated");
+                  await fetch(process.env.SLACK_WEBHOOK_URL, {
+                    method: "POST",
+                    headers: { "content-type": "application/json" },
+                    body: JSON.stringify({
+                      text: "SaaS Pricing & Changelog Updates:\n" + lines.join("\n"),
+                    }),
+                  });
+                }
+              }
+
+              main().catch((err) => {
+                console.error(err);
+                process.exit(1);
+              });
+            '
+
+pipelines:
+  pull-requests:
+    "**":
+      - step: *openapi-diff-step
+  custom:
+    openapi-breaking-change-check:
+      - step: *openapi-diff-step
+    saas-pricing-changelog-check:
+      - step: *saas-pricing-step

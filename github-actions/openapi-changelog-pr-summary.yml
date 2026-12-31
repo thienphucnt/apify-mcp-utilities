@@ -1,0 +1,227 @@
+name: OpenAPI Spec Changelog PR Summary
+# PR gate and summary table via openapi-docs-diff-mcp (memory=256, Authorization: Bearer header auth)
+
+on:
+  pull_request:
+    paths:
+      - "openapi.json"
+      - "openapi.yaml"
+      - "openapi.yml"
+      - "**/openapi*.json"
+      - "**/openapi*.yaml"
+  workflow_dispatch:
+    inputs:
+      spec_url:
+        description: "Optional public target OpenAPI spec URL (overrides local file)"
+        required: false
+        default: ""
+      baseline_spec_url:
+        description: "Optional public baseline OpenAPI spec URL"
+        required: false
+        default: ""
+      spec_path:
+        description: "Optional path to local OpenAPI spec file"
+        required: false
+        default: ""
+      fail_on_breaking:
+        description: "Fail workflow when breaking changes are detected (true/false)"
+        required: false
+        default: "false"
+      comment_mode:
+        description: "When to upsert PR comment (always or changes-only)"
+        required: false
+        default: "always"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  openapi-changelog-pr-summary:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run OpenAPI changelog diff and summarize PR
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SPEC_URL: ${{ github.event.inputs.spec_url }}
+          BASELINE_SPEC_URL: ${{ github.event.inputs.baseline_spec_url }}
+          SPEC_PATH: ${{ github.event.inputs.spec_path }}
+          FAIL_ON_BREAKING: ${{ github.event.inputs.fail_on_breaking || 'false' }}
+          COMMENT_MODE: ${{ github.event.inputs.comment_mode || 'always' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const { execFileSync } = require("node:child_process");
+
+            const MARKER = "<!-- apify-openapi-changelog-pr-summary -->";
+
+            function buildSummary(first) {
+              const summary = first && first.summary ? first.summary : {};
+              const diff = first && first.diff ? first.diff : null;
+              const endpointCount = Number(summary.endpointCount ?? 0);
+              const breakingChanges = diff && Array.isArray(diff.breakingChanges) ? diff.breakingChanges : [];
+              const nonBreakingChanges = diff && Array.isArray(diff.nonBreakingChanges) ? diff.nonBreakingChanges : [];
+              const breakingCount = diff ? Number(diff.breakingCount ?? breakingChanges.length) : 0;
+              const nonBreakingCount = diff ? Number(diff.nonBreakingCount ?? nonBreakingChanges.length) : 0;
+              const hasBreaking = Boolean(diff && diff.hasBreakingChanges);
+              const hasChanges = hasBreaking || breakingCount > 0 || nonBreakingCount > 0;
+
+              const lines = [
+                MARKER,
+                "## OpenAPI Spec Changelog PR Summary",
+                "",
+                "| Metric | Value |",
+                "|---|---:|",
+                `| API | ${summary.title || "Unknown"} (${summary.version || "n/a"}) |`,
+                `| Endpoints | ${endpointCount} |`,
+                `| Breaking Changes | ${breakingCount} |`,
+                `| Non-Breaking Changes | ${nonBreakingCount} |`,
+                `| Status | ${hasBreaking ? "BREAKING" : hasChanges ? "CHANGED" : "NO_CHANGES"} |`,
+              ];
+
+              if (breakingChanges.length > 0) {
+                lines.push("", "### Breaking Changes", "", "| Type | Target | Detail |", "|---|---|---|");
+                for (const item of breakingChanges.slice(0, 25)) {
+                  const type = typeof item === "string" ? "BREAKING" : (item.type || "BREAKING");
+                  const target = typeof item === "string" ? "-" : (`${item.method || ""} ${item.path || item.schema || ""}`.trim() || "-");
+                  const detail = typeof item === "string" ? item : (item.detail || item.message || "-");
+                  lines.push(`| ${type} | \`${target}\` | ${detail} |`);
+                }
+              }
+
+              if (nonBreakingChanges.length > 0) {
+                lines.push("", "### Non-Breaking Changes", "", "| Type | Target | Detail |", "|---|---|---|");
+                for (const item of nonBreakingChanges.slice(0, 25)) {
+                  const type = typeof item === "string" ? "CHANGE" : (item.type || "CHANGE");
+                  const target = typeof item === "string" ? "-" : (`${item.method || ""} ${item.path || item.schema || ""}`.trim() || "-");
+                  const detail = typeof item === "string" ? item : (item.detail || item.message || "-");
+                  lines.push(`| ${type} | \`${target}\` | ${detail} |`);
+                }
+              }
+
+              return { body: lines.join("\n"), hasBreaking, hasChanges };
+            }
+
+            async function upsertPrComment(body) {
+              const pr = process.env.PR_NUMBER;
+              const repo = process.env.GITHUB_REPOSITORY;
+              const ghToken = process.env.GITHUB_TOKEN;
+              if (!pr || !repo || !ghToken) return;
+
+              const headers = {
+                Authorization: `Bearer ${ghToken}`,
+                Accept: "application/vnd.github+json",
+                "User-Agent": "apify-openapi-changelog-pr-summary",
+                "Content-Type": "application/json",
+              };
+
+              const listUrl = `https://api.github.com/repos/${repo}/issues/${pr}/comments?per_page=100`;
+              const listRes = await fetch(listUrl, { headers });
+              if (!listRes.ok) {
+                throw new Error(`GitHub list PR comments failed: HTTP ${listRes.status}`);
+              }
+              const comments = await listRes.json();
+              const existing = Array.isArray(comments)
+                ? comments.find((c) => typeof c.body === "string" && c.body.includes(MARKER))
+                : null;
+
+              const targetUrl = existing
+                ? `https://api.github.com/repos/${repo}/issues/comments/${existing.id}`
+                : `https://api.github.com/repos/${repo}/issues/${pr}/comments`;
+              const method = existing ? "PATCH" : "POST";
+
+              const writeRes = await fetch(targetUrl, {
+                method,
+                headers,
+                body: JSON.stringify({ body }),
+              });
+              if (!writeRes.ok) {
+                throw new Error(`GitHub PR comment upsert failed: HTTP ${writeRes.status}`);
+              }
+              console.log(existing ? `Updated PR comment #${existing.id}` : "Created PR comment");
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const payload = { includeSchemas: true };
+              const specUrl = (process.env.SPEC_URL || "").trim();
+              const baselineUrl = (process.env.BASELINE_SPEC_URL || "").trim();
+
+              if (specUrl && baselineUrl) {
+                payload.specUrl = specUrl;
+                payload.baselineSpecUrl = baselineUrl;
+              } else if (specUrl) {
+                payload.specUrl = specUrl;
+              } else {
+                const explicitPath = (process.env.SPEC_PATH || "").trim();
+                const candidate = explicitPath || ["openapi.json", "openapi.yaml", "openapi.yml"].find((f) => fs.existsSync(f));
+                if (!candidate || !fs.existsSync(candidate)) {
+                  throw new Error("No OpenAPI spec file found and no spec_url provided.");
+                }
+                payload.specContent = fs.readFileSync(candidate, "utf8");
+                const baseRef = process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : "HEAD~1";
+                try {
+                  payload.baselineSpecContent = execFileSync("git", ["show", `${baseRef}:${candidate}`], { encoding: "utf8" });
+                } catch {
+                  console.log(`No baseline spec found at ${baseRef}:${candidate}; running parse-only summary.`);
+                }
+              }
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=256";
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+              });
+
+              if (!res.ok) {
+                throw new Error(`openapi-docs-diff-mcp failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const first = Array.isArray(raw) ? raw[0] : null;
+              const { body, hasBreaking, hasChanges } = buildSummary(first);
+
+              console.log(body);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, body + "\n");
+              }
+
+              const commentMode = (process.env.COMMENT_MODE || "always").toLowerCase();
+              if (commentMode === "always" || hasChanges) {
+                await upsertPrComment(body);
+              } else {
+                console.log("No OpenAPI changes detected; skipping PR comment.");
+              }
+
+              if (hasBreaking && process.env.FAIL_ON_BREAKING === "true") {
+                console.error("Breaking OpenAPI changes detected.");
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

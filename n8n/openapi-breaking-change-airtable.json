@@ -1,0 +1,172 @@
+{
+  "name": "OpenAPI Breaking-Change Sync to Airtable",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-openapi-airtable-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## OpenAPI Breaking-Change Sync to Airtable\nMonitors a public OpenAPI 2.0/3.0/3.1 spec once every 24 hours against a persistent Apify Key-Value Store snapshot and logs a new record in Airtable only when breaking changes are detected.\n\n1. Set environment variables `APIFY_TOKEN`, `AIRTABLE_TOKEN`, `AIRTABLE_BASE_ID`, and optional `AIRTABLE_TABLE_NAME` (defaults to `OpenAPI Breaking Changes`).\n2. Edit `specUrl` and `snapshotKey` in **Diff OpenAPI Spec (Apify)** and run once manually to save your baseline snapshot."
+      }
+    },
+    {
+      "id": "sticky-openapi-airtable-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `Authorization: Bearer {{ $env.AIRTABLE_TOKEN }}` for Airtable REST API v0 (`https://api.airtable.com/v0/...`) with no secrets hardcoded.\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff` is `null` on run #1).\n- **Docs:** https://apify.com/thienphucnt/openapi-docs-diff-mcp"
+      }
+    },
+    {
+      "id": "schedule-openapi-airtable-trigger-1",
+      "name": "Daily OpenAPI Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-openapi-airtable-run-1",
+      "name": "Diff OpenAPI Spec (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"specUrl\": \"https://petstore3.swagger.io/api/v3/openapi.json\",\n  \"snapshotKey\": \"openapi-petstore-airtable-snapshot\",\n  \"includeSchemas\": false,\n  \"maxEndpoints\": 200\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-openapi-airtable-breaking-1",
+      "name": "IF Breaking Changes Detected",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-openapi-airtable-breaking",
+              "leftValue": "={{ Boolean($json.diff && $json.diff.hasBreakingChanges) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "airtable-openapi-record-1",
+      "name": "Create Airtable Record",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.airtable.com/v0/' + $env.AIRTABLE_BASE_ID + '/' + encodeURIComponent($env.AIRTABLE_TABLE_NAME || 'OpenAPI Breaking Changes') }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.AIRTABLE_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: [{ fields: { Title: (($json.spec && $json.spec.title) ? $json.spec.title : ($json.source || 'OpenAPI Spec')) + ' v' + (($json.spec && $json.spec.version) ? $json.spec.version : 'unknown'), SourceUrl: $json.source || '', SnapshotKey: $json.snapshotKey || '', SpecVersion: ($json.spec && $json.spec.version) ? $json.spec.version : 'unknown', BreakingCount: ($json.diff && typeof $json.diff.breakingCount === 'number') ? $json.diff.breakingCount : 0, NonBreakingCount: ($json.diff && typeof $json.diff.nonBreakingCount === 'number') ? $json.diff.nonBreakingCount : 0, Summary: (($json.diff && Array.isArray($json.diff.breakingChanges)) ? $json.diff.breakingChanges.slice(0, 10).map((c) => (c.method ? c.method + ' ' : '') + (c.path || '') + ' [' + (c.type || 'BREAKING') + ']: ' + (c.detail || '')).join('\\n') : ''), DetectedAt: new Date().toISOString() } }] }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily OpenAPI Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Diff OpenAPI Spec (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Diff OpenAPI Spec (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Breaking Changes Detected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Breaking Changes Detected": {
+      "main": [
+        [
+          {
+            "node": "Create Airtable Record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  }
+}

@@ -1,0 +1,2720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SaaS Pricing Diff &amp; SLA Uptime Calculator | Apify MCP Utilities</title>
+  <meta name="description" content="Free 100% client-side SaaS pricing JSON/text diff tool and Statuspage SLA uptime and error-budget calculator. Automate monitoring with saas-pricing-changelog-monitor and status-page-sla-monitor on Apify.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SaaS Pricing Diff &amp; SLA Uptime Calculator">
+  <meta property="og:description" content="Compare SaaS pricing tiers or text in your browser and calculate 99.0% to 99.999% SLA downtime budgets.">
+  <meta property="og:url" content="https://thienphucnt.github.io/apify-mcp-utilities/tools.html">
+  <link rel="canonical" href="https://thienphucnt.github.io/apify-mcp-utilities/tools.html">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "SaaS Pricing Diff & SLA Uptime Calculator",
+    "description": "Free 100% client-side SaaS pricing JSON/text diff tool and Statuspage SLA uptime and error-budget calculator. Automate monitoring with saas-pricing-changelog-monitor and status-page-sla-monitor on Apify.",
+    "url": "https://thienphucnt.github.io/apify-mcp-utilities/tools.html",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html">apify-mcp-utilities</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./index.html">Home</a>
+        <a href="#pricing-diff">Pricing Diff</a>
+        <a href="#sla-calculator">SLA Calculator</a>
+        <a href="#mcp-validator">MCP Validator</a>
+        <a href="#mcp-config-builder">MCP Config Builder</a>
+        <a href="#mcp-curl-builder">MCP Curl Builder</a>
+        <a href="#error-troubleshooting">Error Matrix</a>
+        <a href="#mcp-rate-budget">Rate &amp; Budget</a>
+        <a href="#regulatory-issue-archive-ci">Regulatory &amp; SLA CI</a>
+        <a href="#status-notion-issue-ci">SLA Notion &amp; Issue CI</a>
+        <a href="#status-linear-pr-ci">SLA Linear &amp; PR CI</a>
+        <a href="#status-jira-release-ci">SLA Jira &amp; Gate CI</a>
+        <a href="#status-pagerduty-ci">SLA PagerDuty CI</a>
+        <a href="#status-airtable-ci">Airtable CI</a>
+        <a href="#status-datadog-ci">Datadog CI</a>
+        <a href="#status-opsgenie-ci">Opsgenie CI</a>
+        <a href="#status-grafana-ci">Grafana CI</a>
+        <a href="#status-gchat-ci">GChat CI</a>
+        <a href="#status-telegram-ci">Telegram CI</a>
+        <a href="#status-resend-ci">Resend CI</a>
+        <a href="#shopify-ntfy-ci">Shopify ntfy CI</a>
+        <a href="#status-mattermost-ci">Mattermost CI</a>
+        <a href="#shopify-zulip-ci">Shopify Zulip CI</a>
+        <a href="#shopify-rocketchat-ci">Shopify Rocket.Chat CI</a>
+        <a href="#shopify-gitlab-issue-ci">Shopify GitLab Issue CI</a>
+        <a href="#shopify-matrix-alert-ci">Shopify Matrix CI</a>
+        <a href="./diff.html">OpenAPI Diff</a>
+        <a href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Apify Store</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <p class="eyebrow">100% Client-Side Browser Utilities | Zero Server Uploads</p>
+        <h1>SaaS Pricing Diff &amp; SLA Uptime Calculator</h1>
+        <p class="hero-sub">
+          Compare baseline vs. current SaaS pricing JSON or text snapshots, and calculate exact downtime budgets from 99.0% to 99.999% directly in your browser.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor" target="_blank" rel="noopener noreferrer">Automate Pricing Diffs</a>
+          <a class="btn btn-secondary" href="https://apify.com/thienphucnt/status-page-sla-monitor" target="_blank" rel="noopener noreferrer">Automate SLA Monitoring</a>
+          <a class="btn btn-ghost" href="./index.html">All 5 MCP Utilities</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-diff" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Side-by-Side SaaS Pricing Diff</h2>
+          <p>Paste structured pricing JSON (<code>tiers</code> or <code>plans</code>) or plain-text pricing lines. Runs locally with zero network calls.</p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left">
+              <button type="button" id="btn-compare-pricing" class="btn btn-primary">Compare Pricing</button>
+              <button type="button" id="btn-sample-pricing" class="btn btn-secondary">Load Sample Diff</button>
+              <button type="button" id="btn-swap-pricing" class="btn btn-ghost">Swap</button>
+              <button type="button" id="btn-clear-pricing" class="btn btn-ghost">Clear</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <button type="button" id="btn-copy-pricing-md" class="btn-copy">Copy Markdown Report</button>
+              <button type="button" id="btn-copy-pricing-json" class="btn-copy">Copy Diff JSON</button>
+            </div>
+          </div>
+
+          <div id="pricing-error" class="error-banner" role="alert" hidden></div>
+
+          <div class="diff-editors">
+            <label class="field">
+              <span>Baseline Pricing (Old JSON or Text)</span>
+              <textarea id="pricing-baseline" class="diff-textarea" spellcheck="false" rows="14" placeholder="Paste baseline SaaS pricing JSON or text here..."></textarea>
+            </label>
+            <label class="field">
+              <span>Current Pricing (New JSON or Text)</span>
+              <textarea id="pricing-current" class="diff-textarea" spellcheck="false" rows="14" placeholder="Paste current SaaS pricing JSON or text here..."></textarea>
+            </label>
+          </div>
+        </div>
+
+        <div class="stats-row diff-stats" aria-live="polite">
+          <div class="stat-card">
+            <span class="stat-value" id="pricing-stat-status">READY</span>
+            <span class="stat-label">Diff Status</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="pricing-stat-alerts">0</span>
+            <span class="stat-label">Price Increases / Removals</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="pricing-stat-updates">0</span>
+            <span class="stat-label">Additions / Reductions</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="pricing-stat-mode">JSON</span>
+            <span class="stat-label">Detected Format</span>
+          </div>
+        </div>
+
+        <div class="diff-results-grid">
+          <div class="panel">
+            <div class="diff-list-head">
+              <h3>Price Increases &amp; Removals</h3>
+              <span id="badge-pricing-alerts" class="diff-badge diff-badge-breaking">0</span>
+            </div>
+            <ul id="list-pricing-alerts" class="change-list">
+              <li class="change-empty">Run a comparison to inspect price increases or removed tiers.</li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <div class="diff-list-head">
+              <h3>New Tiers, Features &amp; Price Drops</h3>
+              <span id="badge-pricing-updates" class="diff-badge diff-badge-safe">0</span>
+            </div>
+            <ul id="list-pricing-updates" class="change-list">
+              <li class="change-empty">Run a comparison to inspect additions and price reductions.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top: 1.15rem;">
+          <div class="diff-list-head">
+            <h3>Automate Scheduled Pricing Checks</h3>
+            <a class="btn btn-secondary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor" target="_blank" rel="noopener noreferrer">Open saas-pricing-changelog-monitor</a>
+          </div>
+          <p class="calc-note" style="margin: 0;">
+            Track vendor pricing pages and RSS/Atom changelogs automatically at 256 MB memory ($0.01 per pricing page checked, $0.002 per MCP tool call).
+            Import <a href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-slack-alert.json" target="_blank" rel="noopener noreferrer">n8n/saas-pricing-slack-alert.json</a> for Slack alerts.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="sla-calculator" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Statuspage SLA Uptime &amp; Error Budget Calculator</h2>
+          <p>Convert SLA targets (99.0% to 99.999%) into exact downtime allowances and verify whether recent incidents breached your error budget.</p>
+        </div>
+
+        <div class="panel calc-grid">
+          <div class="calc-controls">
+            <label class="field">
+              <span>SLA Target Preset</span>
+              <select id="sla-preset">
+                <option value="99.0">99.0% (Two Nines)</option>
+                <option value="99.5">99.5% (Standard SaaS)</option>
+                <option value="99.9" selected>99.9% (Three Nines)</option>
+                <option value="99.95">99.95% (Enterprise)</option>
+                <option value="99.99">99.99% (Four Nines)</option>
+                <option value="99.999">99.999% (Five Nines)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Custom SLA Target (%)</span>
+              <input id="sla-target" type="number" min="50" max="100" step="0.001" value="99.9">
+            </label>
+
+            <label class="field">
+              <span>Reporting Window</span>
+              <select id="sla-window">
+                <option value="7">7-Day Week</option>
+                <option value="30" selected>30-Day Month</option>
+                <option value="90">90-Day Quarter</option>
+                <option value="365">365-Day Year</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Observed Downtime in Window (minutes)</span>
+              <input id="sla-downtime" type="number" min="0" max="525600" step="0.5" value="18">
+            </label>
+
+            <div class="diff-toolbar-left" style="margin-top: 0.25rem;">
+              <button type="button" id="btn-copy-sla-md" class="btn-copy">Copy SLA Report (Markdown)</button>
+            </div>
+          </div>
+
+          <div class="calc-results" aria-live="polite">
+            <div class="result-card">
+              <span class="result-label">Allowed Downtime (30-Day Month / Selected Window)</span>
+              <strong id="sla-window-budget" class="result-value">43m 12s</strong>
+              <span id="sla-breakdown" class="result-sub">Day: 1m 26s | Week: 10m 5s | Year: 8h 45m 36s</span>
+            </div>
+
+            <div class="result-card">
+              <span class="result-label">Observed Uptime in Window</span>
+              <strong id="sla-observed-pct" class="result-value">99.9583%</strong>
+              <span id="sla-observed-sub" class="result-sub">18m 0s downtime out of 30 days</span>
+            </div>
+
+            <div class="result-card result-highlight" id="sla-status-card">
+              <span class="result-label">Error Budget Status</span>
+              <strong id="sla-budget-status" class="result-value">WITHIN BUDGET</strong>
+              <span id="sla-budget-remaining" class="result-sub">Remaining: 25m 12s (58.3% left)</span>
+            </div>
+
+            <p class="calc-note">
+              Automate vendor status-page tracking across Statuspage.io, Instatus, and RSS/Atom feeds with
+              <a href="https://apify.com/thienphucnt/status-page-sla-monitor" target="_blank" rel="noopener noreferrer">status-page-sla-monitor</a>
+              ($0.004 per status page checked, $0.008 per diff computed, $0.002 per MCP tool call at 256 MB).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="mcp-validator" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>MCP JSON-RPC 2.0 Payload &amp; Error-Code Tester</h2>
+          <p>
+            Validate <code>tools/call</code>, <code>tools/list</code>, and <code>initialize</code> payloads for all 5 Standby MCP Actors locally, and inspect how <code>-32029</code>, <code>-32002</code>, and <code>-32602</code> errors behave before any <code>Actor.charge()</code> runs.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left">
+              <label class="field" style="min-width: 240px;">
+                <span>Test Preset</span>
+                <select id="mcp-preset">
+                  <option value="valid_tools_call">Valid tools/call (get_shopify_catalog)</option>
+                  <option value="err_32029_rate">Simulate -32029 (10/min Rate Limit)</option>
+                  <option value="err_32029_session">Simulate -32029 (50/session Cap)</option>
+                  <option value="err_32002_tool">Simulate -32002 (Unknown Tool)</option>
+                  <option value="err_32602_params">Simulate -32602 (Invalid Params / SSRF)</option>
+                </select>
+              </label>
+              <button type="button" id="btn-validate-mcp" class="btn btn-primary">Validate Payload</button>
+              <button type="button" id="btn-simulate-mcp-error" class="btn btn-secondary">Load &amp; Run Preset</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <button type="button" id="btn-copy-mcp-curl" class="btn-copy">Copy Standby curl</button>
+            </div>
+          </div>
+
+          <div id="mcp-error" class="error-banner" role="alert" hidden></div>
+
+          <div class="diff-editors">
+            <label class="field">
+              <span>JSON-RPC 2.0 Request Payload</span>
+              <textarea id="mcp-request-json" class="diff-textarea" spellcheck="false" rows="13" placeholder="Paste JSON-RPC 2.0 request payload..."></textarea>
+            </label>
+            <div class="field">
+              <span>Validation &amp; Simulated Standby Response</span>
+              <div class="code-panel" style="margin: 0; height: 100%;">
+                <div class="code-head">
+                  <span id="mcp-response-meta">JSON-RPC 2.0 Preview</span>
+                  <button type="button" id="btn-copy-mcp-response" class="btn-copy">Copy JSON</button>
+                </div>
+                <pre style="margin: 0; max-height: 280px; overflow: auto;"><code id="mcp-response-output"></code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-row diff-stats" aria-live="polite">
+          <div class="stat-card">
+            <span class="stat-value" id="mcp-stat-status">VALID</span>
+            <span class="stat-label">Payload Status</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="mcp-stat-code">OK</span>
+            <span class="stat-label">JSON-RPC Code</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="mcp-stat-charge">$0.002</span>
+            <span class="stat-label">PPE Charge Impact</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="mcp-stat-method">tools/call</span>
+            <span class="stat-label">MCP Method</span>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top: 1.15rem;">
+          <div class="diff-list-head">
+            <h3>Standby MCP Error-Code Reference</h3>
+            <a class="btn btn-secondary" href="./quickstart.html">Open Run &amp; MCP Builder</a>
+          </div>
+          <ul class="change-list">
+            <li class="change-item change-breaking">
+              <code class="change-type">-32029</code>
+              <span class="change-detail">Rate or session cap reached (10 calls/min or 50 calls/session). Rejected before <code>Actor.charge()</code> ($0.000 billed). Wait <code>retryAfterSeconds</code> or start a new session when <code>sessionLimitReached: true</code>.</span>
+            </li>
+            <li class="change-item change-breaking">
+              <code class="change-type">-32002</code>
+              <span class="change-detail">Unknown tool or resource not found on the Standby <code>/mcp</code> endpoint. Call <code>tools/list</code> to verify exact tool names. Rejected before <code>Actor.charge()</code> ($0.000 billed).</span>
+            </li>
+            <li class="change-item change-breaking">
+              <code class="change-type">-32602</code>
+              <span class="change-detail">Invalid params (Zod schema mismatch or SSRF-blocked private/localhost URL). Rejected before <code>Actor.charge()</code> ($0.000 billed).</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="mcp-config-builder" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Multi-IDE MCP Config &amp; Client Snippet Builder</h2>
+          <p>
+            Generate ready-to-paste Streamable HTTP MCP configs for Claude Code, Cursor, Windsurf, VS Code, and Cline using <code>&lt;APIFY_TOKEN&gt;</code> placeholders (100% client-side, zero secrets).
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left">
+              <label class="field" style="min-width: 240px;">
+                <span>IDE / AI Client</span>
+                <select id="mcp-client-select">
+                  <option value="claude" selected>Claude Code (.mcp.json + CLI)</option>
+                  <option value="cursor">Cursor (.cursor/mcp.json)</option>
+                  <option value="windsurf">Windsurf (mcp_config.json)</option>
+                  <option value="vscode">VS Code (.vscode/mcp.json)</option>
+                  <option value="cline">Cline (cline_mcp_settings.json)</option>
+                </select>
+              </label>
+              <button type="button" id="btn-mcp-select-all" class="btn btn-secondary">Select All 5</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <button type="button" id="btn-copy-client-config" class="btn-copy">Copy Config JSON</button>
+              <button type="button" id="btn-copy-client-cli" class="btn-copy">Copy CLI Snippet</button>
+            </div>
+          </div>
+
+          <div id="mcp-config-error" class="error-banner" role="alert" hidden></div>
+
+          <div id="mcp-actor-checkboxes" style="display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin: 0.85rem 0 1rem;">
+            <label style="display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer;">
+              <input type="checkbox" name="mcp-actor-slug" value="shopify-catalog-techstack-mcp" checked>
+              <code>shopify-catalog-techstack-mcp</code>
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer;">
+              <input type="checkbox" name="mcp-actor-slug" value="saas-pricing-changelog-monitor" checked>
+              <code>saas-pricing-changelog-monitor</code>
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer;">
+              <input type="checkbox" name="mcp-actor-slug" value="openapi-docs-diff-mcp" checked>
+              <code>openapi-docs-diff-mcp</code>
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer;">
+              <input type="checkbox" name="mcp-actor-slug" value="status-page-sla-monitor" checked>
+              <code>status-page-sla-monitor</code>
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer;">
+              <input type="checkbox" name="mcp-actor-slug" value="regulatory-feed-structurer" checked>
+              <code>regulatory-feed-structurer</code>
+            </label>
+          </div>
+
+          <div class="diff-results-grid">
+            <div class="code-panel" style="margin: 0;">
+              <div class="code-head">
+                <span>Save to: <code id="mcp-config-filepath">.mcp.json</code></span>
+                <span id="mcp-config-count">5 servers</span>
+              </div>
+              <pre style="margin: 0; max-height: 320px; overflow: auto;"><code id="mcp-config-output"></code></pre>
+            </div>
+
+            <div class="code-panel" style="margin: 0;">
+              <div class="code-head">
+                <span id="mcp-cli-label">CLI / Health Check Snippet</span>
+                <span>Bearer Auth</span>
+              </div>
+              <pre style="margin: 0; max-height: 320px; overflow: auto;"><code id="mcp-cli-output"></code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="mcp-curl-builder" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>1-Click Standby MCP JSON-RPC Curl &amp; Fetch Builder</h2>
+          <p>
+            Pick any of the 15 tools across all 5 Standby MCP Actors to generate ready-to-run <code>curl</code> and Node.js <code>fetch()</code> <code>tools/call</code> snippets using <code>Authorization: Bearer &lt;APIFY_TOKEN&gt;</code>.
+          </p>
+        </div>
+
+        <div id="mcp-preset-bar" class="panel" style="margin-bottom: 1.25rem;">
+          <div class="diff-list-head">
+            <div>
+              <h3 style="margin: 0;">Standby MCP Presets &amp; 256 MB Launch Bar</h3>
+              <p class="calc-note" style="margin: 0.25rem 0 0;">Load a Standby MCP preset, check live PPE cost ($0.002-$0.003/call, 256 MB / 0.25 CU), or open the Actor on Apify at 256 MB.</p>
+            </div>
+            <span class="badge">256 MB (0.25 CU)</span>
+          </div>
+
+          <div class="preset-row" aria-label="Standby MCP presets" style="margin-top: 0.85rem;">
+            <button type="button" class="tab-btn active" data-mcp-preset="openapi-diff">OpenAPI Diff (openapi-docs-diff-mcp)</button>
+            <button type="button" class="tab-btn" data-mcp-preset="saas-pricing">SaaS Pricing Diff (saas-pricing-changelog-monitor)</button>
+            <button type="button" class="tab-btn" data-mcp-preset="shopify-catalog">Shopify Catalog (shopify-catalog-techstack-mcp)</button>
+          </div>
+
+          <div id="mcp-preset-meta" class="actor-meta" style="margin-top: 0.75rem;" aria-live="polite"></div>
+
+          <div class="hero-actions" style="margin-top: 0.85rem; margin-bottom: 0;">
+            <a id="mcp-preset-run-link" class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a id="mcp-preset-builder-link" class="btn btn-secondary" href="./quickstart.html?actor=openapi-docs-diff-mcp">Run Builder</a>
+            <button type="button" id="mcp-preset-copy-curl" class="btn btn-ghost">Copy MCP curl</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left">
+              <label class="field" style="min-width: 240px;">
+                <span>Actor</span>
+                <select id="curl-actor-select">
+                  <option value="all" selected>All 5 Actors (15 tools)</option>
+                  <option value="shopify-catalog-techstack-mcp">shopify-catalog-techstack-mcp</option>
+                  <option value="saas-pricing-changelog-monitor">saas-pricing-changelog-monitor</option>
+                  <option value="openapi-docs-diff-mcp">openapi-docs-diff-mcp</option>
+                  <option value="status-page-sla-monitor">status-page-sla-monitor</option>
+                  <option value="regulatory-feed-structurer">regulatory-feed-structurer</option>
+                </select>
+              </label>
+              <label class="field" style="min-width: 260px;">
+                <span>MCP Tool (<code>tools/call</code>)</span>
+                <select id="curl-tool-select">
+                  <option value="get_shopify_catalog" selected>get_shopify_catalog</option>
+                  <option value="detect_shopify_stack">detect_shopify_stack</option>
+                  <option value="compare_shopify_catalog_summary">compare_shopify_catalog_summary</option>
+                  <option value="check_saas_pricing">check_saas_pricing</option>
+                  <option value="check_saas_changelog">check_saas_changelog</option>
+                  <option value="diff_pricing_snapshots">diff_pricing_snapshots</option>
+                  <option value="diff_openapi_specs">diff_openapi_specs</option>
+                  <option value="summarize_openapi_spec">summarize_openapi_spec</option>
+                  <option value="check_openapi_breaking_changes">check_openapi_breaking_changes</option>
+                  <option value="check_status_page">check_status_page</option>
+                  <option value="get_status_incidents">get_status_incidents</option>
+                  <option value="diff_status_snapshot">diff_status_snapshot</option>
+                  <option value="fetch_federal_register">fetch_federal_register</option>
+                  <option value="fetch_sec_edgar_filings">fetch_sec_edgar_filings</option>
+                  <option value="diff_regulatory_feeds">diff_regulatory_feeds</option>
+                </select>
+              </label>
+              <button type="button" id="btn-curl-reset-args" class="btn btn-secondary">Reset Sample Args</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <button type="button" id="btn-copy-curl-snippet" class="btn-copy">Copy curl</button>
+              <button type="button" id="btn-copy-fetch-snippet" class="btn-copy">Copy fetch()</button>
+            </div>
+          </div>
+
+          <div id="curl-builder-error" class="error-banner" role="alert" hidden></div>
+
+          <label class="field" style="margin-top: 0.75rem;">
+            <span>Tool Arguments JSON (<code>params.arguments</code>)</span>
+            <textarea id="curl-args-json" class="diff-textarea" spellcheck="false" rows="5" placeholder='{"storeUrl": "https://www.allbirds.com"}'></textarea>
+          </label>
+
+          <div class="stats-row diff-stats" aria-live="polite" style="margin-top: 0.85rem;">
+            <div class="stat-card">
+              <span class="stat-value" id="curl-stat-actor">shopify-catalog-techstack-mcp</span>
+              <span class="stat-label">Target Standby Actor</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="curl-stat-price">$0.002</span>
+              <span class="stat-label">PPE Charge / Call</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="curl-stat-rate">10/min | 50/sess</span>
+              <span class="stat-label">-32029 Rate Guard</span>
+            </div>
+          </div>
+
+          <div class="diff-results-grid" style="margin-top: 1rem;">
+            <div class="code-panel" style="margin: 0;">
+              <div class="code-head">
+                <span>Standby <code>curl</code> (<code>tools/call</code>)</span>
+                <span>Bearer &lt;APIFY_TOKEN&gt;</span>
+              </div>
+              <pre style="margin: 0; max-height: 320px; overflow: auto;"><code id="curl-snippet-output"></code></pre>
+            </div>
+
+            <div class="code-panel" style="margin: 0;">
+              <div class="code-head">
+                <span>Node.js <code>fetch()</code> (<code>tools/call</code>)</span>
+                <span>-32029 Guard Aware</span>
+              </div>
+              <pre style="margin: 0; max-height: 320px; overflow: auto;"><code id="fetch-snippet-output"></code></pre>
+            </div>
+          </div>
+
+          <p class="calc-note" style="margin-top: 0.9rem; margin-bottom: 0;">
+            Rate guard note: Standby MCP servers enforce 10 calls/min and 50 calls/session per container. Calls blocked with JSON-RPC <code>-32029</code> return <code>retryAfterSeconds</code> or <code>sessionLimitReached: true</code> before <code>Actor.charge()</code> runs ($0.000 billed).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="error-troubleshooting" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Standby MCP &amp; REST Error-Code Troubleshooting Matrix</h2>
+          <p>
+            Diagnose JSON-RPC <code>-32029</code>, <code>-32002</code>, <code>-32602</code>, <code>SSRF_BLOCKED</code>, and HTTP <code>401/403</code> Bearer errors with zero-charge guard details and 1-click <code>/health</code> + <code>memory=256</code> diagnostic curls.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left">
+              <label class="field" style="min-width: 240px;">
+                <span>Target Actor</span>
+                <select id="err-actor-select">
+                  <option value="shopify-catalog-techstack-mcp" selected>shopify-catalog-techstack-mcp</option>
+                  <option value="saas-pricing-changelog-monitor">saas-pricing-changelog-monitor</option>
+                  <option value="openapi-docs-diff-mcp">openapi-docs-diff-mcp</option>
+                  <option value="status-page-sla-monitor">status-page-sla-monitor</option>
+                  <option value="regulatory-feed-structurer">regulatory-feed-structurer</option>
+                </select>
+              </label>
+              <label class="field" style="min-width: 220px;">
+                <span>Error Category</span>
+                <select id="err-filter-select">
+                  <option value="all" selected>All Errors (5)</option>
+                  <option value="jsonrpc">JSON-RPC (-32029, -32002, -32602)</option>
+                  <option value="ssrf">SSRF &amp; Input Guard</option>
+                  <option value="auth">HTTP 401 / 403 Auth</option>
+                </select>
+              </label>
+            </div>
+            <div class="diff-toolbar-right">
+              <a id="err-diag-run-link" class="btn btn-secondary" href="https://apify.com/thienphucnt/shopify-catalog-techstack-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run at 256 MB</a>
+              <button type="button" id="btn-copy-err-diag" class="btn-copy">Copy Diagnostic curl</button>
+            </div>
+          </div>
+
+          <ul id="error-matrix-list" class="change-list" style="margin-top: 1rem;" aria-live="polite"></ul>
+
+          <div class="code-panel" style="margin-top: 1rem; margin-bottom: 0;">
+            <div class="code-head">
+              <span id="err-diag-meta">Diagnostic curl (/health + memory=256)</span>
+              <span>Bearer &lt;APIFY_TOKEN&gt;</span>
+            </div>
+            <pre style="margin: 0; max-height: 260px; overflow: auto;"><code id="err-diag-curl"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="mcp-rate-budget" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>5-Actor Standby MCP Health &amp; Rate-Limit Budget Calculator</h2>
+          <p>
+            Model E1-015 sliding-window rate limits (<code>MCP_MAX_CALLS_PER_MINUTE=10</code>, <code>MCP_MAX_CALLS_PER_SESSION=50</code>), per-tool Pay-Per-Event pricing across all 5 Actors, and 256 MB (0.25 CU) Standby container compute cost.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left">
+              <label class="field" style="min-width: 240px;">
+                <span>Standby Actor</span>
+                <select id="budget-actor-select">
+                  <option value="shopify-catalog-techstack-mcp" selected>shopify-catalog-techstack-mcp</option>
+                  <option value="saas-pricing-changelog-monitor">saas-pricing-changelog-monitor</option>
+                  <option value="openapi-docs-diff-mcp">openapi-docs-diff-mcp</option>
+                  <option value="status-page-sla-monitor">status-page-sla-monitor</option>
+                  <option value="regulatory-feed-structurer">regulatory-feed-structurer</option>
+                </select>
+              </label>
+              <label class="field" style="min-width: 240px;">
+                <span>MCP Tool</span>
+                <select id="budget-tool-select">
+                  <option value="get_shopify_catalog" selected>get_shopify_catalog ($0.002)</option>
+                </select>
+              </label>
+            </div>
+            <div class="diff-toolbar-right">
+              <button type="button" id="btn-budget-reset" class="btn btn-secondary">Reset E1-015 Defaults</button>
+              <a id="budget-run-link" class="btn btn-ghost" href="https://apify.com/thienphucnt/shopify-catalog-techstack-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run at 256 MB</a>
+              <button type="button" id="btn-copy-budget-summary" class="btn-copy">Copy Budget &amp; /health</button>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Calls per Minute (Burst Rate)</span>
+              <input id="budget-calls-per-min" type="number" min="1" max="120" value="6">
+            </label>
+            <label class="field">
+              <span>Total Calls per Session</span>
+              <input id="budget-calls-per-session" type="number" min="1" max="500" value="25">
+            </label>
+            <label class="field">
+              <span>Sessions per Day</span>
+              <input id="budget-sessions-per-day" type="number" min="1" max="1000" value="4">
+            </label>
+            <label class="field">
+              <span>Avg Seconds per Call</span>
+              <input id="budget-avg-seconds" type="number" min="0.5" max="60" step="0.5" value="2">
+            </label>
+            <label class="field">
+              <span><code>MCP_MAX_CALLS_PER_MINUTE</code> (0 = off)</span>
+              <input id="budget-max-per-min" type="number" min="0" max="120" value="10">
+            </label>
+            <label class="field">
+              <span><code>MCP_MAX_CALLS_PER_SESSION</code> (0 = off)</span>
+              <input id="budget-max-per-session" type="number" min="0" max="500" value="50">
+            </label>
+          </div>
+
+          <div class="stats-row diff-stats" aria-live="polite" style="margin-top: 1rem;">
+            <div class="stat-card">
+              <span class="stat-value" id="budget-stat-guard">OK</span>
+              <span class="stat-label">E1-015 Rate Guard</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="budget-stat-ppe">$0.60</span>
+              <span class="stat-label">30-Day PPE Cost</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="budget-stat-compute">$0.13</span>
+              <span class="stat-label">30-Day 256 MB Compute</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="budget-stat-total">$0.73</span>
+              <span class="stat-label">30-Day Total Estimate</span>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem; margin-bottom: 0;">
+            <div class="code-head">
+              <span id="budget-summary-meta">256 MB Standby Budget &amp; /health Check</span>
+              <span>Zero-Charge -32029 Guard</span>
+            </div>
+            <pre style="margin: 0; max-height: 260px; overflow: auto;"><code id="budget-summary-output"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-issue-archive-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>8. Regulatory Feed Issue &amp; Status SLA Archive CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n commands for <code>regulatory-feed-github-issue.json</code> and <code>status-page-sla-json-archive-commit.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Regulatory Feed and Status SLA Archive CI presets">
+              <button type="button" class="tab-btn active" data-riaci-preset="reg-sec">SEC EDGAR + FedReg Issue</button>
+              <button type="button" class="tab-btn" data-riaci-preset="reg-fed">Federal Register Only</button>
+              <button type="button" class="tab-btn" data-riaci-preset="sla-archive">Status SLA Archive CI</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="riaci-mode">
+                <option value="regulatory-feed">Regulatory Feed to GitHub Issue (regulatory-feed-github-issue.json)</option>
+                <option value="status-sla-archive">Status Page SLA JSON Archive (status-page-sla-json-archive-commit.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Agency Slug or Status Page URL</span>
+              <input id="riaci-target" type="text" spellcheck="false" value="securities-and-exchange-commission" placeholder="securities-and-exchange-commission or https://www.githubstatus.com/api/v2/summary.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>SEC CIKs (comma-separated) or Include Resolved (true/false)</span>
+              <input id="riaci-ciks" type="text" spellcheck="false" value="0000320193" placeholder="0000320193 or true">
+            </label>
+            <label class="field">
+              <span>Max Items (Regulatory Feed)</span>
+              <input id="riaci-limit" type="number" min="1" max="200" step="1" value="20">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Archive Commit Mode (<code>status-page-sla-json-archive-commit.yml</code>)</span>
+              <select id="riaci-commit-mode">
+                <option value="changes-only">changes-only (Commit when SLA snapshot changes)</option>
+                <option value="always">always (Commit every scheduled run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="riaci-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Snapshot Path (Status SLA Archive Workflow)</span>
+              <input id="riaci-snapshot-path" type="text" spellcheck="false" value="snapshots/status-page-sla-snapshot.json" placeholder="snapshots/status-page-sla-snapshot.json">
+            </label>
+          </div>
+
+          <p id="riaci-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="riaci-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="riaci-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="riaci-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="riaci-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="riaci-ci-label">n8n workflow: regulatory-feed-github-issue.json + gh issue list</span>
+              <button type="button" class="btn-copy" id="riaci-copy-ci">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="riaci-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://apify.com/thienphucnt/status-page-sla-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run Status SLA Actor (256 MB)</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-github-issue.json" target="_blank" rel="noopener noreferrer">View n8n Regulatory JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/status-page-sla-json-archive-commit.yml" target="_blank" rel="noopener noreferrer">View SLA Archive YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="status-notion-issue-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>9. Status Page SLA Notion Sync &amp; Issue Digest CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>status-page-sla-notion-database.json</code> and <code>status-page-sla-issue-digest.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Status Page SLA Notion Sync and Issue Digest CI presets">
+              <button type="button" class="tab-btn active" data-sla-nici-preset="notion-github">GitHub Status -&gt; Notion</button>
+              <button type="button" class="tab-btn" data-sla-nici-preset="notion-cloudflare">Cloudflare -&gt; Notion</button>
+              <button type="button" class="tab-btn" data-sla-nici-preset="issue-digest">Issue Digest CI</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="sla-nici-mode">
+                <option value="status-notion">Status Page SLA to Notion Database (status-page-sla-notion-database.json)</option>
+                <option value="status-issue">Status Page SLA GitHub Issue Digest (status-page-sla-issue-digest.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public Status Page or RSS/Atom URL (<code>statusUrls</code>)</span>
+              <input id="sla-nici-url" type="url" spellcheck="false" value="https://www.githubstatus.com/api/v2/summary.json" placeholder="https://www.githubstatus.com/api/v2/summary.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Snapshot Store Key (<code>snapshotStoreKey</code>)</span>
+              <input id="sla-nici-store-key" type="text" spellcheck="false" value="STATUS_SNAPSHOTS" placeholder="STATUS_SNAPSHOTS">
+            </label>
+            <label class="field">
+              <span>Issue Mode (<code>status-page-sla-issue-digest.yml</code>)</span>
+              <select id="sla-nici-issue-mode">
+                <option value="always">always (Open or update digest issue every run)</option>
+                <option value="changes-only">changes-only (Update issue only on status changes or active incidents)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="sla-nici-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>GitHub Issue Label (<code>issue_label</code>)</span>
+              <input id="sla-nici-issue-label" type="text" spellcheck="false" value="sla-watch" placeholder="sla-watch">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>Resolved Incidents in SLA Metrics</span>
+              <span style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0;">
+                <input type="checkbox" id="sla-nici-include-resolved">
+                <span>Include resolved incidents (<code>includeResolved=true</code>)</span>
+              </span>
+            </label>
+          </div>
+
+          <p id="sla-nici-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="sla-nici-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-nici-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="sla-nici-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-nici-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="sla-nici-ci-label">n8n workflow: status-page-sla-notion-database.json (Notion API 2022-06-28)</span>
+              <button type="button" class="btn-copy" id="sla-nici-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="sla-nici-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/status-page-sla-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run Status SLA Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/status-page-sla-notion-database.json" target="_blank" rel="noopener noreferrer">View n8n Notion JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/status-page-sla-issue-digest.yml" target="_blank" rel="noopener noreferrer">View SLA Issue Digest YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="status-linear-pr-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>10. Status Page SLA Linear Sync &amp; PR Summary CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>status-page-sla-linear-issue.json</code> and <code>status-page-sla-pr-summary.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Status Page SLA Linear Sync and PR Summary CI presets">
+              <button type="button" class="tab-btn active" data-sla-lpc-preset="linear-github">GitHub Status -&gt; Linear</button>
+              <button type="button" class="tab-btn" data-sla-lpc-preset="linear-cloudflare">Cloudflare -&gt; Linear</button>
+              <button type="button" class="tab-btn" data-sla-lpc-preset="pr-summary-ci">PR Summary CI</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="sla-lpc-mode">
+                <option value="status-linear">Status Page SLA to Linear Issue (status-page-sla-linear-issue.json)</option>
+                <option value="status-pr-summary">Status Page SLA PR Summary (status-page-sla-pr-summary.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public Status Page or RSS/Atom URL (<code>statusUrls</code>)</span>
+              <input id="sla-lpc-url" type="url" spellcheck="false" value="https://www.githubstatus.com/api/v2/summary.json" placeholder="https://www.githubstatus.com/api/v2/summary.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Snapshot Store Key (<code>snapshotStoreKey</code>)</span>
+              <input id="sla-lpc-store-key" type="text" spellcheck="false" value="STATUS_LINEAR_SNAPSHOTS" placeholder="STATUS_LINEAR_SNAPSHOTS">
+            </label>
+            <label class="field">
+              <span>PR Comment Mode (<code>status-page-sla-pr-summary.yml</code>)</span>
+              <select id="sla-lpc-comment-mode">
+                <option value="always">always (Upsert PR summary comment on every run)</option>
+                <option value="changes-only">changes-only (Upsert comment only on status changes or active incidents)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="sla-lpc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>SLA Options &amp; CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-lpc-include-resolved">
+                  <span><code>includeResolved=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-lpc-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="sla-lpc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="sla-lpc-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-lpc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="sla-lpc-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-lpc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="sla-lpc-ci-label">n8n workflow: status-page-sla-linear-issue.json (Linear GraphQL API)</span>
+              <button type="button" class="btn-copy" id="sla-lpc-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="sla-lpc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/status-page-sla-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run Status SLA Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/status-page-sla-linear-issue.json" target="_blank" rel="noopener noreferrer">View Linear n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/status-page-sla-pr-summary.yml" target="_blank" rel="noopener noreferrer">View PR Summary YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="status-jira-release-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>11. Status Page SLA Jira Sync &amp; Release Gate CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>status-page-sla-jira-issue.json</code> and <code>status-page-sla-release-gate.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Status Page SLA Jira Sync and Release Gate CI presets">
+              <button type="button" class="tab-btn active" data-sla-jrc-preset="jira-github">GitHub Status -&gt; Jira</button>
+              <button type="button" class="tab-btn" data-sla-jrc-preset="jira-cloudflare">Cloudflare -&gt; Jira</button>
+              <button type="button" class="tab-btn" data-sla-jrc-preset="release-gate-ci">Release Gate CI</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="sla-jrc-mode">
+                <option value="status-jira">Status Page SLA to Jira Cloud Issue (status-page-sla-jira-issue.json)</option>
+                <option value="status-release-gate">Status Page SLA Release Gate (status-page-sla-release-gate.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public Status Page or RSS/Atom URL (<code>statusUrls</code>)</span>
+              <input id="sla-jrc-url" type="url" spellcheck="false" value="https://www.githubstatus.com/api/v2/summary.json" placeholder="https://www.githubstatus.com/api/v2/summary.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Snapshot Store Key (<code>snapshotStoreKey</code>)</span>
+              <input id="sla-jrc-store-key" type="text" spellcheck="false" value="STATUS_SLA_JIRA_SNAPSHOTS" placeholder="STATUS_SLA_JIRA_SNAPSHOTS">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="sla-jrc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>SLA Options &amp; Release Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-jrc-include-resolved">
+                  <span><code>includeResolved=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-jrc-fail-degraded" checked>
+                  <span><code>fail_on_degraded=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="sla-jrc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="sla-jrc-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-jrc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="sla-jrc-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-jrc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="sla-jrc-ci-label">n8n workflow: status-page-sla-jira-issue.json (Jira Cloud REST API v3)</span>
+              <button type="button" class="btn-copy" id="sla-jrc-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="sla-jrc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/status-page-sla-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run Status SLA Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/status-page-sla-jira-issue.json" target="_blank" rel="noopener noreferrer">View Jira n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/status-page-sla-release-gate.yml" target="_blank" rel="noopener noreferrer">View Release Gate YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="status-pagerduty-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>12. Status Page SLA PagerDuty Incident &amp; CI Alert Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>status-page-sla-pagerduty.json</code> and <code>status-page-sla-pagerduty.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Status Page SLA PagerDuty Incident and CI Alert presets">
+              <button type="button" class="tab-btn active" data-sla-pd-preset="pd-github">GitHub Status -&gt; PagerDuty</button>
+              <button type="button" class="tab-btn" data-sla-pd-preset="pd-cloudflare">Cloudflare -&gt; PagerDuty</button>
+              <button type="button" class="tab-btn" data-sla-pd-preset="pd-ci-gate">CI Alert + Fail Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="sla-pd-mode">
+                <option value="status-pagerduty">Status Page SLA to PagerDuty Incident (status-page-sla-pagerduty.json)</option>
+                <option value="status-pagerduty-ci">Status Page SLA PagerDuty CI Alert (status-page-sla-pagerduty.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public Status Page or RSS/Atom URL (<code>statusUrls</code>)</span>
+              <input id="sla-pd-url" type="url" spellcheck="false" value="https://www.githubstatus.com/api/v2/summary.json" placeholder="https://www.githubstatus.com/api/v2/summary.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="sla-pd-alert-mode">
+                <option value="degraded-only">degraded-only (trigger on degraded/outage)</option>
+                <option value="always">always (trigger test or heartbeat incident)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>PagerDuty Severity (<code>severity</code>)</span>
+              <select id="sla-pd-severity">
+                <option value="critical">critical</option>
+                <option value="error">error</option>
+                <option value="warning">warning</option>
+                <option value="info">info</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="sla-pd-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>SLA Options &amp; CI Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-pd-include-resolved" checked>
+                  <span><code>includeResolved=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-pd-fail-degraded">
+                  <span><code>fail_on_degraded=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="sla-pd-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="sla-pd-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-pd-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="sla-pd-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-pd-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="sla-pd-ci-label">n8n workflow: status-page-sla-pagerduty.json (PagerDuty Events API v2)</span>
+              <button type="button" class="btn-copy" id="sla-pd-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="sla-pd-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/status-page-sla-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run Status SLA Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/status-page-sla-pagerduty.json" target="_blank" rel="noopener noreferrer">View PagerDuty n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/status-page-sla-pagerduty.yml" target="_blank" rel="noopener noreferrer">View PagerDuty CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="status-airtable-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>13. Status Page SLA Airtable Sync &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>status-page-sla-airtable.json</code> and <code>status-page-sla-airtable.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Status Page SLA Airtable Sync and CI presets">
+              <button type="button" class="tab-btn active" data-sla-at-preset="at-github">GitHub Status -&gt; Airtable</button>
+              <button type="button" class="tab-btn" data-sla-at-preset="at-cloudflare">Cloudflare -&gt; Airtable (Always)</button>
+              <button type="button" class="tab-btn" data-sla-at-preset="at-ci-gate">CI Sync + Fail Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="sla-at-mode">
+                <option value="status-airtable">Status Page SLA to Airtable Record (status-page-sla-airtable.json)</option>
+                <option value="status-airtable-ci">GitHub Actions Status Page SLA Airtable Sync (status-page-sla-airtable.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public Status Page or RSS/Atom URL (<code>statusUrls</code>)</span>
+              <input id="sla-at-url" type="url" spellcheck="false" value="https://www.githubstatus.com/api/v2/summary.json" placeholder="https://www.githubstatus.com/api/v2/summary.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Airtable Table Name (<code>airtable_table_name</code>)</span>
+              <input id="sla-at-table-name" type="text" spellcheck="false" value="Status Page SLA" placeholder="Status Page SLA">
+            </label>
+            <label class="field">
+              <span>Sync Mode (<code>sync_mode</code>)</span>
+              <select id="sla-at-sync-mode">
+                <option value="degraded-only">degraded-only (create record on degraded/outage)</option>
+                <option value="always">always (create summary record on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="sla-at-snapshot-key" type="text" spellcheck="false" value="STATUS_AIRTABLE_SNAPSHOTS" placeholder="STATUS_AIRTABLE_SNAPSHOTS">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="sla-at-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Incidents (<code>maxIncidents</code>)</span>
+              <input id="sla-at-max-incidents" type="number" min="1" max="100" value="20">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>SLA Options &amp; CI Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-at-include-resolved">
+                  <span><code>includeResolved=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-at-fail-degraded">
+                  <span><code>fail_on_degraded=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="sla-at-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="sla-at-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-at-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="sla-at-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-at-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="sla-at-ci-label">n8n workflow: status-page-sla-airtable.json (Airtable REST API v0)</span>
+              <button type="button" class="btn-copy" id="sla-at-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="sla-at-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/status-page-sla-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run Status SLA Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/status-page-sla-airtable.json" target="_blank" rel="noopener noreferrer">View Airtable n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/status-page-sla-airtable.yml" target="_blank" rel="noopener noreferrer">View Airtable CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="status-datadog-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>14. Status Page SLA Datadog Event &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>status-page-sla-datadog.json</code> and <code>status-page-sla-datadog.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Status Page SLA Datadog Event and CI presets">
+              <button type="button" class="tab-btn active" data-sla-dd-preset="dd-github">GitHub Status -&gt; Datadog</button>
+              <button type="button" class="tab-btn" data-sla-dd-preset="dd-cloudflare">Cloudflare -&gt; Datadog (Always)</button>
+              <button type="button" class="tab-btn" data-sla-dd-preset="dd-ci-gate">CI Event + Fail Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="sla-dd-mode">
+                <option value="status-datadog">Status Page SLA to Datadog Event (status-page-sla-datadog.json)</option>
+                <option value="status-datadog-ci">GitHub Actions Status Page SLA Datadog Event (status-page-sla-datadog.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public Status Page or RSS/Atom URL (<code>statusUrls</code>)</span>
+              <input id="sla-dd-url" type="url" spellcheck="false" value="https://www.githubstatus.com/api/v2/summary.json" placeholder="https://www.githubstatus.com/api/v2/summary.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="sla-dd-alert-mode">
+                <option value="degraded-only">degraded-only (post event on degraded/outage)</option>
+                <option value="always">always (post summary event on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Datadog Priority (<code>priority</code>)</span>
+              <select id="sla-dd-priority">
+                <option value="normal">normal</option>
+                <option value="low">low</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="sla-dd-snapshot-key" type="text" spellcheck="false" value="STATUS_DATADOG_SNAPSHOTS" placeholder="STATUS_DATADOG_SNAPSHOTS">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="sla-dd-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Incidents (<code>maxIncidents</code>)</span>
+              <input id="sla-dd-max-incidents" type="number" min="1" max="100" value="20">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>SLA Options &amp; CI Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-dd-include-resolved" checked>
+                  <span><code>includeResolved=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-dd-fail-degraded">
+                  <span><code>fail_on_degraded=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="sla-dd-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="sla-dd-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-dd-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="sla-dd-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-dd-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="sla-dd-ci-label">n8n workflow: status-page-sla-datadog.json (Datadog Events API v1)</span>
+              <button type="button" class="btn-copy" id="sla-dd-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="sla-dd-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/status-page-sla-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run Status SLA Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/status-page-sla-datadog.json" target="_blank" rel="noopener noreferrer">View Datadog n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/status-page-sla-datadog.yml" target="_blank" rel="noopener noreferrer">View Datadog CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="status-opsgenie-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>15. Status Page SLA Opsgenie Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>status-page-sla-opsgenie.json</code> and <code>status-page-sla-opsgenie.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Status Page SLA Opsgenie Alert and CI presets">
+              <button type="button" class="tab-btn active" data-sla-og-preset="og-github">GitHub Status -&gt; Opsgenie</button>
+              <button type="button" class="tab-btn" data-sla-og-preset="og-cloudflare">Cloudflare -&gt; Opsgenie (Always)</button>
+              <button type="button" class="tab-btn" data-sla-og-preset="og-ci-gate">CI Alert + Fail Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="sla-og-mode">
+                <option value="status-opsgenie">Status Page SLA to Opsgenie Alert (status-page-sla-opsgenie.json)</option>
+                <option value="status-opsgenie-ci">GitHub Actions Status Page SLA Opsgenie Alert (status-page-sla-opsgenie.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public Status Page or RSS/Atom URL (<code>statusUrls</code>)</span>
+              <input id="sla-og-url" type="url" spellcheck="false" value="https://www.githubstatus.com/api/v2/summary.json" placeholder="https://www.githubstatus.com/api/v2/summary.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="sla-og-alert-mode">
+                <option value="degraded-only">degraded-only (create alert on degraded/outage)</option>
+                <option value="always">always (create summary alert on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Opsgenie Priority (<code>priority</code>)</span>
+              <select id="sla-og-priority">
+                <option value="P1">P1 (Critical)</option>
+                <option value="P2" selected>P2 (High)</option>
+                <option value="P3">P3 (Moderate)</option>
+                <option value="P4">P4 (Low)</option>
+                <option value="P5">P5 (Informational)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="sla-og-snapshot-key" type="text" spellcheck="false" value="STATUS_OPSGENIE_SNAPSHOTS" placeholder="STATUS_OPSGENIE_SNAPSHOTS">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="sla-og-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Incidents (<code>maxIncidents</code>)</span>
+              <input id="sla-og-max-incidents" type="number" min="1" max="100" value="20">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>SLA Options &amp; CI Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-og-include-resolved" checked>
+                  <span><code>includeResolved=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-og-fail-incidents">
+                  <span><code>fail_on_incidents=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="sla-og-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="sla-og-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-og-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="sla-og-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-og-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="sla-og-ci-label">n8n workflow: status-page-sla-opsgenie.json (Opsgenie Alerts API v2)</span>
+              <button type="button" class="btn-copy" id="sla-og-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="sla-og-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/status-page-sla-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run Status SLA Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/status-page-sla-opsgenie.json" target="_blank" rel="noopener noreferrer">View Opsgenie n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/status-page-sla-opsgenie.yml" target="_blank" rel="noopener noreferrer">View Opsgenie CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="status-grafana-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>16. Status Page SLA Grafana Annotation &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>status-page-sla-grafana.json</code> and <code>status-page-sla-grafana.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Status Page SLA Grafana Annotation and CI presets">
+              <button type="button" class="tab-btn active" data-sla-gf-preset="gf-github">GitHub Status -&gt; Grafana</button>
+              <button type="button" class="tab-btn" data-sla-gf-preset="gf-cloudflare">Cloudflare -&gt; Grafana (Always)</button>
+              <button type="button" class="tab-btn" data-sla-gf-preset="gf-ci-gate">CI Annotation + Fail Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="sla-gf-mode">
+                <option value="status-grafana">Status Page SLA to Grafana Annotation (status-page-sla-grafana.json)</option>
+                <option value="status-grafana-ci">GitHub Actions Status Page SLA Grafana Annotation (status-page-sla-grafana.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public Status Page or RSS/Atom URL (<code>statusUrls</code>)</span>
+              <input id="sla-gf-url" type="url" spellcheck="false" value="https://www.githubstatus.com/api/v2/summary.json" placeholder="https://www.githubstatus.com/api/v2/summary.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Annotation Mode (<code>annotation_mode</code>)</span>
+              <select id="sla-gf-annotation-mode">
+                <option value="degraded-only">degraded-only (create annotation on degraded/outage)</option>
+                <option value="always">always (create summary annotation on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Grafana Dashboard UID (<code>GRAFANA_DASHBOARD_UID</code>, optional)</span>
+              <input id="sla-gf-dashboard-uid" type="text" spellcheck="false" value="" placeholder="vendor-sla-uid">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="sla-gf-snapshot-key" type="text" spellcheck="false" value="STATUS_GRAFANA_SNAPSHOTS" placeholder="STATUS_GRAFANA_SNAPSHOTS">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="sla-gf-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Incidents (<code>maxIncidents</code>)</span>
+              <input id="sla-gf-max-incidents" type="number" min="1" max="100" value="20">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>SLA Options &amp; CI Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-gf-include-resolved" checked>
+                  <span><code>includeResolved=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-gf-fail-incidents">
+                  <span><code>fail_on_incidents=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="sla-gf-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="sla-gf-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-gf-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="sla-gf-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-gf-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="sla-gf-ci-label">n8n workflow: status-page-sla-grafana.json (Grafana Annotations API)</span>
+              <button type="button" class="btn-copy" id="sla-gf-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="sla-gf-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/status-page-sla-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run Status SLA Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/status-page-sla-grafana.json" target="_blank" rel="noopener noreferrer">View Grafana n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/status-page-sla-grafana.yml" target="_blank" rel="noopener noreferrer">View Grafana CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="status-gchat-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>17. Status Page SLA Google Chat Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>status-page-sla-gchat.json</code> and <code>status-page-sla-gchat.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Status Page SLA Google Chat Alert and CI presets">
+              <button type="button" class="tab-btn active" data-sla-gc-preset="gc-github">GitHub Status -&gt; Google Chat</button>
+              <button type="button" class="tab-btn" data-sla-gc-preset="gc-cloudflare">Cloudflare -&gt; GChat (Always)</button>
+              <button type="button" class="tab-btn" data-sla-gc-preset="gc-ci-gate">CI GChat + Fail Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="sla-gc-mode">
+                <option value="status-gchat">Status Page SLA to Google Chat (status-page-sla-gchat.json)</option>
+                <option value="status-gchat-ci">GitHub Actions Status Page SLA Google Chat Alert (status-page-sla-gchat.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public Status Page or RSS/Atom URL (<code>statusUrls</code>)</span>
+              <input id="sla-gc-url" type="url" spellcheck="false" value="https://www.githubstatus.com/api/v2/summary.json" placeholder="https://www.githubstatus.com/api/v2/summary.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="sla-gc-alert-mode">
+                <option value="changes-only">changes-only (post when status or incidents change)</option>
+                <option value="degraded-only">degraded-only (post when vendor is degraded)</option>
+                <option value="always">always (post summary message on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="sla-gc-snapshot-key" type="text" spellcheck="false" value="status-page-gchat-snapshots" placeholder="status-page-gchat-snapshots">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="sla-gc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Max Incidents (<code>maxIncidents</code>)</span>
+              <input id="sla-gc-max-incidents" type="number" min="1" max="100" value="20">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>SLA Options &amp; CI Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-gc-include-resolved">
+                  <span><code>includeResolved=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-gc-fail-degraded">
+                  <span><code>fail_on_degraded=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="sla-gc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="sla-gc-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-gc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="sla-gc-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-gc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="sla-gc-ci-label">n8n workflow: status-page-sla-gchat.json (Google Chat Webhook)</span>
+              <button type="button" class="btn-copy" id="sla-gc-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="sla-gc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/status-page-sla-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run Status SLA Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/status-page-sla-gchat.json" target="_blank" rel="noopener noreferrer">View GChat n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/status-page-sla-gchat.yml" target="_blank" rel="noopener noreferrer">View GChat CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="status-telegram-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>18. Status Page SLA Telegram Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>status-page-sla-telegram.json</code> and <code>status-page-sla-telegram.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Status Page SLA Telegram Alert and CI presets">
+              <button type="button" class="tab-btn active" data-sla-tg-preset="tg-github">GitHub Status -&gt; Telegram</button>
+              <button type="button" class="tab-btn" data-sla-tg-preset="tg-cloudflare">Cloudflare -&gt; Telegram (Always)</button>
+              <button type="button" class="tab-btn" data-sla-tg-preset="tg-ci-gate">CI Telegram + Fail Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="sla-tg-mode">
+                <option value="status-telegram">Status Page SLA to Telegram (status-page-sla-telegram.json)</option>
+                <option value="status-telegram-ci">GitHub Actions Status Page SLA Telegram Alert (status-page-sla-telegram.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public Status Page or RSS/Atom URL (<code>statusUrls</code>)</span>
+              <input id="sla-tg-url" type="url" spellcheck="false" value="https://www.githubstatus.com/api/v2/summary.json" placeholder="https://www.githubstatus.com/api/v2/summary.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="sla-tg-alert-mode">
+                <option value="changes-only">changes-only (post when status or incidents change)</option>
+                <option value="degraded-only">degraded-only (post when vendor is degraded)</option>
+                <option value="always">always (post summary message on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="sla-tg-snapshot-key" type="text" spellcheck="false" value="status-page-telegram-snapshots" placeholder="status-page-telegram-snapshots">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="sla-tg-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Max Incidents (<code>maxIncidents</code>)</span>
+              <input id="sla-tg-max-incidents" type="number" min="1" max="100" value="20">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>SLA Options &amp; CI Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-tg-include-resolved">
+                  <span><code>includeResolved=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-tg-fail-degraded">
+                  <span><code>fail_on_degraded=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="sla-tg-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="sla-tg-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-tg-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="sla-tg-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-tg-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="sla-tg-ci-label">n8n workflow: status-page-sla-telegram.json (Telegram Bot API)</span>
+              <button type="button" class="btn-copy" id="sla-tg-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="sla-tg-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/status-page-sla-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run Status SLA Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/status-page-sla-telegram.json" target="_blank" rel="noopener noreferrer">View Telegram n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/status-page-sla-telegram.yml" target="_blank" rel="noopener noreferrer">View Telegram CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="status-resend-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>19. Status Page SLA Resend Email Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>status-page-sla-resend.json</code> and <code>status-page-sla-resend.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Status Page SLA Resend Email Alert and CI presets">
+              <button type="button" class="tab-btn active" data-sla-rs-preset="rs-github">GitHub Status -&gt; Resend</button>
+              <button type="button" class="tab-btn" data-sla-rs-preset="rs-cloudflare">Cloudflare -&gt; Resend (Always)</button>
+              <button type="button" class="tab-btn" data-sla-rs-preset="rs-ci-gate">CI Resend + Fail Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="sla-rs-mode">
+                <option value="status-resend">Status Page SLA to Resend Email (status-page-sla-resend.json)</option>
+                <option value="status-resend-ci">GitHub Actions Status Page SLA Resend Alert (status-page-sla-resend.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public Status Page or RSS/Atom URL (<code>statusUrls</code>)</span>
+              <input id="sla-rs-url" type="url" spellcheck="false" value="https://www.githubstatus.com/api/v2/summary.json" placeholder="https://www.githubstatus.com/api/v2/summary.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="sla-rs-alert-mode">
+                <option value="changes-only">changes-only (send email when status or incidents change)</option>
+                <option value="degraded-only">degraded-only (send email when vendor is degraded)</option>
+                <option value="always">always (send summary email on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="sla-rs-snapshot-key" type="text" spellcheck="false" value="status-page-resend-snapshots" placeholder="status-page-resend-snapshots">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="sla-rs-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Max Incidents (<code>maxIncidents</code>)</span>
+              <input id="sla-rs-max-incidents" type="number" min="1" max="100" value="20">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>SLA Options &amp; CI Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-rs-include-resolved">
+                  <span><code>includeResolved=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-rs-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="sla-rs-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="sla-rs-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-rs-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="sla-rs-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-rs-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="sla-rs-ci-label">n8n workflow: status-page-sla-resend.json (Resend Email API)</span>
+              <button type="button" class="btn-copy" id="sla-rs-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="sla-rs-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/status-page-sla-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run Status SLA Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/status-page-sla-resend.json" target="_blank" rel="noopener noreferrer">View Resend n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/status-page-sla-resend.yml" target="_blank" rel="noopener noreferrer">View Resend CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="shopify-ntfy-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>20. Shopify Catalog ntfy.sh Push Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>shopify-catalog-ntfy.json</code> and <code>shopify-catalog-ntfy.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Shopify Catalog ntfy.sh Push Alert and CI presets">
+              <button type="button" class="tab-btn active" data-shopify-ntfy-preset="shopify-ntfy-allbirds">Allbirds -&gt; ntfy.sh</button>
+              <button type="button" class="tab-btn" data-shopify-ntfy-preset="shopify-ntfy-gymshark">Gymshark -&gt; ntfy.sh (Always)</button>
+              <button type="button" class="tab-btn" data-shopify-ntfy-preset="shopify-ntfy-ci">GitHub Actions Shopify ntfy Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="shopify-ntfy-mode">
+                <option value="shopify-ntfy-n8n">Shopify Catalog to ntfy.sh Push (shopify-catalog-ntfy.json)</option>
+                <option value="shopify-ntfy-ci">GitHub Actions Shopify Catalog ntfy.sh Alert (shopify-catalog-ntfy.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public Shopify Store URL (<code>storeUrls</code>)</span>
+              <input id="shopify-ntfy-url" type="url" spellcheck="false" value="https://allbirds.com" placeholder="https://allbirds.com">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="shopify-ntfy-alert-mode">
+                <option value="discounted-only">discounted-only (push when discounted products are found)</option>
+                <option value="changes-only">changes-only (push on discounts or out-of-stock items)</option>
+                <option value="always">always (push summary on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Products Per Store (<code>maxProductsPerStore</code>)</span>
+              <input id="shopify-ntfy-max-products" type="number" min="1" max="5000" value="50">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="shopify-ntfy-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>Catalog Options &amp; CI Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="shopify-ntfy-tech-stack" checked>
+                  <span><code>includeTechStack=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="shopify-ntfy-collections" checked>
+                  <span><code>includeCollections=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="shopify-ntfy-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="shopify-ntfy-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="shopify-ntfy-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="shopify-ntfy-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="shopify-ntfy-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="shopify-ntfy-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="shopify-ntfy-ci-label">n8n workflow: shopify-catalog-ntfy.json (ntfy.sh Push)</span>
+              <button type="button" class="btn-copy" id="shopify-ntfy-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="shopify-ntfy-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/shopify-catalog-techstack-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run Shopify Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/shopify-catalog-ntfy.json" target="_blank" rel="noopener noreferrer">View ntfy.sh n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/shopify-catalog-ntfy.yml" target="_blank" rel="noopener noreferrer">View ntfy.sh CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="status-mattermost-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>21. Status Page SLA Mattermost Push Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>status-page-sla-mattermost.json</code> and <code>status-page-sla-mattermost.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Status Page SLA Mattermost Alert and CI presets">
+              <button type="button" class="tab-btn active" data-sla-mm-preset="mm-github">GitHub Status -&gt; Mattermost</button>
+              <button type="button" class="tab-btn" data-sla-mm-preset="mm-cloudflare">Cloudflare -&gt; Mattermost (Always)</button>
+              <button type="button" class="tab-btn" data-sla-mm-preset="mm-ci-gate">GitHub Actions Mattermost Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="sla-mm-mode">
+                <option value="status-mattermost-n8n">Status Page SLA to Mattermost Webhook (status-page-sla-mattermost.json)</option>
+                <option value="status-mattermost-ci">GitHub Actions Status Page SLA Mattermost Alert (status-page-sla-mattermost.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public Status Page or RSS/Atom URL (<code>statusUrls</code>)</span>
+              <input id="sla-mm-url" type="url" spellcheck="false" value="https://www.githubstatus.com/api/v2/summary.json" placeholder="https://www.githubstatus.com/api/v2/summary.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="sla-mm-alert-mode">
+                <option value="changes-only">changes-only (post when status or incidents change)</option>
+                <option value="always">always (post summary to Mattermost on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="sla-mm-snapshot-key" type="text" spellcheck="false" value="status-page-sla-mattermost-snapshots" placeholder="status-page-sla-mattermost-snapshots">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="sla-mm-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Max Incidents (<code>maxIncidents</code>)</span>
+              <input id="sla-mm-max-incidents" type="number" min="1" max="100" value="20">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>SLA Options &amp; CI Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-mm-include-resolved">
+                  <span><code>includeResolved=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="sla-mm-fail-incident">
+                  <span><code>fail_on_incident=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="sla-mm-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="sla-mm-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-mm-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="sla-mm-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="sla-mm-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="sla-mm-ci-label">n8n workflow: status-page-sla-mattermost.json (Mattermost Webhook)</span>
+              <button type="button" class="btn-copy" id="sla-mm-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="sla-mm-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/status-page-sla-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run Status SLA Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/status-page-sla-mattermost.json" target="_blank" rel="noopener noreferrer">View Mattermost n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/status-page-sla-mattermost.yml" target="_blank" rel="noopener noreferrer">View Mattermost CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="shopify-zulip-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>22. Shopify Catalog Zulip Stream Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>shopify-catalog-zulip.json</code> and <code>shopify-catalog-zulip.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Shopify Catalog Zulip Stream Alert and CI presets">
+              <button type="button" class="tab-btn active" data-shopify-zulip-preset="shopify-zulip-allbirds">Allbirds -&gt; Zulip</button>
+              <button type="button" class="tab-btn" data-shopify-zulip-preset="shopify-zulip-gymshark">Gymshark -&gt; Zulip (Always)</button>
+              <button type="button" class="tab-btn" data-shopify-zulip-preset="shopify-zulip-ci">GitHub Actions Shopify Zulip Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="shopify-zulip-mode">
+                <option value="shopify-zulip-n8n">Shopify Catalog to Zulip Stream Alert (shopify-catalog-zulip.json)</option>
+                <option value="shopify-zulip-ci">GitHub Actions Shopify Catalog Zulip Alert (shopify-catalog-zulip.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public Shopify Store URL (<code>storeUrls</code>)</span>
+              <input id="shopify-zulip-url" type="url" spellcheck="false" value="https://allbirds.com" placeholder="https://allbirds.com">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="shopify-zulip-alert-mode">
+                <option value="discounted-only">discounted-only (post to Zulip when discounted products are found)</option>
+                <option value="changes-only">changes-only (post on discounts or out-of-stock items)</option>
+                <option value="always">always (post summary to Zulip on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Products Per Store (<code>maxProductsPerStore</code>)</span>
+              <input id="shopify-zulip-max-products" type="number" min="1" max="5000" value="25">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="shopify-zulip-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>Catalog Options &amp; CI Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="shopify-zulip-tech-stack" checked>
+                  <span><code>includeTechStack=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="shopify-zulip-collections" checked>
+                  <span><code>includeCollections=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="shopify-zulip-fail-discounts">
+                  <span><code>fail_on_discounts=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="shopify-zulip-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="shopify-zulip-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="shopify-zulip-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="shopify-zulip-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="shopify-zulip-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="shopify-zulip-ci-label">n8n workflow: shopify-catalog-zulip.json (Zulip Stream Alert)</span>
+              <button type="button" class="btn-copy" id="shopify-zulip-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="shopify-zulip-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/shopify-catalog-techstack-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run Shopify Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/shopify-catalog-zulip.json" target="_blank" rel="noopener noreferrer">View Zulip n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/shopify-catalog-zulip.yml" target="_blank" rel="noopener noreferrer">View Zulip CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="shopify-rocketchat-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>23. Shopify Catalog Rocket.Chat Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>shopify-catalog-rocketchat.json</code> and <code>shopify-catalog-rocketchat.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Shopify Catalog Rocket.Chat Alert and CI presets">
+              <button type="button" class="tab-btn active" data-shopify-rocketchat-preset="shopify-rocketchat-allbirds">Allbirds -&gt; Rocket.Chat</button>
+              <button type="button" class="tab-btn" data-shopify-rocketchat-preset="shopify-rocketchat-gymshark">Gymshark -&gt; Rocket.Chat (Always)</button>
+              <button type="button" class="tab-btn" data-shopify-rocketchat-preset="shopify-rocketchat-ci">GitHub Actions Shopify Rocket.Chat Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="shopify-rocketchat-mode">
+                <option value="shopify-rocketchat-n8n">Shopify Catalog to Rocket.Chat Alert (shopify-catalog-rocketchat.json)</option>
+                <option value="shopify-rocketchat-ci">GitHub Actions Shopify Catalog Rocket.Chat Alert (shopify-catalog-rocketchat.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public Shopify Store URL (<code>storeUrls</code>)</span>
+              <input id="shopify-rocketchat-url" type="url" spellcheck="false" value="https://allbirds.com" placeholder="https://allbirds.com">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="shopify-rocketchat-alert-mode">
+                <option value="discounted-only">discounted-only (post to Rocket.Chat when discounted products are found)</option>
+                <option value="changes-only">changes-only (post on discounts or out-of-stock items)</option>
+                <option value="always">always (post summary to Rocket.Chat on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Products Per Store (<code>maxProductsPerStore</code>)</span>
+              <input id="shopify-rocketchat-max-products" type="number" min="1" max="5000" value="25">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="shopify-rocketchat-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>Catalog Options &amp; CI Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="shopify-rocketchat-tech-stack" checked>
+                  <span><code>includeTechStack=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="shopify-rocketchat-collections" checked>
+                  <span><code>includeCollections=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="shopify-rocketchat-fail-discounts">
+                  <span><code>fail_on_discounts=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="shopify-rocketchat-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="shopify-rocketchat-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="shopify-rocketchat-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="shopify-rocketchat-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="shopify-rocketchat-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="shopify-rocketchat-ci-label">n8n workflow: shopify-catalog-rocketchat.json (Rocket.Chat Webhook)</span>
+              <button type="button" class="btn-copy" id="shopify-rocketchat-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="shopify-rocketchat-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/shopify-catalog-techstack-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run Shopify Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/shopify-catalog-rocketchat.json" target="_blank" rel="noopener noreferrer">View Rocket.Chat n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/shopify-catalog-rocketchat.yml" target="_blank" rel="noopener noreferrer">View Rocket.Chat CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="shopify-gitlab-issue-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>24. Shopify Catalog GitLab Issue Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>shopify-catalog-gitlab-issue.json</code> and <code>shopify-catalog-gitlab-issue.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Shopify Catalog GitLab Issue Alert and CI presets">
+              <button type="button" class="tab-btn active" data-shopify-gitlab-issue-preset="shopify-gitlab-issue-allbirds">Allbirds -&gt; GitLab Issue</button>
+              <button type="button" class="tab-btn" data-shopify-gitlab-issue-preset="shopify-gitlab-issue-gymshark">Gymshark -&gt; GitLab Issue (Always)</button>
+              <button type="button" class="tab-btn" data-shopify-gitlab-issue-preset="shopify-gitlab-issue-ci">GitHub Actions Shopify GitLab Issue Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="shopify-gitlab-issue-mode">
+                <option value="shopify-gitlab-issue-n8n">Shopify Catalog to GitLab Issue (shopify-catalog-gitlab-issue.json)</option>
+                <option value="shopify-gitlab-issue-ci">GitHub Actions Shopify Catalog GitLab Issue Alert (shopify-catalog-gitlab-issue.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public Shopify Store URL (<code>storeUrls</code>)</span>
+              <input id="shopify-gitlab-issue-url" type="url" spellcheck="false" value="https://allbirds.com" placeholder="https://allbirds.com">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="shopify-gitlab-issue-alert-mode">
+                <option value="changes-only">changes-only (open GitLab Issue when discounts or price changes are detected)</option>
+                <option value="always">always (open GitLab Issue summary on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Products Per Store (<code>maxProductsPerStore</code>)</span>
+              <input id="shopify-gitlab-issue-max-products" type="number" min="1" max="5000" value="25">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="shopify-gitlab-issue-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>GitLab Labels (<code>gitlab_labels</code>)</span>
+              <input id="shopify-gitlab-issue-labels" type="text" spellcheck="false" value="shopify-monitor,catalog-signal" placeholder="shopify-monitor,catalog-signal">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>Catalog Options &amp; CI Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="shopify-gitlab-issue-tech-stack" checked>
+                  <span><code>includeTechStack=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="shopify-gitlab-issue-collections" checked>
+                  <span><code>includeCollections=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="shopify-gitlab-issue-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="shopify-gitlab-issue-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="shopify-gitlab-issue-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="shopify-gitlab-issue-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="shopify-gitlab-issue-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="shopify-gitlab-issue-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="shopify-gitlab-issue-ci-label">n8n workflow: shopify-catalog-gitlab-issue.json (GitLab Issues API v4)</span>
+              <button type="button" class="btn-copy" id="shopify-gitlab-issue-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="shopify-gitlab-issue-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/shopify-catalog-techstack-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run Shopify Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/shopify-catalog-gitlab-issue.json" target="_blank" rel="noopener noreferrer">View GitLab Issue n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/shopify-catalog-gitlab-issue.yml" target="_blank" rel="noopener noreferrer">View GitLab Issue CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="shopify-matrix-alert-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>25. Shopify Catalog Matrix Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>shopify-catalog-matrix.json</code> and <code>shopify-catalog-matrix.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Shopify Catalog Matrix Alert and CI presets">
+              <button type="button" class="tab-btn active" data-shopify-matrix-preset="shopify-matrix-allbirds">Allbirds -&gt; Matrix Room</button>
+              <button type="button" class="tab-btn" data-shopify-matrix-preset="shopify-matrix-gymshark">Gymshark -&gt; Matrix Room (Always)</button>
+              <button type="button" class="tab-btn" data-shopify-matrix-preset="shopify-matrix-ci">GitHub Actions Shopify Matrix Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="shopify-matrix-mode">
+                <option value="shopify-matrix-n8n">Shopify Catalog to Matrix Room (shopify-catalog-matrix.json)</option>
+                <option value="shopify-matrix-ci">GitHub Actions Shopify Catalog Matrix Alert (shopify-catalog-matrix.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public Shopify Store URL (<code>storeUrls</code>)</span>
+              <input id="shopify-matrix-url" type="url" spellcheck="false" value="https://allbirds.com" placeholder="https://allbirds.com">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="shopify-matrix-alert-mode">
+                <option value="discounted-only">discounted-only (Post Matrix room message when discounted products are detected)</option>
+                <option value="changes-only">changes-only (Post Matrix room message on product, price, or tech-stack changes)</option>
+                <option value="always">always (Post Matrix room summary on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Products Per Store (<code>maxProductsPerStore</code>)</span>
+              <input id="shopify-matrix-max-products" type="number" min="1" max="5000" value="25">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="shopify-matrix-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>Catalog Options &amp; CI Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="shopify-matrix-tech-stack" checked>
+                  <span><code>includeTechStack=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="shopify-matrix-collections" checked>
+                  <span><code>includeCollections=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="shopify-matrix-fail-discounts">
+                  <span><code>fail_on_discounts=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="shopify-matrix-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="shopify-matrix-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="shopify-matrix-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="shopify-matrix-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="shopify-matrix-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="shopify-matrix-ci-label">n8n workflow: shopify-catalog-matrix.json (Matrix Client-Server API v3)</span>
+              <button type="button" class="btn-copy" id="shopify-matrix-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="shopify-matrix-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/shopify-catalog-techstack-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run Shopify Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/shopify-catalog-matrix.json" target="_blank" rel="noopener noreferrer">View Matrix n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/shopify-catalog-matrix.yml" target="_blank" rel="noopener noreferrer">View Matrix CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>MIT Licensed. 100% client-side browser utilities. Public business data only.</p>
+      <p>
+        <a href="./index.html">Home</a>
+        <span>|</span>
+        <a href="./diff.html">OpenAPI Diff</a>
+        <span>|</span>
+        <a href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Apify Store</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="./tools.js"></script>
+</body>
+</html>

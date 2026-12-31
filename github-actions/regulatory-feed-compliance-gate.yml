@@ -1,0 +1,210 @@
+name: Regulatory Feed Compliance Gate
+# Compliance alert gate for Federal Register & SEC EDGAR filings via regulatory-feed-structurer (memory=256, Authorization: Bearer header auth)
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Regulatory source: auto, federal-register, or sec-edgar"
+        required: false
+        default: "auto"
+      query:
+        description: "Optional Federal Register search query"
+        required: false
+        default: ""
+      ciks_json:
+        description: "JSON array of SEC EDGAR CIKs"
+        required: false
+        default: '["0000320193"]'
+      forms_json:
+        description: "JSON array of SEC form types"
+        required: false
+        default: '["10-K", "10-Q", "8-K"]'
+      sec_user_agent:
+        description: "Descriptive User-Agent for SEC EDGAR fair-access policy"
+        required: false
+        default: "ComplianceGateBot/1.0 (compliance@example.com)"
+      snapshot_key:
+        description: "Key-Value Store key for baseline diffing"
+        required: false
+        default: "github-actions-regulatory-compliance-gate"
+      max_items:
+        description: "Maximum normalized alerts per feed (1-100)"
+        required: false
+        default: "20"
+      fail_on_new_alerts:
+        description: "Fail workflow when new Federal Register or SEC EDGAR alerts are detected (true/false)"
+        required: false
+        default: "true"
+
+permissions:
+  contents: read
+
+jobs:
+  regulatory-feed-compliance-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check Federal Register & SEC EDGAR compliance alerts via Apify
+        id: regulatory_gate
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          REG_SOURCE: ${{ github.event.inputs.source || 'auto' }}
+          REG_QUERY: ${{ github.event.inputs.query }}
+          CIKS_JSON: ${{ github.event.inputs.ciks_json || '["0000320193"]' }}
+          FORMS_JSON: ${{ github.event.inputs.forms_json || '["10-K", "10-Q", "8-K"]' }}
+          SEC_USER_AGENT: ${{ github.event.inputs.sec_user_agent || 'ComplianceGateBot/1.0 (compliance@example.com)' }}
+          SNAPSHOT_KEY: ${{ github.event.inputs.snapshot_key || 'github-actions-regulatory-compliance-gate' }}
+          MAX_ITEMS: ${{ github.event.inputs.max_items || '20' }}
+          FAIL_ON_NEW_ALERTS: ${{ github.event.inputs.fail_on_new_alerts || 'true' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function loadArrayEnv(raw, fallback, label) {
+              const trimmed = (raw || "").trim();
+              if (!trimmed) return fallback;
+              const parsed = JSON.parse(trimmed);
+              if (!Array.isArray(parsed)) {
+                throw new Error(`${label} must be a JSON array.`);
+              }
+              return parsed;
+            }
+
+            function buildSummary(items) {
+              const feeds = Array.isArray(items) ? items : [];
+              let totalAlerts = 0;
+              let newAlertCount = 0;
+              let hasNewAlerts = false;
+              const newRows = [];
+
+              const lines = [
+                "## Regulatory Feed Compliance Gate (Federal Register & SEC EDGAR)",
+                "",
+                `Checked at: ${new Date().toISOString()}`,
+                "",
+                "| Source | Target | Alerts | New Alerts | Status | Gate |",
+                "|---|---|---:|---:|---|---|",
+              ];
+
+              for (const feed of feeds) {
+                const feedSource = feed.source || "unknown";
+                const target = feed.target || "unknown";
+                const alertCount = typeof feed.alertCount === "number" ? feed.alertCount : 0;
+                const diff = feed.diff || null;
+                const newAlerts = diff && Array.isArray(diff.newAlerts) ? diff.newAlerts : [];
+                const changed = Boolean(diff && diff.hasChanges) || newAlerts.length > 0;
+
+                totalAlerts += alertCount;
+                newAlertCount += newAlerts.length;
+                if (changed) {
+                  hasNewAlerts = true;
+                }
+
+                lines.push(
+                  `| ${feedSource} | ${target} | ${alertCount} | ${newAlerts.length} | ${changed ? "changed" : "steady"} | ${changed ? "ALERT" : "PASS"} |`
+                );
+
+                for (const alert of newAlerts.slice(0, 15)) {
+                  newRows.push(
+                    `| ${feedSource} | ${alert.category || "n/a"} | ${alert.publishedDate || "n/a"} | ${alert.title || "Untitled"} | ${alert.url || "n/a"} |`
+                  );
+                }
+              }
+
+              if (newRows.length > 0) {
+                lines.push(
+                  "",
+                  "### New Compliance Alerts",
+                  "",
+                  "| Source | Category | Published | Title | URL |",
+                  "|---|---|---|---|---|",
+                  ...newRows
+                );
+              }
+
+              return {
+                markdown: lines.join("\n") + "\n",
+                hasNewAlerts,
+                newAlertCount,
+                totalAlerts,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const source = (process.env.REG_SOURCE || "auto").trim() || "auto";
+              const query = (process.env.REG_QUERY || "").trim();
+              const ciks = loadArrayEnv(process.env.CIKS_JSON, ["0000320193"], "ciks_json");
+              const forms = loadArrayEnv(process.env.FORMS_JSON, ["10-K", "10-Q", "8-K"], "forms_json");
+              const secUserAgent = (process.env.SEC_USER_AGENT || "").trim() || "ComplianceGateBot/1.0 (compliance@example.com)";
+              const snapshotKey = (process.env.SNAPSHOT_KEY || "").trim() || "github-actions-regulatory-compliance-gate";
+              const maxItems = Math.max(1, Math.min(100, Number.parseInt(process.env.MAX_ITEMS || "20", 10) || 20));
+
+              const payload = {
+                source,
+                ciks,
+                forms,
+                secUserAgent,
+                snapshotKey,
+                maxItems,
+              };
+              if (query) {
+                payload.query = query;
+              }
+
+              const url = "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256";
+              const res = await fetch(url, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+              });
+
+              if (!res.ok) {
+                throw new Error(`regulatory-feed-structurer failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const items = await res.json();
+              const summary = buildSummary(items);
+              console.log(summary.markdown);
+
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.markdown);
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `has_new_alerts=${summary.hasNewAlerts}\n`);
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `new_alert_count=${summary.newAlertCount}\n`);
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `total_alert_count=${summary.totalAlerts}\n`);
+              }
+
+              if (process.env.FAIL_ON_NEW_ALERTS === "true" && summary.hasNewAlerts) {
+                throw new Error(
+                  `Compliance gate blocked: ${summary.newAlertCount} new regulatory alert(s) detected.`
+                );
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

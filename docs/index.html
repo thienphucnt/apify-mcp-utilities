@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apify MCP Utilities | Browserless B2B Data &amp; Standby MCP Servers</title>
+  <meta name="google-site-verification" content="FDeHb8we3zmHG8P0noc9GN6vUqRHheIWNsW6jHzdUH8" />
+  <meta name="description" content="Five browserless TypeScript Apify Actors with Standby Streamable HTTP MCP servers (/mcp) and Pay-Per-Event billing. Public business data only, under 130 MB RSS, $0/mo fixed cost.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Apify MCP Utilities | Browserless B2B Data &amp; Standby MCP Servers">
+  <meta property="og:description" content="Five browserless TypeScript Apify Actors with Standby Streamable HTTP MCP (/mcp), Pay-Per-Event billing ($0.002-$0.003/call), and under 130 MB RSS.">
+  <meta property="og:url" content="https://thienphucnt.github.io/apify-mcp-utilities/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Apify MCP Utilities | Browserless B2B Data &amp; Standby MCP Servers">
+  <meta name="twitter:description" content="Five browserless TypeScript Apify Actors with Standby Streamable HTTP MCP (/mcp) and Pay-Per-Event billing. Public business data only.">
+  <link rel="canonical" href="https://thienphucnt.github.io/apify-mcp-utilities/">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Apify MCP Utilities",
+    "description": "Five browserless TypeScript Apify Actors with Standby Streamable HTTP MCP servers (/mcp) and Pay-Per-Event billing. Public business data only, under 130 MB RSS, $0/mo fixed cost.",
+    "url": "https://thienphucnt.github.io/apify-mcp-utilities/",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">apify-mcp-utilities</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#actors">Actors</a>
+        <a href="#samples">Sample JSON</a>
+        <a href="#calculator">PPE Calculator</a>
+        <a href="#cost-estimator">256 MB Estimator</a>
+        <a href="#config-generator">MCP Config</a>
+        <a href="#templates">Templates</a>
+        <a href="#cli-run-generator">CLI &amp; REST</a>
+        <a href="#alert-channel-matrix">Alert Matrix</a>
+        <a href="#regulatory-notion-issue-ci">Reg Notion &amp; CI</a>
+        <a href="#regulatory-linear-pr-ci">Reg Linear &amp; PR CI</a>
+        <a href="./diff.html">OpenAPI Diff</a>
+        <a href="./tools.html">Pricing &amp; SLA</a>
+        <a href="./pricing-monitor.html">Pricing Previewer</a>
+        <a href="./quickstart.html">Run Builder</a>
+        <a href="./compare.html">ROI Compare</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <p class="eyebrow">Browserless TypeScript + Standby Streamable HTTP MCP</p>
+        <h1>Five pay-per-event data utilities for AI agents and CI</h1>
+        <p class="hero-sub">
+          Public business, developer, and government endpoints only. No headless browsers, under 130 MB RSS in local benchmarks, zero fixed monthly fees, and built-in 10/min and 50/session rate guards.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#config-generator">Generate MCP Config</a>
+          <a class="btn btn-secondary" href="#calculator">Estimate Monthly Cost</a>
+          <a class="btn btn-ghost" href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Apify Store Profile</a>
+        </div>
+        <div class="stats-row" aria-label="Portfolio highlights">
+          <div class="stat-card">
+            <span class="stat-value">5</span>
+            <span class="stat-label">Live Standby MCP Actors</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">$0.002 - $0.003</span>
+            <span class="stat-label">Per MCP Tool Call</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">71.9 - 128.2 MB</span>
+            <span class="stat-label">Measured RSS Memory</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">$0/mo</span>
+            <span class="stat-label">Fixed Subscription Fee</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="actors" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Live Actors &amp; 1-Click MCP Installers</h2>
+          <p>Every utility runs in dual mode: batch Apify Actor runs and live Streamable HTTP MCP at <code>/mcp</code>. Use the 1-click Cursor or VS Code buttons below, then replace <code>&lt;APIFY_TOKEN&gt;</code> with your Apify API token.</p>
+        </div>
+        <div id="actor-grid" class="actor-grid"></div>
+      </div>
+    </section>
+
+    <section id="console-launcher" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>1-Click 256 MB Console Run &amp; Template Launcher</h2>
+          <p>Run any utility at <code>memory=256</code> (4x lower compute cost than the 1024 MB default) or jump straight to its matching demo task and automation template.</p>
+        </div>
+        <div class="panel calc-grid">
+          <div class="calc-controls">
+            <label class="field">
+              <span>Select Actor</span>
+              <select id="launcher-actor"></select>
+            </label>
+            <p id="launcher-meta" class="calc-note"></p>
+            <div class="hero-actions">
+              <a id="launcher-console-btn" class="btn btn-primary" href="https://console.apify.com/actors/thienphucnt~shopify-catalog-techstack-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run at 256 MB in Console</a>
+              <a id="launcher-demo-btn" class="btn btn-secondary" href="https://apify.com/thienphucnt/shopify-catalog-techstack-mcp/examples/demo-allbirds-shopify-catalog" target="_blank" rel="noopener noreferrer">Open Demo Task</a>
+              <a id="launcher-template-btn" class="btn btn-ghost" href="./quickstart.html">Open Template</a>
+            </div>
+          </div>
+          <div class="code-panel">
+            <div class="code-head">
+              <span id="launcher-curl-label">256 MB Batch Run API (<code>memory=256</code>)</span>
+              <button type="button" class="btn-copy" data-copy-target="launcher-curl">Copy</button>
+            </div>
+            <pre><code id="launcher-curl"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="samples" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Sample JSON Output Previews</h2>
+          <p>Inspect the normalized JSON returned by each Actor and MCP tool before running a call. Public business, developer, and regulatory data only.</p>
+        </div>
+        <div class="panel">
+          <div class="client-tabs" id="sample-tabs" role="tablist" aria-label="Sample Actor Outputs"></div>
+          <div class="code-panel">
+            <div class="code-head">
+              <span id="sample-meta">shopify-catalog-techstack-mcp | get_shopify_catalog</span>
+              <button type="button" class="btn-copy" data-copy-target="sample-output">Copy JSON</button>
+            </div>
+            <pre><code id="sample-output"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="calculator" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Pay-Per-Event vs. SaaS Monthly Cost Calculator</h2>
+          <p>Estimate your monthly Apify Pay-Per-Event spend against typical fixed-seat SaaS monitoring or headless-browser plans.</p>
+        </div>
+        <div class="panel calc-grid">
+          <div class="calc-controls">
+            <label class="field">
+              <span>Utility</span>
+              <select id="calc-actor"></select>
+            </label>
+            <label class="field">
+              <span>Monthly MCP calls / runs: <strong id="calc-calls-label">500</strong></span>
+              <input id="calc-calls" type="range" min="50" max="10000" step="50" value="500">
+            </label>
+            <label class="field">
+              <span>Typical SaaS / browser tool baseline ($/mo)</span>
+              <input id="calc-saas" type="number" min="0" max="2000" step="5" value="79">
+            </label>
+            <div class="curl-box">
+              <div class="code-head">
+                <span>1-Liner MCP Smoke Test (<code>tools/list</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="calc-curl">Copy</button>
+              </div>
+              <pre><code id="calc-curl"></code></pre>
+            </div>
+          </div>
+
+          <div class="calc-results" aria-live="polite">
+            <div class="result-card">
+              <span class="result-label">Estimated Monthly PPE Spend</span>
+              <strong id="calc-ppe-total" class="result-value">$1.00</strong>
+              <span id="calc-ppe-unit" class="result-sub">$0.002 per MCP tool call</span>
+            </div>
+            <div class="result-card">
+              <span class="result-label">Typical Fixed SaaS Baseline</span>
+              <strong id="calc-saas-total" class="result-value">$79.00</strong>
+              <span class="result-sub">Flat monthly seat or proxy tier</span>
+            </div>
+            <div class="result-card result-highlight">
+              <span class="result-label">Estimated Monthly Savings</span>
+              <strong id="calc-savings" class="result-value">$78.00</strong>
+              <span id="calc-savings-pct" class="result-sub">98.7% lower monthly cost</span>
+            </div>
+            <p class="calc-note">
+              Note: Apify platform compute is billed separately based on memory and duration (256 MB recommended for Standby and default runs). Zero personal PII is collected.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="cost-estimator" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>PPE Cost &amp; 256 MB Memory Estimator</h2>
+          <p>Calculate combined Pay-Per-Event + Apify Compute Unit (CU) cost for batch runs or Standby MCP calls, and see how 256 MB browserless runs compare to 1024 MB defaults.</p>
+        </div>
+        <div class="panel calc-grid">
+          <div class="calc-controls">
+            <label class="field">
+              <span>Actor</span>
+              <select id="ce-actor"></select>
+            </label>
+            <label class="field">
+              <span>Execution Mode</span>
+              <select id="ce-mode">
+                <option value="batch">Batch Run (REST / Scheduled)</option>
+                <option value="mcp">Standby MCP Tool Call (/mcp)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Monthly Runs / Calls: <strong id="ce-runs-label">100</strong></span>
+              <input id="ce-runs" type="range" min="10" max="5000" step="10" value="100">
+            </label>
+            <div class="preset-row" aria-label="Frequency presets">
+              <button type="button" class="tab-btn ce-preset" data-runs="30">Daily (30/mo)</button>
+              <button type="button" class="tab-btn ce-preset" data-runs="250">CI/CD (250/mo)</button>
+              <button type="button" class="tab-btn ce-preset" data-runs="720">Hourly (720/mo)</button>
+            </div>
+            <label class="field">
+              <span>Container Memory</span>
+              <select id="ce-memory">
+                <option value="256">256 MB (0.25 CU, Recommended)</option>
+                <option value="512">512 MB (0.50 CU)</option>
+                <option value="1024">1024 MB (1.00 CU, Apify Default)</option>
+                <option value="2048">2048 MB (2.00 CU, Typical Chromium)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="calc-results" aria-live="polite">
+            <div class="result-card">
+              <span class="result-label">Monthly PPE Event Cost</span>
+              <strong id="ce-ppe-cost" class="result-value">$1.50</strong>
+              <span id="ce-ppe-detail" class="result-sub">$0.0150/unit</span>
+            </div>
+            <div class="result-card">
+              <span class="result-label">Monthly Apify Compute Cost</span>
+              <strong id="ce-compute-cost" class="result-value">$0.01</strong>
+              <span id="ce-compute-detail" class="result-sub">0.25 CU x $0.40/CU-hr</span>
+            </div>
+            <div class="result-card result-highlight">
+              <span class="result-label">Estimated Total Monthly Cost (PPE + Compute)</span>
+              <strong id="ce-total-cost" class="result-value">$1.51</strong>
+              <span id="ce-rss-headroom" class="result-sub">Measured Peak RSS: 124.56 MB</span>
+            </div>
+            <p id="ce-savings-note" class="calc-note"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="config-generator" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>MCP Client Config Generator</h2>
+          <p>Select your AI client and the utilities you want to enable. Replace <code>&lt;APIFY_TOKEN&gt;</code> with your Apify API token. <strong>Tip:</strong> create a scoped token restricted to these Actors via <strong>Settings &rarr; API &amp; Integrations &rarr; Limit token permissions &rarr; Resource-specific permissions</strong> (and set a monthly spend limit).</p>
+        </div>
+        <div class="panel">
+          <div class="client-tabs" id="client-tabs" role="tablist" aria-label="MCP Clients"></div>
+          <div class="actor-checks" id="actor-checks"></div>
+          <div class="code-panel">
+            <div class="code-head">
+              <span id="config-filename">.cursor/mcp.json</span>
+              <button type="button" class="btn-copy" data-copy-target="config-output">Copy Config</button>
+            </div>
+            <pre><code id="config-output"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="templates" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Integration Templates &amp; Registry Links</h2>
+          <p>Ready-to-import automation packs in the showcase repository, all using <code>Authorization: Bearer</code> header auth with zero hardcoded tokens.</p>
+        </div>
+        <div class="template-grid">
+          <article class="template-card">
+            <h3>n8n &amp; No-Code Alerts</h3>
+            <p>7 importable workflows pinned to <code>memory=256</code> with <code>Authorization: Bearer</code> auth for Slack, Discord, and MS Teams webhooks (including async webhook secret verification).</p>
+            <div class="template-links">
+              <a href="https://github.com/thienphucnt/apify-mcp-utilities/tree/main/n8n" target="_blank" rel="noopener noreferrer">n8n/ (7 templates)</a>
+              <a href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/N8N_MARKETPLACE_CHECKLIST.md" target="_blank" rel="noopener noreferrer">Checklist</a>
+              <a href="./tools.html">SLA &amp; Pricing Tools</a>
+            </div>
+          </article>
+          <article class="template-card">
+            <h3>GitHub Actions CI</h3>
+            <p>5 CI workflows plus the reusable <code>openapi-diff-composite</code> action, all pinned to <code>memory=256</code> with Bearer auth to block breaking OpenAPI 2.0/3.0/3.1 PRs.</p>
+            <div class="template-links">
+              <a href="https://github.com/thienphucnt/apify-mcp-utilities/tree/main/github-actions" target="_blank" rel="noopener noreferrer">github-actions/</a>
+              <a href="https://github.com/thienphucnt/apify-mcp-utilities/tree/main/github-actions/openapi-diff-composite" target="_blank" rel="noopener noreferrer">Composite Action</a>
+              <a href="./diff.html">OpenAPI Diff Playground</a>
+            </div>
+          </article>
+          <article class="template-card">
+            <h3>AI Agent Frameworks</h3>
+            <p>Connect directly over Streamable HTTP from Vercel AI SDK, LangChain (<code>langchain-mcp-adapters</code>), and CrewAI.</p>
+            <code>examples/vercel-ai-sdk.mjs, langchain-mcp.py, crewai-mcp.py</code>
+          </article>
+          <article class="template-card">
+            <h3>Google Sheets &amp; CSV</h3>
+            <p>Sync Shopify catalog/tech-stack data and SaaS pricing diffs into Google Sheets via Apps Script or export RFC 4180 CSVs in Node 20+.</p>
+            <div class="template-links">
+              <a href="https://github.com/thienphucnt/apify-mcp-utilities/tree/main/sheets-csv" target="_blank" rel="noopener noreferrer">sheets-csv/</a>
+              <a href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/sheets-csv/export-csv.mjs" target="_blank" rel="noopener noreferrer">export-csv.mjs</a>
+            </div>
+          </article>
+          <article class="template-card">
+            <h3>MCP Smoke &amp; Cost CLI</h3>
+            <p>Verify <code>/health</code> and JSON-RPC <code>tools/list</code> across all 5 Standby MCP endpoints or estimate PPE spend offline with zero dependencies.</p>
+            <div class="template-links">
+              <a href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/scripts/test-mcp-endpoint.mjs" target="_blank" rel="noopener noreferrer">scripts/test-mcp-endpoint.mjs</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="template-finder" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Interactive n8n &amp; GitHub Actions Template Finder</h2>
+          <p>Filter all 12 n8n workflows and 9 GitHub Actions workflows by Actor, target channel, or platform. Every template uses <code>memory=256</code> and <code>Authorization: Bearer</code> header auth.</p>
+        </div>
+        <div class="panel">
+          <div class="client-tabs" id="tf-platform-tabs" role="tablist" aria-label="Template Platforms">
+            <button type="button" class="tab-btn active" data-tf-platform="all">All (21)</button>
+            <button type="button" class="tab-btn" data-tf-platform="n8n">n8n (12)</button>
+            <button type="button" class="tab-btn" data-tf-platform="github-actions">GitHub Actions (9)</button>
+          </div>
+          <div class="calc-grid" style="margin-bottom: 1.25rem;">
+            <label class="field">
+              <span>Filter by Actor</span>
+              <select id="tf-actor">
+                <option value="all">All Actors (5)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Filter by Target Channel</span>
+              <select id="tf-channel">
+                <option value="all">All Channels</option>
+              </select>
+            </label>
+          </div>
+          <p id="tf-count" class="calc-note" style="margin-bottom: 1rem;">Showing 21 of 21 templates</p>
+          <div id="tf-grid" class="actor-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="cli-run-generator" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>5-Actor 256 MB Apify CLI &amp; REST Run Generator</h2>
+          <p>Pick any of the 5 Actors, switch between <code>apify call</code>, synchronous <code>memory=256</code> REST <code>curl</code>, and Standby <code>/mcp</code> JSON-RPC <code>curl</code>, or launch directly in Apify Console.</p>
+        </div>
+        <div class="panel calc-grid">
+          <div class="calc-controls">
+            <label class="field">
+              <span>Select Actor</span>
+              <select id="crg-actor"></select>
+            </label>
+            <div class="client-tabs" id="crg-mode-tabs" role="tablist" aria-label="Run Mode">
+              <button type="button" class="tab-btn active" data-crg-mode="cli">Apify CLI</button>
+              <button type="button" class="tab-btn" data-crg-mode="rest">REST Sync (256 MB)</button>
+              <button type="button" class="tab-btn" data-crg-mode="mcp">Standby MCP (/mcp)</button>
+            </div>
+            <p id="crg-meta" class="calc-note"></p>
+            <div class="hero-actions">
+              <a id="crg-console-btn" class="btn btn-primary" href="https://console.apify.com/actors/thienphucnt~shopify-catalog-techstack-mcp?memory=256" target="_blank" rel="noopener noreferrer">Launch in Apify Console (256 MB)</a>
+              <a id="crg-store-btn" class="btn btn-secondary" href="https://apify.com/thienphucnt/shopify-catalog-techstack-mcp" target="_blank" rel="noopener noreferrer">View Store Page</a>
+              <a class="btn btn-ghost" href="./quickstart.html">Customize Payload</a>
+            </div>
+          </div>
+          <div class="code-panel">
+            <div class="code-head">
+              <span id="crg-cmd-label">Apify CLI (<code>memory=256</code>)</span>
+              <button type="button" class="btn-copy" data-copy-target="crg-cmd">Copy Command</button>
+            </div>
+            <pre><code id="crg-cmd"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="alert-channel-matrix" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Multi-Channel Alert &amp; Webhook Matrix</h2>
+          <p>Filter Slack, Discord, MS Teams, and SMTP Email alert templates across all 5 Actors. Every template runs at <code>memory=256</code> with <code>Authorization: Bearer</code> header auth and copyable n8n or GitHub Actions paths.</p>
+        </div>
+        <div class="panel">
+          <div class="client-tabs" id="acm-channel-tabs" role="tablist" aria-label="Alert Channels">
+            <button type="button" class="tab-btn active" data-acm-channel="all">All Channels</button>
+            <button type="button" class="tab-btn" data-acm-channel="Slack">Slack</button>
+            <button type="button" class="tab-btn" data-acm-channel="Discord">Discord</button>
+            <button type="button" class="tab-btn" data-acm-channel="MS Teams">MS Teams</button>
+            <button type="button" class="tab-btn" data-acm-channel="SMTP Email">SMTP Email</button>
+          </div>
+          <div class="calc-grid" style="margin-bottom: 1.25rem;">
+            <label class="field">
+              <span>Filter by Actor</span>
+              <select id="acm-actor">
+                <option value="all">All Actors (5)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Filter by Platform</span>
+              <select id="acm-platform">
+                <option value="all">All Platforms (n8n + GitHub Actions)</option>
+                <option value="n8n">n8n Workflows</option>
+                <option value="github-actions">GitHub Actions</option>
+              </select>
+            </label>
+          </div>
+          <p id="acm-count" class="calc-note" style="margin-bottom: 1rem;">Loading alert channel matrix...</p>
+          <div id="acm-grid" class="actor-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-notion-issue-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Regulatory Feed Notion Sync &amp; Issue Digest CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>regulatory-feed-notion-database.json</code> and <code>regulatory-feed-issue-digest.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="client-tabs" id="reg-nici-preset-tabs" role="tablist" aria-label="Regulatory Feed Notion Sync and Issue Digest CI presets">
+            <button type="button" class="tab-btn active" data-reg-nici-preset="notion-sec">SEC + FedReg -&gt; Notion</button>
+            <button type="button" class="tab-btn" data-reg-nici-preset="notion-fedreg">Federal Register -&gt; Notion</button>
+            <button type="button" class="tab-btn" data-reg-nici-preset="issue-digest">Issue Digest CI</button>
+          </div>
+
+          <div class="calc-grid" style="margin-bottom: 0.75rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="reg-nici-mode">
+                <option value="regulatory-notion">Regulatory Feed to Notion Database (regulatory-feed-notion-database.json)</option>
+                <option value="regulatory-issue">Regulatory Feed GitHub Issue Digest (regulatory-feed-issue-digest.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Regulatory Source (<code>source</code>)</span>
+              <select id="reg-nici-source">
+                <option value="auto">auto (Federal Register + SEC EDGAR)</option>
+                <option value="federal-register">federal-register</option>
+                <option value="sec-edgar">sec-edgar</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="calc-grid" style="margin-bottom: 0.75rem;">
+            <label class="field">
+              <span>SEC EDGAR CIKs (comma-separated <code>ciks</code>)</span>
+              <input id="reg-nici-ciks" type="text" spellcheck="false" value="0000320193" placeholder="0000320193, 0000789019">
+            </label>
+            <label class="field">
+              <span>SEC Form Types (comma-separated <code>forms</code>)</span>
+              <input id="reg-nici-forms" type="text" spellcheck="false" value="10-K, 10-Q, 8-K" placeholder="10-K, 10-Q, 8-K">
+            </label>
+          </div>
+
+          <div class="calc-grid" style="margin-bottom: 0.75rem;">
+            <label class="field">
+              <span>Federal Register Agencies (comma-separated <code>agencies</code>)</span>
+              <input id="reg-nici-agencies" type="text" spellcheck="false" value="securities-and-exchange-commission" placeholder="securities-and-exchange-commission">
+            </label>
+            <label class="field">
+              <span>Federal Register Search Query (optional <code>query</code>)</span>
+              <input id="reg-nici-query" type="text" spellcheck="false" value="" placeholder="cybersecurity disclosure">
+            </label>
+          </div>
+
+          <div class="calc-grid" style="margin-bottom: 0.75rem;">
+            <label class="field">
+              <span>SEC Fair-Access User-Agent (<code>secUserAgent</code>)</span>
+              <input id="reg-nici-user-agent" type="text" spellcheck="false" value="RegulatoryNotionBot/1.0 (compliance@example.com)" placeholder="ComplianceBot/1.0 (compliance@example.com)">
+            </label>
+            <label class="field">
+              <span>Snapshot Store Key (<code>snapshotKey</code>)</span>
+              <input id="reg-nici-snapshot-key" type="text" spellcheck="false" value="REGULATORY_ALERT_SNAPSHOTS" placeholder="REGULATORY_ALERT_SNAPSHOTS">
+            </label>
+          </div>
+
+          <div class="calc-grid" style="margin-bottom: 0.75rem;">
+            <label class="field">
+              <span>Issue Mode (<code>regulatory-feed-issue-digest.yml</code>)</span>
+              <select id="reg-nici-issue-mode">
+                <option value="always">always (Open or update digest issue every run)</option>
+                <option value="changes-only">changes-only (Update issue only on new regulatory alerts)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="reg-nici-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="calc-grid" style="margin-bottom: 0.75rem;">
+            <label class="field">
+              <span>GitHub Issue Label (<code>issue_label</code>)</span>
+              <input id="reg-nici-issue-label" type="text" spellcheck="false" value="regulatory-watch" placeholder="regulatory-watch">
+            </label>
+            <div class="field" style="justify-content: flex-end;">
+              <span>Compute &amp; Auth Guard</span>
+              <p class="calc-note" style="margin: 0;">Pinned to <code>memory=256</code> (0.25 CU) with <code>Authorization: Bearer</code> header auth.</p>
+            </div>
+          </div>
+
+          <p id="reg-nici-summary" class="calc-note" style="margin-bottom: 1rem;"></p>
+
+          <div class="calc-grid" style="align-items: start; margin-bottom: 1rem;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="reg-nici-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="reg-nici-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="reg-nici-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="reg-nici-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel">
+            <div class="code-head">
+              <span id="reg-nici-ci-label">n8n workflow: regulatory-feed-notion-database.json (Notion API 2022-06-28)</span>
+              <button type="button" class="btn-copy" data-copy-target="reg-nici-ci-code">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="reg-nici-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-notion-database.json" target="_blank" rel="noopener noreferrer">View n8n Notion JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-issue-digest.yml" target="_blank" rel="noopener noreferrer">View Regulatory Issue Digest YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-linear-pr-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Regulatory Feed Linear Sync &amp; PR Summary CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>regulatory-feed-linear-issue.json</code> and <code>regulatory-feed-pr-summary.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="client-tabs" id="reg-lpci-preset-tabs" role="tablist" aria-label="Regulatory Feed Linear Sync and PR Summary CI presets">
+            <button type="button" class="tab-btn active" data-reg-lpci-preset="linear-sec">SEC + FedReg -&gt; Linear</button>
+            <button type="button" class="tab-btn" data-reg-lpci-preset="linear-fedreg">Federal Register -&gt; Linear</button>
+            <button type="button" class="tab-btn" data-reg-lpci-preset="pr-summary">PR Summary CI</button>
+          </div>
+
+          <div class="calc-grid" style="margin-bottom: 0.75rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="reg-lpci-mode">
+                <option value="regulatory-linear">Regulatory Feed to Linear Issue (regulatory-feed-linear-issue.json)</option>
+                <option value="regulatory-pr">Regulatory Feed GitHub PR Summary (regulatory-feed-pr-summary.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Regulatory Source (<code>source</code>)</span>
+              <select id="reg-lpci-source">
+                <option value="auto">auto (Federal Register + SEC EDGAR)</option>
+                <option value="federal-register">federal-register</option>
+                <option value="sec-edgar">sec-edgar</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="calc-grid" style="margin-bottom: 0.75rem;">
+            <label class="field">
+              <span>SEC EDGAR CIKs (comma-separated <code>ciks</code>)</span>
+              <input id="reg-lpci-ciks" type="text" spellcheck="false" value="0000320193" placeholder="0000320193, 0000789019">
+            </label>
+            <label class="field">
+              <span>SEC Form Types (comma-separated <code>forms</code>)</span>
+              <input id="reg-lpci-forms" type="text" spellcheck="false" value="10-K, 10-Q, 8-K" placeholder="10-K, 10-Q, 8-K">
+            </label>
+          </div>
+
+          <div class="calc-grid" style="margin-bottom: 0.75rem;">
+            <label class="field">
+              <span>Federal Register Agencies (comma-separated <code>agencies</code>)</span>
+              <input id="reg-lpci-agencies" type="text" spellcheck="false" value="securities-and-exchange-commission" placeholder="securities-and-exchange-commission">
+            </label>
+            <label class="field">
+              <span>Federal Register Search Query (optional <code>query</code>)</span>
+              <input id="reg-lpci-query" type="text" spellcheck="false" value="" placeholder="cybersecurity disclosure">
+            </label>
+          </div>
+
+          <div class="calc-grid" style="margin-bottom: 0.75rem;">
+            <label class="field">
+              <span>SEC Fair-Access User-Agent (<code>secUserAgent</code>)</span>
+              <input id="reg-lpci-user-agent" type="text" spellcheck="false" value="RegulatoryLinearBot/1.0 (compliance@example.com)" placeholder="ComplianceBot/1.0 (compliance@example.com)">
+            </label>
+            <label class="field">
+              <span>Snapshot Store Key (<code>snapshotKey</code>)</span>
+              <input id="reg-lpci-snapshot-key" type="text" spellcheck="false" value="REGULATORY_LINEAR_SNAPSHOTS" placeholder="REGULATORY_LINEAR_SNAPSHOTS">
+            </label>
+          </div>
+
+          <div class="calc-grid" style="margin-bottom: 0.75rem;">
+            <label class="field">
+              <span>PR Comment Mode (<code>regulatory-feed-pr-summary.yml</code>)</span>
+              <select id="reg-lpci-comment-mode">
+                <option value="always">always (Upsert PR comment every run)</option>
+                <option value="changes-only">changes-only (Upsert PR comment only on new alerts)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Fail CI on New Alerts (<code>fail_on_changes</code>)</span>
+              <select id="reg-lpci-fail-on-changes">
+                <option value="false">false (Report summary table only)</option>
+                <option value="true">true (Fail job when diff.hasChanges is true)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="calc-grid" style="margin-bottom: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="reg-lpci-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <div class="field" style="justify-content: flex-end;">
+              <span>Compute &amp; Auth Guard</span>
+              <p class="calc-note" style="margin: 0;">Pinned to <code>memory=256</code> (0.25 CU) with <code>Authorization: Bearer</code> header auth.</p>
+            </div>
+          </div>
+
+          <p id="reg-lpci-summary" class="calc-note" style="margin-bottom: 1rem;"></p>
+
+          <div class="calc-grid" style="align-items: start; margin-bottom: 1rem;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="reg-lpci-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="reg-lpci-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="reg-lpci-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="reg-lpci-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel">
+            <div class="code-head">
+              <span id="reg-lpci-ci-label">n8n workflow: regulatory-feed-linear-issue.json (Linear GraphQL issueCreate)</span>
+              <button type="button" class="btn-copy" data-copy-target="reg-lpci-ci-code">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="reg-lpci-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-linear-issue.json" target="_blank" rel="noopener noreferrer">View n8n Linear JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-pr-summary.yml" target="_blank" rel="noopener noreferrer">View Regulatory PR Summary YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>MIT Licensed. Public business, developer, and government data only. Zero personal PII.</p>
+      <p>
+        <a href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Apify Store</a>
+        <span>|</span>
+        <a href="https://registry.modelcontextprotocol.io" target="_blank" rel="noopener noreferrer">Official MCP Registry</a>
+        <span>|</span>
+        <a href="https://glama.ai/mcp/connectors" target="_blank" rel="noopener noreferrer">Glama Connectors</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+{
+  "name": "OpenAPI Breaking-Change Alert to Slack",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-openapi-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## OpenAPI Breaking-Change Alert\nMonitors a public OpenAPI 2.0/3.0/3.1 spec (or compares against a baselineSpecUrl) and sends a Slack alert when breaking changes are detected.\n\n1. Set environment variables `APIFY_TOKEN` and `SLACK_WEBHOOK_URL`.\n2. Edit `specUrl` (and optional `baselineSpecUrl` or `snapshotKey`) in **Diff OpenAPI Spec (Apify)**.\n3. Run once manually to seed the Key-Value Store snapshot before activating the schedule."
+      }
+    },
+    {
+      "id": "sticky-openapi-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth header:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff` is `null` on run #1).\n- **Docs:** https://apify.com/thienphucnt/openapi-docs-diff-mcp"
+      }
+    },
+    {
+      "id": "schedule-openapi-trigger-1",
+      "name": "Daily OpenAPI Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-openapi-run-1",
+      "name": "Diff OpenAPI Spec (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"specUrl\": \"https://petstore3.swagger.io/api/v3/openapi.json\",\n  \"snapshotKey\": \"openapi-petstore-snapshot\",\n  \"includeSchemas\": false,\n  \"maxEndpoints\": 200\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-openapi-breaking-1",
+      "name": "IF Breaking Changes Detected",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-openapi-breaking",
+              "leftValue": "={{ Boolean($json.diff && $json.diff.hasBreakingChanges) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "slack-openapi-webhook-1",
+      "name": "Post Breaking-Change Alert to Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: 'OpenAPI breaking changes detected for ' + (($json.spec && $json.spec.title) ? $json.spec.title : ($json.source || 'API')) + ' (v' + (($json.spec && $json.spec.version) ? $json.spec.version : 'unknown') + ') | breaking: ' + (($json.diff && typeof $json.diff.breakingCount === 'number') ? $json.diff.breakingCount : 0) + ' | nonBreaking: ' + (($json.diff && typeof $json.diff.nonBreakingCount === 'number') ? $json.diff.nonBreakingCount : 0) }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily OpenAPI Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Diff OpenAPI Spec (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Diff OpenAPI Spec (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Breaking Changes Detected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Breaking Changes Detected": {
+      "main": [
+        [
+          {
+            "node": "Post Breaking-Change Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

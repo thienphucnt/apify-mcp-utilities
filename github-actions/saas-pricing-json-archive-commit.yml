@@ -1,0 +1,186 @@
+name: SaaS Pricing JSON Snapshot Archive
+# Scheduled daily/weekly snapshot archive via saas-pricing-changelog-monitor (memory=256, Authorization: Bearer header auth)
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      targets_json:
+        description: "JSON array of public SaaS targets ({domain, pricingUrl, changelogUrl})"
+        required: false
+        default: '[{"domain":"linear.app","pricingUrl":"https://linear.app/pricing","changelogUrl":"https://linear.app/changelog"}]'
+      snapshot_path:
+        description: "Repository path for the archived JSON snapshot"
+        required: false
+        default: "snapshots/saas-pricing-snapshot.json"
+      commit_mode:
+        description: "When to commit the snapshot JSON (changes-only or always)"
+        required: false
+        default: "changes-only"
+
+permissions:
+  contents: write
+
+jobs:
+  pricing-snapshot-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch SaaS pricing snapshot and write step summary
+        id: fetch
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          TARGETS_JSON: ${{ github.event.inputs.targets_json }}
+          SNAPSHOT_PATH: ${{ github.event.inputs.snapshot_path || 'snapshots/saas-pricing-snapshot.json' }}
+          COMMIT_MODE: ${{ github.event.inputs.commit_mode || 'changes-only' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function buildSummary(items, snapshotPath) {
+              const lines = [
+                "## SaaS Pricing Snapshot Archive",
+                "",
+                `Checked ${items.length} target(s) via \`saas-pricing-changelog-monitor\` (\`memory=256\`).`,
+                `Snapshot path: \`${snapshotPath}\``,
+                "",
+                "| Domain | Pricing Tiers | Changelog Entries | Diff Status |",
+                "|---|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              const tierDetails = [];
+
+              for (const item of items) {
+                const domain = item.domain || item.pricingUrl || "unknown";
+                const tiers = Array.isArray(item.pricingTiers) ? item.pricingTiers : [];
+                const entries = Array.isArray(item.changelogEntries) ? item.changelogEntries : [];
+                const diff = item.diff || null;
+                const changed = Boolean(diff && diff.hasChanged);
+                if (changed) anyChanged = true;
+
+                lines.push(`| ${domain} | ${tiers.length} | ${entries.length} | ${changed ? "CHANGED" : "no change"} |`);
+
+                if (tiers.length > 0) {
+                  tierDetails.push(`### ${domain}`);
+                  tierDetails.push("| Plan | Price | Interval |");
+                  tierDetails.push("|---|---|---|");
+                  for (const t of tiers.slice(0, 12)) {
+                    const name = t.planName || t.name || "Plan";
+                    const price = t.price ?? t.amount ?? "n/a";
+                    const interval = t.billingInterval || t.interval || "-";
+                    tierDetails.push(`| ${name} | ${price} | ${interval} |`);
+                  }
+                  tierDetails.push("");
+                }
+              }
+
+              lines.push("");
+              if (tierDetails.length > 0) {
+                lines.push(...tierDetails);
+              }
+
+              return { markdown: lines.join("\n"), anyChanged };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const targets = parseJsonEnv(process.env.TARGETS_JSON, [
+                {
+                  domain: "linear.app",
+                  pricingUrl: "https://linear.app/pricing",
+                  changelogUrl: "https://linear.app/changelog",
+                },
+              ]);
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256";
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  targets,
+                  computeDiff: true,
+                  snapshotStoreKey: "github-actions-pricing-archive",
+                  maxEntriesPerChangelog: 10,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`saas-pricing-changelog-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const items = Array.isArray(raw) ? raw : [];
+              const snapshotPath = (process.env.SNAPSHOT_PATH || "snapshots/saas-pricing-snapshot.json").trim();
+              const { markdown, anyChanged } = buildSummary(items, snapshotPath);
+
+              console.log(markdown);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown + "\n");
+              }
+
+              const mode = (process.env.COMMIT_MODE || "changes-only").toLowerCase();
+              const shouldCommit = mode === "always" || anyChanged;
+
+              if (shouldCommit) {
+                fs.mkdirSync(path.dirname(snapshotPath), { recursive: true });
+                const payload = {
+                  generatedAt: new Date().toISOString(),
+                  actor: "thienphucnt/saas-pricing-changelog-monitor",
+                  targetsCount: items.length,
+                  anyChanged,
+                  items,
+                };
+                fs.writeFileSync(snapshotPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
+                console.log(`Wrote snapshot to ${snapshotPath}`);
+              } else {
+                console.log("No pricing or changelog changes detected; skipping snapshot write.");
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `should_commit=${shouldCommit ? "true" : "false"}\n`);
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `snapshot_path=${snapshotPath}\n`);
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '
+
+      - name: Commit updated pricing snapshot
+        if: steps.fetch.outputs.should_commit == 'true'
+        env:
+          SNAPSHOT_PATH: ${{ steps.fetch.outputs.snapshot_path }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$SNAPSHOT_PATH"
+          if git diff --cached --quiet; then
+            echo "Snapshot file unchanged; nothing to commit."
+          else
+            git commit -m "chore(pricing): archive SaaS pricing snapshot [skip ci]"
+            git push
+          fi

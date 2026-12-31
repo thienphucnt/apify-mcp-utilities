@@ -1,0 +1,2622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SaaS Pricing &amp; Changelog Diff Previewer | Apify MCP Utilities</title>
+  <meta name="description" content="100% client-side SaaS pricing tier and changelog diff previewer for saas-pricing-changelog-monitor. Inspect semantic tier, price, feature, and release-note diffs with 256 MB Pay-Per-Event cost estimates.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SaaS Pricing &amp; Changelog Diff Previewer">
+  <meta property="og:description" content="Preview semantic diffs across SaaS pricing tiers and changelog entries in your browser before automating with saas-pricing-changelog-monitor at 256 MB.">
+  <meta property="og:url" content="https://thienphucnt.github.io/apify-mcp-utilities/pricing-monitor.html">
+  <link rel="canonical" href="https://thienphucnt.github.io/apify-mcp-utilities/pricing-monitor.html">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "SaaS Pricing & Changelog Diff Previewer",
+    "description": "100% client-side SaaS pricing tier and changelog diff previewer for saas-pricing-changelog-monitor. Inspect semantic tier, price, feature, and release-note diffs with 256 MB Pay-Per-Event cost estimates.",
+    "url": "https://thienphucnt.github.io/apify-mcp-utilities/pricing-monitor.html",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html">apify-mcp-utilities</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./index.html">Home</a>
+        <a href="#pricing-preset-bar">Presets</a>
+        <a href="#previewer">Diff Previewer</a>
+        <a href="#pricing-run-builder">API Builder</a>
+        <a href="#webhook-simulator">Webhook Simulator</a>
+        <a href="#pricing-alert-preview">Alert Preview</a>
+        <a href="#pricing-github-issue-ci">GitHub Issue CI</a>
+        <a href="#pricing-linear-pr-ci">Linear &amp; PR CI</a>
+        <a href="#pricing-jira-release-ci">Jira &amp; Release CI</a>
+        <a href="#pricing-pagerduty-ci">PagerDuty CI</a>
+        <a href="#pricing-airtable-ci">Airtable CI</a>
+        <a href="#pricing-datadog-ci">Datadog CI</a>
+        <a href="#pricing-opsgenie-ci">Opsgenie CI</a>
+        <a href="#pricing-grafana-ci">Grafana CI</a>
+        <a href="#pricing-gchat-ci">GChat CI</a>
+        <a href="#pricing-telegram-ci">Telegram CI</a>
+        <a href="#pricing-resend-ci">Resend CI</a>
+        <a href="#pricing-ntfy-ci">ntfy CI</a>
+        <a href="#pricing-mattermost-ci">Mattermost CI</a>
+        <a href="#pricing-zulip-ci">Zulip CI</a>
+        <a href="#pricing-rocketchat-ci">Rocket.Chat CI</a>
+        <a href="#pricing-gitlab-issue-ci">GitLab Issue CI</a>
+        <a href="#pricing-matrix-alert-ci">Matrix Alert CI</a>
+        <a href="#pricing-supabase-sync-ci">Supabase Sync CI</a>
+        <a href="#automation">256 MB Automation</a>
+        <a href="./diff.html">OpenAPI Diff</a>
+        <a href="./tools.html">Pricing &amp; SLA</a>
+        <a href="./quickstart.html">Run Builder</a>
+        <a href="./compare.html">ROI Compare</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <p class="eyebrow">100% Client-Side | Browserless 256 MB Monitor Preview</p>
+        <h1>SaaS Pricing &amp; Changelog Diff Previewer</h1>
+        <p class="hero-sub">
+          Preview semantic diffs across B2B SaaS pricing tiers, billing units, feature lists, and changelog entries directly in your browser. Built to mirror the output of <code>saas-pricing-changelog-monitor</code> running at <code>256 MB</code> (0.25 CU, 122.24 MB measured RSS).
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor" target="_blank" rel="noopener noreferrer">Open on Apify Store</a>
+          <a class="btn btn-secondary" href="./quickstart.html?actor=saas-pricing-changelog-monitor">Open Run-Link Builder</a>
+          <a class="btn btn-ghost" href="./compare.html">Compare PPE vs. SaaS</a>
+        </div>
+        <div class="stats-row" aria-label="Actor pricing highlights">
+          <div class="stat-card">
+            <span class="stat-value">$0.01</span>
+            <span class="stat-label">pricing-page-checked</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">$0.005</span>
+            <span class="stat-label">changelog-feed-checked</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">$0.002</span>
+            <span class="stat-label">snapshot-diff-computed</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">256 MB</span>
+            <span class="stat-label">Recommended RAM (0.25 CU)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="previewer" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>1. Interactive Snapshot Diff Previewer</h2>
+          <p>Choose a B2B SaaS preset or paste your own baseline and current snapshot JSON (<code>pricingTiers</code> + <code>changelogEntries</code>). All diffing runs locally in your browser.</p>
+        </div>
+
+        <div id="pricing-preset-bar" class="panel" style="margin-bottom: 1.25rem;">
+          <div class="diff-list-head">
+            <div>
+              <h3 style="margin: 0;">1-Click SaaS Pricing &amp; Changelog Presets &amp; 256 MB Launch Bar</h3>
+              <p class="calc-note" style="margin: 0.25rem 0 0;">Load a B2B SaaS preset pair, inspect live PPE cost ($0.01/pricing page, $0.005/changelog, $0.002/diff, $0.003/MCP call), or launch <code>saas-pricing-changelog-monitor</code> at 256 MB (0.25 CU).</p>
+            </div>
+            <span class="badge">256 MB (0.25 CU)</span>
+          </div>
+
+          <div class="preset-row" aria-label="SaaS pricing and changelog presets" style="margin-top: 0.85rem;">
+            <button type="button" class="tab-btn active" data-pricing-preset="linear-tiers">SaaS Seat + AI Add-On Change</button>
+            <button type="button" class="tab-btn" data-pricing-preset="api-usage">Usage-Based API &amp; Rate-Limit Update</button>
+            <button type="button" class="tab-btn" data-pricing-preset="enterprise-shift">Plan Rename &amp; Feature Gating</button>
+          </div>
+
+          <div id="pricing-preset-meta" class="actor-meta" style="margin-top: 0.75rem;" aria-live="polite"></div>
+
+          <div class="hero-actions" style="margin-top: 0.85rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="./quickstart.html?actor=saas-pricing-changelog-monitor">Run Builder</a>
+            <button type="button" id="pricing-preset-copy-curl" class="btn btn-ghost">Copy 256 MB curl</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left">
+              <label class="field" style="min-width: 240px; margin: 0;">
+                <span class="sr-only">Snapshot Preset</span>
+                <select id="pm-preset" aria-label="Snapshot Preset">
+                  <option value="linear-tiers">Preset: SaaS Seat + AI Add-On Change</option>
+                  <option value="api-usage">Preset: Usage-Based API &amp; Rate-Limit Update</option>
+                  <option value="enterprise-shift">Preset: Plan Rename &amp; Feature Gating</option>
+                </select>
+              </label>
+              <button type="button" id="pm-run" class="btn btn-primary">Compute Semantic Diff</button>
+              <button type="button" id="pm-swap" class="btn btn-ghost">Swap</button>
+              <button type="button" id="pm-clear" class="btn btn-ghost">Clear</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <button type="button" id="pm-copy-md" class="btn-copy">Copy Markdown Report</button>
+              <button type="button" id="pm-copy-json" class="btn-copy">Copy Diff JSON</button>
+            </div>
+          </div>
+
+          <div id="pm-error" class="error-banner" role="alert" hidden></div>
+
+          <div class="diff-editors">
+            <label class="field">
+              <span>Baseline Snapshot (Prior JSON)</span>
+              <textarea id="pm-baseline" class="diff-textarea" spellcheck="false" rows="16" placeholder="Paste baseline snapshot JSON here..."></textarea>
+            </label>
+            <label class="field">
+              <span>Current Snapshot (Latest JSON)</span>
+              <textarea id="pm-current" class="diff-textarea" spellcheck="false" rows="16" placeholder="Paste current snapshot JSON here..."></textarea>
+            </label>
+          </div>
+        </div>
+
+        <div class="stats-row diff-stats" aria-live="polite">
+          <div class="stat-card">
+            <span class="stat-value" id="pm-stat-status">READY</span>
+            <span class="stat-label">Diff Status</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="pm-stat-alerts">0</span>
+            <span class="stat-label">Price Increases &amp; Removals</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="pm-stat-updates">0</span>
+            <span class="stat-label">Additions &amp; Price Drops</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="pm-stat-changelog">0</span>
+            <span class="stat-label">New Changelog Entries</span>
+          </div>
+        </div>
+
+        <div class="diff-results-grid">
+          <div class="panel">
+            <div class="diff-list-head">
+              <h3>Price Increases, Removals &amp; Unit Changes</h3>
+              <span id="pm-badge-alerts" class="diff-badge diff-badge-breaking">0</span>
+            </div>
+            <ul id="pm-list-alerts" class="change-list">
+              <li class="change-empty">Run a diff to inspect price increases, removed tiers, or removed features.</li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <div class="diff-list-head">
+              <h3>New Tiers, Price Drops &amp; Changelog Entries</h3>
+              <span id="pm-badge-updates" class="diff-badge diff-badge-safe">0</span>
+            </div>
+            <ul id="pm-list-updates" class="change-list">
+              <li class="change-empty">Run a diff to inspect new tiers, price reductions, and changelog entries.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-run-builder" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>2. 1-Click 256 MB Bearer API Snippet &amp; Sample Output Preview</h2>
+          <p>Enter any public SaaS pricing or changelog URL to generate a ready-to-run <code>memory=256</code> <code>Authorization: Bearer</code> request and inspect the exact schema-validated dataset item returned by <code>saas-pricing-changelog-monitor</code>.</p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-editors">
+            <div class="field">
+              <label class="field">
+                <span>Target Domain</span>
+                <input type="text" id="prb-domain" value="linear.app" placeholder="linear.app">
+              </label>
+              <label class="field">
+                <span>Pricing URL</span>
+                <input type="url" id="prb-pricing-url" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+              </label>
+              <label class="field">
+                <span>Changelog URL (Optional)</span>
+                <input type="url" id="prb-changelog-url" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+              </label>
+              <label class="field">
+                <span>RSS / Atom URL (Optional)</span>
+                <input type="url" id="prb-rss-url" value="" placeholder="https://linear.app/changelog/rss.xml">
+              </label>
+              <div class="diff-toolbar" style="margin-top: 0.5rem;">
+                <label class="field" style="min-width: 140px; margin: 0;">
+                  <span>Client Format</span>
+                  <select id="prb-format">
+                    <option value="curl">curl (Bash / zsh)</option>
+                    <option value="powershell">PowerShell 5.1+</option>
+                    <option value="node">Node.js 20+ fetch</option>
+                  </select>
+                </label>
+                <label class="field" style="min-width: 120px; margin: 0;">
+                  <span>Max Entries</span>
+                  <input type="number" id="prb-max-entries" value="20" min="1" max="100">
+                </label>
+                <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.9rem;">
+                  <input type="checkbox" id="prb-compute-diff" checked>
+                  <span>Compute Semantic Diff</span>
+                </label>
+              </div>
+              <p id="prb-cost-estimate" class="calc-note" style="margin-top: 0.75rem;">Estimated PPE per run at 256 MB (0.25 CU): $0.017 ($0.01 pricing + $0.005 changelog + $0.002 diff)</p>
+            </div>
+
+            <div class="field">
+              <div class="code-panel" style="margin: 0 0 1rem 0;">
+                <div class="code-head">
+                  <span>Generated Request (256 MB / Bearer Auth)</span>
+                  <button type="button" id="prb-copy-snippet" class="btn-copy">Copy Snippet</button>
+                </div>
+                <pre style="margin: 0; max-height: 210px; overflow: auto;"><code id="prb-snippet-output"></code></pre>
+              </div>
+
+              <div class="code-panel" style="margin: 0;">
+                <div class="code-head">
+                  <span>Schema-Validated Sample Output Preview</span>
+                  <button type="button" id="prb-copy-sample" class="btn-copy">Copy JSON</button>
+                </div>
+                <pre style="margin: 0; max-height: 260px; overflow: auto;"><code id="prb-sample-output"></code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="webhook-simulator" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>3. Interactive Webhook Alert Payload Simulator</h2>
+          <p>Preview the exact Slack Block Kit, Discord Embed, and MS Teams Adaptive Card JSON payloads you can send from n8n, Make, or GitHub Actions when <code>saas-pricing-changelog-monitor</code> detects a change at <code>256 MB</code>.</p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-editors">
+            <div class="field">
+              <label class="field">
+                <span>Webhook Target</span>
+                <select id="ws-target">
+                  <option value="slack">Slack Block Kit</option>
+                  <option value="discord">Discord Embed</option>
+                  <option value="teams">MS Teams Adaptive Card</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Diff Scenario</span>
+                <select id="ws-scenario">
+                  <option value="price-increase">Price Increase (+$2/mo) + New Changelog</option>
+                  <option value="new-tier">New Enterprise Tier + SLA Upgrade</option>
+                  <option value="tier-retired">Legacy Tier Retired + Feature Gating</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Target Domain</span>
+                <input type="text" id="ws-domain" value="linear.app" placeholder="linear.app">
+              </label>
+              <div class="hero-actions" style="margin-top: 0.75rem;">
+                <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+                <a class="btn btn-secondary" href="./quickstart.html?actor=saas-pricing-changelog-monitor">Open Run Builder</a>
+              </div>
+              <p id="ws-summary" class="calc-note" style="margin-top: 0.75rem;">Slack Block Kit payload ready. Pairs with n8n or GitHub Actions at $0.017 per 256 MB check.</p>
+            </div>
+
+            <div class="field">
+              <div class="code-panel" style="margin: 0;">
+                <div class="code-head">
+                  <span id="ws-target-label">Slack Block Kit Payload</span>
+                  <button type="button" id="ws-copy-json" class="btn-copy">Copy JSON</button>
+                </div>
+                <pre style="margin: 0; max-height: 360px; overflow: auto;"><code id="ws-payload-output"></code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="automation" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>4. Automate This Diff with 256 MB Batch or Standby MCP</h2>
+          <p>Run <code>saas-pricing-changelog-monitor</code> on a schedule with Apify KVS baseline diffing ($0.01 pricing + $0.005 changelog + $0.002 diff = $0.017/check) or call <code>diff_saas_snapshot</code> over Standby MCP ($0.003/call).</p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-editors">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>Batch REST Run (256 MB / 0.25 CU)</span>
+                <button type="button" class="btn-copy" data-copy-target="pm-curl-batch">Copy</button>
+              </div>
+              <pre><code id="pm-curl-batch">curl -sS -X POST "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256" \
+  -H "Authorization: Bearer $APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"targets":[{"domain":"linear.app","pricingUrl":"https://linear.app/pricing","changelogUrl":"https://linear.app/changelog"}]}'</code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>Standby MCP Tool Call (<code>diff_saas_snapshot</code>, $0.003)</span>
+                <button type="button" class="btn-copy" data-copy-target="pm-curl-mcp">Copy</button>
+              </div>
+              <pre><code id="pm-curl-mcp">curl -sS -X POST "https://thienphucnt--saas-pricing-changelog-monitor.apify.actor/mcp" \
+  -H "Authorization: Bearer $APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"extract_saas_pricing","arguments":{"url":"https://linear.app/pricing"}}}'</code></pre>
+            </div>
+          </div>
+
+          <p class="calc-note" style="margin-top: 1rem;">
+            Public SaaS pricing and changelog pages only. Zero personal PII collected. Standby MCP enforces a sliding-window guard of 10 calls/min and 50 calls/session per container.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-alert-preview" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>5. SaaS Pricing &amp; Changelog Alert Payload Previewer</h2>
+          <p>
+            Preview Slack, Discord, and Microsoft Teams webhook payloads and copyable <code>curl</code> snippets generated directly from your active snapshot diff.
+            Pair with <a href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor" target="_blank" rel="noopener noreferrer">saas-pricing-changelog-monitor</a> in n8n or GitHub Actions.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="tablist" aria-label="Pricing alert webhook channel">
+              <button type="button" class="tab-btn active" data-pricing-alert-channel="slack">Slack Webhook</button>
+              <button type="button" class="tab-btn" data-pricing-alert-channel="discord">Discord Webhook</button>
+              <button type="button" class="tab-btn" data-pricing-alert-channel="teams">MS Teams Webhook</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span id="pap-status-badge" class="diff-badge diff-badge-breaking">CHANGED</span>
+            </div>
+          </div>
+
+          <p id="pap-summary" class="calc-note" style="margin-top: 0.75rem;">
+            Showing webhook alert payload for the active SaaS pricing and changelog diff.
+          </p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span id="pap-json-label">slack-webhook-payload.json</span>
+                <button type="button" class="btn-copy" data-copy-target="pap-json-code">Copy Payload JSON</button>
+              </div>
+              <pre style="max-height: 320px; overflow: auto;"><code id="pap-json-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span id="pap-curl-label">send-slack-alert.sh</span>
+                <button type="button" class="btn-copy" data-copy-target="pap-curl-code">Copy Webhook curl</button>
+              </div>
+              <pre style="max-height: 320px; overflow: auto;"><code id="pap-curl-code"></code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-github-issue-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>6. SaaS Pricing Snapshot &amp; GitHub Issue CI Generator</h2>
+          <p>
+            Generate ready-to-run <code>memory=256</code> Apify REST payloads, Bearer-auth <code>curl</code> commands, and GitHub Actions <code>gh workflow run</code> triggers for <code>saas-pricing-issue-digest.yml</code> and <code>saas-pricing-json-archive-commit.yml</code> using <a href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor" target="_blank" rel="noopener noreferrer">saas-pricing-changelog-monitor</a>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS pricing CI presets">
+              <button type="button" class="tab-btn active" data-pgci-preset="linear-digest">Linear Pricing + Changelog</button>
+              <button type="button" class="tab-btn" data-pgci-preset="competitor-watch">Competitor Pricing Watch</button>
+              <button type="button" class="tab-btn" data-pgci-preset="archive-commit">Weekly JSON Archive Commit</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Target Domain</span>
+              <input type="text" id="pgci-domain" value="linear.app" placeholder="linear.app">
+            </label>
+            <label class="field">
+              <span>Pricing URL</span>
+              <input type="url" id="pgci-pricing-url" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Changelog URL</span>
+              <input type="url" id="pgci-changelog-url" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input type="text" id="pgci-repo" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Actions Workflow</span>
+              <select id="pgci-workflow">
+                <option value="saas-pricing-issue-digest.yml">saas-pricing-issue-digest.yml (Open/Update Issue)</option>
+                <option value="saas-pricing-json-archive-commit.yml">saas-pricing-json-archive-commit.yml (Archive Snapshot JSON)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Trigger Mode (<code>changes-only</code> or <code>always</code>)</span>
+              <select id="pgci-mode">
+                <option value="changes-only">changes-only (Only on detected diff)</option>
+                <option value="always">always (Every scheduled run)</option>
+              </select>
+            </label>
+          </div>
+
+          <p id="pgci-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="pgci-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pgci-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-pricing-monitor.sh (Bearer Auth)</span>
+                <button type="button" class="btn-copy" data-copy-target="pgci-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pgci-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="pgci-gh-label">gh workflow run saas-pricing-issue-digest.yml</span>
+              <button type="button" class="btn-copy" data-copy-target="pgci-gh-code">Copy gh CLI</button>
+            </div>
+            <pre style="max-height: 200px; overflow: auto;"><code id="pgci-gh-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-issue-digest.yml" target="_blank" rel="noopener noreferrer">View Issue Digest YAML</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-json-archive-commit.yml" target="_blank" rel="noopener noreferrer">View Archive YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-linear-pr-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>7. SaaS Pricing Linear Sync &amp; PR Summary CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>saas-pricing-linear-issue.json</code> and <code>saas-pricing-pr-summary.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing Linear Sync and PR Summary CI presets">
+              <button type="button" class="tab-btn active" data-plpc-preset="linear-saas">Linear.app -&gt; Linear</button>
+              <button type="button" class="tab-btn" data-plpc-preset="linear-competitor">Competitor -&gt; Linear</button>
+              <button type="button" class="tab-btn" data-plpc-preset="pr-summary-ci">PR Summary CI</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="plpc-mode">
+                <option value="pricing-linear">SaaS Pricing &amp; Changelog Diff to Linear Issue (saas-pricing-linear-issue.json)</option>
+                <option value="pricing-pr-summary">SaaS Pricing &amp; Changelog PR Summary (saas-pricing-pr-summary.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Target Domain (<code>domain</code>)</span>
+              <input id="plpc-domain" type="text" spellcheck="false" value="linear.app" placeholder="linear.app">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Public Pricing URL (<code>pricingUrl</code>)</span>
+              <input id="plpc-pricing-url" type="url" spellcheck="false" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Public Changelog URL (<code>changelogUrl</code>, optional)</span>
+              <input id="plpc-changelog-url" type="url" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="plpc-snapshot-key" type="text" spellcheck="false" value="saas-pricing-linear-snapshots" placeholder="saas-pricing-linear-snapshots">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="plpc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>PR Comment Mode (<code>saas-pricing-pr-summary.yml</code>)</span>
+              <select id="plpc-comment-mode">
+                <option value="always">always (Upsert PR summary comment on every run)</option>
+                <option value="changes-only">changes-only (Upsert comment only when diff changes)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Changelog Entries (<code>maxEntriesPerChangelog</code>)</span>
+              <input id="plpc-max-entries" type="number" min="1" max="100" value="20">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="plpc-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="plpc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="plpc-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="plpc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="plpc-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="plpc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="plpc-ci-label">n8n workflow: saas-pricing-linear-issue.json (Linear GraphQL API)</span>
+              <button type="button" class="btn-copy" data-copy-target="plpc-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="plpc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-linear-issue.json" target="_blank" rel="noopener noreferrer">View Linear n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-pr-summary.yml" target="_blank" rel="noopener noreferrer">View PR Summary YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-jira-release-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>8. SaaS Pricing Jira Sync &amp; Release Notes CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>saas-pricing-jira-issue.json</code> and <code>saas-pricing-release-notes.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing Jira Sync and Release Notes CI presets">
+              <button type="button" class="tab-btn active" data-pjrc-preset="jira-saas">Linear.app -&gt; Jira</button>
+              <button type="button" class="tab-btn" data-pjrc-preset="jira-competitor">Competitor -&gt; Jira</button>
+              <button type="button" class="tab-btn" data-pjrc-preset="release-notes-ci">Release Notes CI</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="pjrc-mode">
+                <option value="pricing-jira">SaaS Pricing &amp; Changelog Diff to Jira Cloud Issue (saas-pricing-jira-issue.json)</option>
+                <option value="pricing-release-notes">SaaS Pricing &amp; Changelog Release Notes (saas-pricing-release-notes.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Target Domain (<code>domain</code>)</span>
+              <input id="pjrc-domain" type="text" spellcheck="false" value="linear.app" placeholder="linear.app">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Public Pricing URL (<code>pricingUrl</code>)</span>
+              <input id="pjrc-pricing-url" type="url" spellcheck="false" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Public Changelog URL (<code>changelogUrl</code>, optional)</span>
+              <input id="pjrc-changelog-url" type="url" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="pjrc-snapshot-key" type="text" spellcheck="false" value="saas-pricing-jira-snapshots" placeholder="saas-pricing-jira-snapshots">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="pjrc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Release Notes Output Path (<code>output_path</code>)</span>
+              <input id="pjrc-output-path" type="text" spellcheck="false" value="saas-pricing-release-notes.md" placeholder="saas-pricing-release-notes.md">
+            </label>
+            <label class="field">
+              <span>Repo Commit Mode (<code>saas-pricing-release-notes.yml</code>)</span>
+              <select id="pjrc-commit-mode">
+                <option value="never">never (Step summary + artifact only)</option>
+                <option value="changes-only">changes-only (Commit markdown when diff changes)</option>
+                <option value="always">always (Commit markdown on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Changelog Entries (<code>maxEntriesPerChangelog</code>)</span>
+              <input id="pjrc-max-entries" type="number" min="1" max="100" value="20">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="pjrc-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="pjrc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="pjrc-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pjrc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="pjrc-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pjrc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="pjrc-ci-label">n8n workflow: saas-pricing-jira-issue.json (Jira Cloud REST API v3)</span>
+              <button type="button" class="btn-copy" data-copy-target="pjrc-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="pjrc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-jira-issue.json" target="_blank" rel="noopener noreferrer">View Jira n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-release-notes.yml" target="_blank" rel="noopener noreferrer">View Release Notes YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-pagerduty-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>SaaS Pricing PagerDuty Incident &amp; CI Alert Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>saas-pricing-pagerduty.json</code> and <code>saas-pricing-pagerduty.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing PagerDuty Incident and CI Alert presets">
+              <button type="button" class="tab-btn active" data-ppdc-preset="pagerduty-linear">Linear -&gt; PagerDuty</button>
+              <button type="button" class="tab-btn" data-ppdc-preset="pagerduty-vercel">Vercel -&gt; PagerDuty (Critical)</button>
+              <button type="button" class="tab-btn" data-ppdc-preset="pagerduty-ci">GitHub Actions PagerDuty Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="ppdc-mode">
+                <option value="pricing-pagerduty-n8n">SaaS Pricing Diff to PagerDuty Incident (saas-pricing-pagerduty.json)</option>
+                <option value="pricing-pagerduty-ci">GitHub Actions SaaS Pricing PagerDuty Alert (saas-pricing-pagerduty.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Competitor Domain (<code>domain</code>)</span>
+              <input id="ppdc-domain" type="text" spellcheck="false" value="linear.app" placeholder="linear.app">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Public Pricing Page URL (<code>pricingUrl</code>)</span>
+              <input id="ppdc-pricing-url" type="url" spellcheck="false" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Public Changelog URL (<code>changelogUrl</code>, optional)</span>
+              <input id="ppdc-changelog-url" type="url" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="ppdc-snapshot-key" type="text" spellcheck="false" value="saas-pricing-pagerduty-snapshots" placeholder="saas-pricing-pagerduty-snapshots">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="ppdc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="ppdc-alert-mode">
+                <option value="changes-only">changes-only (Trigger on pricing or changelog changes)</option>
+                <option value="always">always (Trigger summary event on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>PagerDuty Severity (<code>severity</code>)</span>
+              <select id="ppdc-severity">
+                <option value="warning">warning</option>
+                <option value="critical">critical</option>
+                <option value="error">error</option>
+                <option value="info">info</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Changelog Entries (<code>maxEntriesPerChangelog</code>)</span>
+              <input id="ppdc-max-entries" type="number" min="1" max="100" value="20">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="ppdc-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="ppdc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="ppdc-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ppdc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="ppdc-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ppdc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="ppdc-ci-label">n8n workflow: saas-pricing-pagerduty.json (PagerDuty Events API v2)</span>
+              <button type="button" class="btn-copy" data-copy-target="ppdc-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="ppdc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-pagerduty.json" target="_blank" rel="noopener noreferrer">View PagerDuty n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-pagerduty.yml" target="_blank" rel="noopener noreferrer">View PagerDuty CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-airtable-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>SaaS Pricing Airtable Sync &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>saas-pricing-airtable.json</code> and <code>saas-pricing-airtable.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing Airtable Sync and CI presets">
+              <button type="button" class="tab-btn active" data-pac-preset="airtable-linear">Linear -&gt; Airtable</button>
+              <button type="button" class="tab-btn" data-pac-preset="airtable-vercel">Vercel -&gt; Airtable (Always)</button>
+              <button type="button" class="tab-btn" data-pac-preset="airtable-ci">GitHub Actions Airtable Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="pac-mode">
+                <option value="pricing-airtable-n8n">SaaS Pricing Diff to Airtable Record (saas-pricing-airtable.json)</option>
+                <option value="pricing-airtable-ci">GitHub Actions SaaS Pricing Airtable Sync (saas-pricing-airtable.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Competitor Domain (<code>domain</code>)</span>
+              <input id="pac-domain" type="text" spellcheck="false" value="linear.app" placeholder="linear.app">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Public Pricing Page URL (<code>pricingUrl</code>)</span>
+              <input id="pac-pricing-url" type="url" spellcheck="false" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Public Changelog URL (<code>changelogUrl</code>, optional)</span>
+              <input id="pac-changelog-url" type="url" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="pac-snapshot-key" type="text" spellcheck="false" value="saas-pricing-airtable-snapshots" placeholder="saas-pricing-airtable-snapshots">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="pac-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Airtable Table Name (<code>airtable_table_name</code>)</span>
+              <input id="pac-table-name" type="text" spellcheck="false" value="SaaS Pricing Changes" placeholder="SaaS Pricing Changes">
+            </label>
+            <label class="field">
+              <span>Sync Mode (<code>sync_mode</code>)</span>
+              <select id="pac-sync-mode">
+                <option value="changes-only">changes-only (Create record on pricing or changelog changes)</option>
+                <option value="always">always (Create summary record on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Changelog Entries (<code>maxEntriesPerChangelog</code>)</span>
+              <input id="pac-max-entries" type="number" min="1" max="100" value="20">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="pac-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="pac-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="pac-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pac-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="pac-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pac-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="pac-ci-label">n8n workflow: saas-pricing-airtable.json (Airtable REST API v0)</span>
+              <button type="button" class="btn-copy" data-copy-target="pac-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="pac-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-airtable.json" target="_blank" rel="noopener noreferrer">View Airtable n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-airtable.yml" target="_blank" rel="noopener noreferrer">View Airtable CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-datadog-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>SaaS Pricing Datadog Event &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>saas-pricing-datadog.json</code> and <code>saas-pricing-datadog.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing Datadog Event and CI presets">
+              <button type="button" class="tab-btn active" data-pddc-preset="datadog-linear">Linear -&gt; Datadog</button>
+              <button type="button" class="tab-btn" data-pddc-preset="datadog-vercel">Vercel -&gt; Datadog (Always)</button>
+              <button type="button" class="tab-btn" data-pddc-preset="datadog-ci">GitHub Actions Datadog Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="pddc-mode">
+                <option value="pricing-datadog-n8n">SaaS Pricing Diff to Datadog Event (saas-pricing-datadog.json)</option>
+                <option value="pricing-datadog-ci">GitHub Actions SaaS Pricing Datadog Event (saas-pricing-datadog.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Competitor Domain (<code>domain</code>)</span>
+              <input id="pddc-domain" type="text" spellcheck="false" value="linear.app" placeholder="linear.app">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Public Pricing Page URL (<code>pricingUrl</code>)</span>
+              <input id="pddc-pricing-url" type="url" spellcheck="false" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Public Changelog URL (<code>changelogUrl</code>, optional)</span>
+              <input id="pddc-changelog-url" type="url" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="pddc-snapshot-key" type="text" spellcheck="false" value="saas-pricing-datadog-snapshots" placeholder="saas-pricing-datadog-snapshots">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="pddc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="pddc-alert-mode">
+                <option value="changes-only">changes-only (Post event on pricing or changelog changes)</option>
+                <option value="always">always (Post summary event on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Datadog Priority (<code>priority</code>)</span>
+              <select id="pddc-priority">
+                <option value="normal">normal (Standard Datadog event priority)</option>
+                <option value="low">low (Low-noise Datadog event priority)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Changelog Entries (<code>maxEntriesPerChangelog</code>)</span>
+              <input id="pddc-max-entries" type="number" min="1" max="100" value="20">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="pddc-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="pddc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="pddc-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pddc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="pddc-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pddc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="pddc-ci-label">n8n workflow: saas-pricing-datadog.json (Datadog Events API v1)</span>
+              <button type="button" class="btn-copy" data-copy-target="pddc-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="pddc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-datadog.json" target="_blank" rel="noopener noreferrer">View Datadog n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-datadog.yml" target="_blank" rel="noopener noreferrer">View Datadog CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-opsgenie-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>SaaS Pricing Opsgenie Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>saas-pricing-opsgenie.json</code> and <code>saas-pricing-opsgenie.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing Opsgenie Alert and CI presets">
+              <button type="button" class="tab-btn active" data-pogc-preset="opsgenie-linear">Linear -&gt; Opsgenie</button>
+              <button type="button" class="tab-btn" data-pogc-preset="opsgenie-vercel">Vercel -&gt; Opsgenie (Always)</button>
+              <button type="button" class="tab-btn" data-pogc-preset="opsgenie-ci">GitHub Actions Opsgenie Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="pogc-mode">
+                <option value="pricing-opsgenie-n8n">SaaS Pricing Diff to Opsgenie Alert (saas-pricing-opsgenie.json)</option>
+                <option value="pricing-opsgenie-ci">GitHub Actions SaaS Pricing Opsgenie Alert (saas-pricing-opsgenie.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Competitor Domain (<code>domain</code>)</span>
+              <input id="pogc-domain" type="text" spellcheck="false" value="linear.app" placeholder="linear.app">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Public Pricing Page URL (<code>pricingUrl</code>)</span>
+              <input id="pogc-pricing-url" type="url" spellcheck="false" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Public Changelog URL (<code>changelogUrl</code>, optional)</span>
+              <input id="pogc-changelog-url" type="url" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="pogc-snapshot-key" type="text" spellcheck="false" value="saas-pricing-opsgenie-snapshots" placeholder="saas-pricing-opsgenie-snapshots">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="pogc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="pogc-alert-mode">
+                <option value="changes-only">changes-only (Create alert on pricing or changelog changes)</option>
+                <option value="always">always (Create summary alert on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Opsgenie Priority (<code>priority</code>)</span>
+              <select id="pogc-priority">
+                <option value="P1">P1 (Critical)</option>
+                <option value="P2">P2 (High)</option>
+                <option value="P3" selected>P3 (Moderate)</option>
+                <option value="P4">P4 (Low)</option>
+                <option value="P5">P5 (Informational)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Changelog Entries (<code>maxEntriesPerChangelog</code>)</span>
+              <input id="pogc-max-entries" type="number" min="1" max="100" value="20">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="pogc-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="pogc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="pogc-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pogc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="pogc-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pogc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="pogc-ci-label">n8n workflow: saas-pricing-opsgenie.json (Opsgenie Alerts API v2)</span>
+              <button type="button" class="btn-copy" data-copy-target="pogc-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="pogc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-opsgenie.json" target="_blank" rel="noopener noreferrer">View Opsgenie n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-opsgenie.yml" target="_blank" rel="noopener noreferrer">View Opsgenie CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-grafana-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>SaaS Pricing Grafana Annotation &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>saas-pricing-grafana.json</code> and <code>saas-pricing-grafana.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing Grafana Annotation and CI presets">
+              <button type="button" class="tab-btn active" data-pgfc-preset="grafana-linear">Linear -&gt; Grafana</button>
+              <button type="button" class="tab-btn" data-pgfc-preset="grafana-vercel">Vercel -&gt; Grafana (Always)</button>
+              <button type="button" class="tab-btn" data-pgfc-preset="grafana-ci">GitHub Actions Grafana Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="pgfc-mode">
+                <option value="pricing-grafana-n8n">SaaS Pricing Diff to Grafana Annotation (saas-pricing-grafana.json)</option>
+                <option value="pricing-grafana-ci">GitHub Actions SaaS Pricing Grafana Annotation (saas-pricing-grafana.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Competitor Domain (<code>domain</code>)</span>
+              <input id="pgfc-domain" type="text" spellcheck="false" value="linear.app" placeholder="linear.app">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Public Pricing Page URL (<code>pricingUrl</code>)</span>
+              <input id="pgfc-pricing-url" type="url" spellcheck="false" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Public Changelog URL (<code>changelogUrl</code>, optional)</span>
+              <input id="pgfc-changelog-url" type="url" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="pgfc-snapshot-key" type="text" spellcheck="false" value="saas-pricing-grafana-snapshots" placeholder="saas-pricing-grafana-snapshots">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="pgfc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Annotation Mode (<code>annotation_mode</code>)</span>
+              <select id="pgfc-annotation-mode">
+                <option value="changes-only">changes-only (Create annotation on pricing or changelog changes)</option>
+                <option value="always">always (Create summary annotation on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Grafana Dashboard UID (<code>GRAFANA_DASHBOARD_UID</code>, optional)</span>
+              <input id="pgfc-dashboard-uid" type="text" spellcheck="false" value="" placeholder="competitor-pricing-uid">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Changelog Entries (<code>maxEntriesPerChangelog</code>)</span>
+              <input id="pgfc-max-entries" type="number" min="1" max="100" value="20">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="pgfc-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="pgfc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="pgfc-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pgfc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="pgfc-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pgfc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="pgfc-ci-label">n8n workflow: saas-pricing-grafana.json (Grafana Annotations API)</span>
+              <button type="button" class="btn-copy" data-copy-target="pgfc-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="pgfc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-grafana.json" target="_blank" rel="noopener noreferrer">View Grafana n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-grafana.yml" target="_blank" rel="noopener noreferrer">View Grafana CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-gchat-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>SaaS Pricing Google Chat Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>saas-pricing-gchat.json</code> and <code>saas-pricing-gchat.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing Google Chat Alert and CI presets">
+              <button type="button" class="tab-btn active" data-pgcc-preset="gchat-linear">Linear -&gt; Google Chat</button>
+              <button type="button" class="tab-btn" data-pgcc-preset="gchat-vercel">Vercel -&gt; Google Chat (Always)</button>
+              <button type="button" class="tab-btn" data-pgcc-preset="gchat-ci">GitHub Actions GChat Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="pgcc-mode">
+                <option value="pricing-gchat-n8n">SaaS Pricing Diff to Google Chat (saas-pricing-gchat.json)</option>
+                <option value="pricing-gchat-ci">GitHub Actions SaaS Pricing Google Chat Alert (saas-pricing-gchat.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Competitor Domain (<code>domain</code>)</span>
+              <input id="pgcc-domain" type="text" spellcheck="false" value="linear.app" placeholder="linear.app">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Public Pricing Page URL (<code>pricingUrl</code>)</span>
+              <input id="pgcc-pricing-url" type="url" spellcheck="false" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Public Changelog URL (<code>changelogUrl</code>, optional)</span>
+              <input id="pgcc-changelog-url" type="url" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="pgcc-snapshot-key" type="text" spellcheck="false" value="saas-pricing-gchat-snapshots" placeholder="saas-pricing-gchat-snapshots">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="pgcc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="pgcc-alert-mode">
+                <option value="changes-only">changes-only (Post to Google Chat on pricing or changelog changes)</option>
+                <option value="always">always (Post summary message on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Changelog Entries (<code>maxEntriesPerChangelog</code>)</span>
+              <input id="pgcc-max-entries" type="number" min="1" max="100" value="20">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="pgcc-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="pgcc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="pgcc-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pgcc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="pgcc-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pgcc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="pgcc-ci-label">n8n workflow: saas-pricing-gchat.json (Google Chat Webhook)</span>
+              <button type="button" class="btn-copy" data-copy-target="pgcc-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="pgcc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-gchat.json" target="_blank" rel="noopener noreferrer">View GChat n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-gchat.yml" target="_blank" rel="noopener noreferrer">View GChat CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-telegram-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>SaaS Pricing Telegram Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>saas-pricing-telegram.json</code> and <code>saas-pricing-telegram.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing Telegram Alert and CI presets">
+              <button type="button" class="tab-btn active" data-ptgc-preset="telegram-linear">Linear -&gt; Telegram</button>
+              <button type="button" class="tab-btn" data-ptgc-preset="telegram-vercel">Vercel -&gt; Telegram (Always)</button>
+              <button type="button" class="tab-btn" data-ptgc-preset="telegram-ci">GitHub Actions Telegram Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="ptgc-mode">
+                <option value="pricing-telegram-n8n">SaaS Pricing Diff to Telegram (saas-pricing-telegram.json)</option>
+                <option value="pricing-telegram-ci">GitHub Actions SaaS Pricing Telegram Alert (saas-pricing-telegram.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Competitor Domain (<code>domain</code>)</span>
+              <input id="ptgc-domain" type="text" spellcheck="false" value="linear.app" placeholder="linear.app">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Public Pricing Page URL (<code>pricingUrl</code>)</span>
+              <input id="ptgc-pricing-url" type="url" spellcheck="false" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Public Changelog URL (<code>changelogUrl</code>, optional)</span>
+              <input id="ptgc-changelog-url" type="url" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="ptgc-snapshot-key" type="text" spellcheck="false" value="saas-pricing-telegram-snapshots" placeholder="saas-pricing-telegram-snapshots">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="ptgc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="ptgc-alert-mode">
+                <option value="changes-only">changes-only (Send Telegram Bot message on pricing or changelog changes)</option>
+                <option value="always">always (Send Telegram summary message on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Changelog Entries (<code>maxEntriesPerChangelog</code>)</span>
+              <input id="ptgc-max-entries" type="number" min="1" max="100" value="20">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="ptgc-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="ptgc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="ptgc-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ptgc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="ptgc-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ptgc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="ptgc-ci-label">n8n workflow: saas-pricing-telegram.json (Telegram Bot sendMessage)</span>
+              <button type="button" class="btn-copy" data-copy-target="ptgc-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="ptgc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-telegram.json" target="_blank" rel="noopener noreferrer">View Telegram n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-telegram.yml" target="_blank" rel="noopener noreferrer">View Telegram CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-resend-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>SaaS Pricing Resend Email Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>saas-pricing-resend.json</code> and <code>saas-pricing-resend.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing Resend Email Alert and CI presets">
+              <button type="button" class="tab-btn active" data-prsc-preset="resend-linear">Linear -&gt; Resend Email</button>
+              <button type="button" class="tab-btn" data-prsc-preset="resend-vercel">Vercel -&gt; Resend Email (Always)</button>
+              <button type="button" class="tab-btn" data-prsc-preset="resend-ci">GitHub Actions Resend Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="prsc-mode">
+                <option value="pricing-resend-n8n">SaaS Pricing Diff to Resend Email (saas-pricing-resend.json)</option>
+                <option value="pricing-resend-ci">GitHub Actions SaaS Pricing Resend Email Alert (saas-pricing-resend.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Competitor Domain (<code>domain</code>)</span>
+              <input id="prsc-domain" type="text" spellcheck="false" value="linear.app" placeholder="linear.app">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Public Pricing Page URL (<code>pricingUrl</code>)</span>
+              <input id="prsc-pricing-url" type="url" spellcheck="false" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Public Changelog URL (<code>changelogUrl</code>, optional)</span>
+              <input id="prsc-changelog-url" type="url" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="prsc-snapshot-key" type="text" spellcheck="false" value="saas-pricing-resend-snapshots" placeholder="saas-pricing-resend-snapshots">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="prsc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="prsc-alert-mode">
+                <option value="changes-only">changes-only (Send Resend email on pricing or changelog changes)</option>
+                <option value="always">always (Send Resend summary email on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Changelog Entries (<code>maxEntriesPerChangelog</code>)</span>
+              <input id="prsc-max-entries" type="number" min="1" max="100" value="20">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="prsc-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="prsc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="prsc-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="prsc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="prsc-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="prsc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="prsc-ci-label">n8n workflow: saas-pricing-resend.json (Resend Email API)</span>
+              <button type="button" class="btn-copy" data-copy-target="prsc-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="prsc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-resend.json" target="_blank" rel="noopener noreferrer">View Resend n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-resend.yml" target="_blank" rel="noopener noreferrer">View Resend CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-ntfy-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>SaaS Pricing ntfy.sh Push Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>saas-pricing-ntfy.json</code> and <code>saas-pricing-ntfy.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing ntfy.sh Push Alert and CI presets">
+              <button type="button" class="tab-btn active" data-pnc-preset="ntfy-linear">Linear -&gt; ntfy.sh</button>
+              <button type="button" class="tab-btn" data-pnc-preset="ntfy-vercel">Vercel -&gt; ntfy.sh (Always)</button>
+              <button type="button" class="tab-btn" data-pnc-preset="ntfy-ci">GitHub Actions ntfy Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="pnc-mode">
+                <option value="pricing-ntfy-n8n">SaaS Pricing Diff to ntfy.sh Push (saas-pricing-ntfy.json)</option>
+                <option value="pricing-ntfy-ci">GitHub Actions SaaS Pricing ntfy.sh Push Alert (saas-pricing-ntfy.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Competitor Domain (<code>domain</code>)</span>
+              <input id="pnc-domain" type="text" spellcheck="false" value="linear.app" placeholder="linear.app">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Public Pricing Page URL (<code>pricingUrl</code>)</span>
+              <input id="pnc-pricing-url" type="url" spellcheck="false" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Public Changelog URL (<code>changelogUrl</code>, optional)</span>
+              <input id="pnc-changelog-url" type="url" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="pnc-snapshot-key" type="text" spellcheck="false" value="saas-pricing-ntfy-snapshots" placeholder="saas-pricing-ntfy-snapshots">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="pnc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="pnc-alert-mode">
+                <option value="changes-only">changes-only (Send ntfy.sh push on pricing or changelog changes)</option>
+                <option value="always">always (Send ntfy.sh summary push on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Changelog Entries (<code>maxEntriesPerChangelog</code>)</span>
+              <input id="pnc-max-entries" type="number" min="1" max="100" value="20">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="pnc-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="pnc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="pnc-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pnc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="pnc-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pnc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="pnc-ci-label">n8n workflow: saas-pricing-ntfy.json (ntfy.sh Push)</span>
+              <button type="button" class="btn-copy" data-copy-target="pnc-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="pnc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-ntfy.json" target="_blank" rel="noopener noreferrer">View ntfy n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-ntfy.yml" target="_blank" rel="noopener noreferrer">View ntfy CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-mattermost-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>SaaS Pricing Mattermost Push Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>saas-pricing-mattermost.json</code> and <code>saas-pricing-mattermost.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing Mattermost Alert and CI presets">
+              <button type="button" class="tab-btn active" data-pmm-preset="mattermost-linear">Linear -&gt; Mattermost</button>
+              <button type="button" class="tab-btn" data-pmm-preset="mattermost-vercel">Vercel -&gt; Mattermost (Always)</button>
+              <button type="button" class="tab-btn" data-pmm-preset="mattermost-ci">GitHub Actions Mattermost Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="pmm-mode">
+                <option value="pricing-mattermost-n8n">SaaS Pricing Diff to Mattermost Webhook (saas-pricing-mattermost.json)</option>
+                <option value="pricing-mattermost-ci">GitHub Actions SaaS Pricing Mattermost Alert (saas-pricing-mattermost.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Competitor Domain (<code>domain</code>)</span>
+              <input id="pmm-domain" type="text" spellcheck="false" value="linear.app" placeholder="linear.app">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Public Pricing Page URL (<code>pricingUrl</code>)</span>
+              <input id="pmm-pricing-url" type="url" spellcheck="false" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Public Changelog URL (<code>changelogUrl</code>, optional)</span>
+              <input id="pmm-changelog-url" type="url" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="pmm-snapshot-key" type="text" spellcheck="false" value="saas-pricing-mattermost-snapshots" placeholder="saas-pricing-mattermost-snapshots">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="pmm-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="pmm-alert-mode">
+                <option value="changes-only">changes-only (Post Mattermost webhook on pricing or changelog changes)</option>
+                <option value="always">always (Post Mattermost summary webhook on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Changelog Entries (<code>maxEntriesPerChangelog</code>)</span>
+              <input id="pmm-max-entries" type="number" min="1" max="100" value="20">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="pmm-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="pmm-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="pmm-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pmm-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="pmm-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pmm-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="pmm-ci-label">n8n workflow: saas-pricing-mattermost.json (Mattermost Webhook)</span>
+              <button type="button" class="btn-copy" data-copy-target="pmm-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="pmm-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-mattermost.json" target="_blank" rel="noopener noreferrer">View Mattermost n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-mattermost.yml" target="_blank" rel="noopener noreferrer">View Mattermost CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-zulip-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>SaaS Pricing Zulip Stream Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>saas-pricing-zulip.json</code> and <code>saas-pricing-zulip.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing Zulip Alert and CI presets">
+              <button type="button" class="tab-btn active" data-pmz-preset="zulip-linear">Linear -&gt; Zulip</button>
+              <button type="button" class="tab-btn" data-pmz-preset="zulip-vercel">Vercel -&gt; Zulip (Always)</button>
+              <button type="button" class="tab-btn" data-pmz-preset="zulip-ci">GitHub Actions Zulip Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="pmz-mode">
+                <option value="pricing-zulip-n8n">SaaS Pricing Diff to Zulip Webhook (saas-pricing-zulip.json)</option>
+                <option value="pricing-zulip-ci">GitHub Actions SaaS Pricing Zulip Alert (saas-pricing-zulip.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Competitor Domain (<code>domain</code>)</span>
+              <input id="pmz-domain" type="text" spellcheck="false" value="linear.app" placeholder="linear.app">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Public Pricing Page URL (<code>pricingUrl</code>)</span>
+              <input id="pmz-pricing-url" type="url" spellcheck="false" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Public Changelog URL (<code>changelogUrl</code>, optional)</span>
+              <input id="pmz-changelog-url" type="url" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="pmz-snapshot-key" type="text" spellcheck="false" value="saas-pricing-zulip-snapshots" placeholder="saas-pricing-zulip-snapshots">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="pmz-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="pmz-alert-mode">
+                <option value="changes-only">changes-only (Post Zulip webhook on pricing or changelog changes)</option>
+                <option value="always">always (Post Zulip summary webhook on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Changelog Entries (<code>maxEntriesPerChangelog</code>)</span>
+              <input id="pmz-max-entries" type="number" min="1" max="100" value="20">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="pmz-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="pmz-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="pmz-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pmz-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="pmz-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pmz-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="pmz-ci-label">n8n workflow: saas-pricing-zulip.json (Zulip Webhook)</span>
+              <button type="button" class="btn-copy" data-copy-target="pmz-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="pmz-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-zulip.json" target="_blank" rel="noopener noreferrer">View Zulip n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-zulip.yml" target="_blank" rel="noopener noreferrer">View Zulip CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-rocketchat-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>SaaS Pricing Rocket.Chat Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>saas-pricing-rocketchat.json</code> and <code>saas-pricing-rocketchat.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing Rocket.Chat Alert and CI presets">
+              <button type="button" class="tab-btn active" data-pmr-preset="rocketchat-linear">Linear -&gt; Rocket.Chat</button>
+              <button type="button" class="tab-btn" data-pmr-preset="rocketchat-vercel">Vercel -&gt; Rocket.Chat (Always)</button>
+              <button type="button" class="tab-btn" data-pmr-preset="rocketchat-ci">GitHub Actions Rocket.Chat Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="pmr-mode">
+                <option value="pricing-rocketchat-n8n">SaaS Pricing Diff to Rocket.Chat Webhook (saas-pricing-rocketchat.json)</option>
+                <option value="pricing-rocketchat-ci">GitHub Actions SaaS Pricing Rocket.Chat Alert (saas-pricing-rocketchat.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Competitor Domain (<code>domain</code>)</span>
+              <input id="pmr-domain" type="text" spellcheck="false" value="linear.app" placeholder="linear.app">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Public Pricing Page URL (<code>pricingUrl</code>)</span>
+              <input id="pmr-pricing-url" type="url" spellcheck="false" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Public Changelog URL (<code>changelogUrl</code>, optional)</span>
+              <input id="pmr-changelog-url" type="url" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="pmr-snapshot-key" type="text" spellcheck="false" value="saas-pricing-rocketchat-snapshots" placeholder="saas-pricing-rocketchat-snapshots">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="pmr-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="pmr-alert-mode">
+                <option value="changes-only">changes-only (Post Rocket.Chat webhook on pricing or changelog changes)</option>
+                <option value="always">always (Post Rocket.Chat summary webhook on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Changelog Entries (<code>maxEntriesPerChangelog</code>)</span>
+              <input id="pmr-max-entries" type="number" min="1" max="100" value="20">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="pmr-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="pmr-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="pmr-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pmr-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="pmr-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pmr-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="pmr-ci-label">n8n workflow: saas-pricing-rocketchat.json (Rocket.Chat Webhook)</span>
+              <button type="button" class="btn-copy" data-copy-target="pmr-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="pmr-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-rocketchat.json" target="_blank" rel="noopener noreferrer">View Rocket.Chat n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-rocketchat.yml" target="_blank" rel="noopener noreferrer">View Rocket.Chat CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-gitlab-issue-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>SaaS Pricing &amp; Changelog GitLab Issue Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>saas-pricing-gitlab-issue.json</code> and <code>saas-pricing-gitlab-issue.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing GitLab Issue Alert and CI presets">
+              <button type="button" class="tab-btn active" data-pmgi-preset="gitlab-linear">Linear -&gt; GitLab Issue</button>
+              <button type="button" class="tab-btn" data-pmgi-preset="gitlab-vercel">Vercel -&gt; GitLab Issue (Always)</button>
+              <button type="button" class="tab-btn" data-pmgi-preset="gitlab-ci">GitHub Actions GitLab Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="pmgi-mode">
+                <option value="pricing-gitlab-n8n">SaaS Pricing Diff to GitLab Issue (saas-pricing-gitlab-issue.json)</option>
+                <option value="pricing-gitlab-ci">GitHub Actions SaaS Pricing GitLab Issue Alert (saas-pricing-gitlab-issue.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Competitor Domain (<code>domain</code>)</span>
+              <input id="pmgi-domain" type="text" spellcheck="false" value="linear.app" placeholder="linear.app">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Public Pricing Page URL (<code>pricingUrl</code>)</span>
+              <input id="pmgi-pricing-url" type="url" spellcheck="false" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Public Changelog URL (<code>changelogUrl</code>, optional)</span>
+              <input id="pmgi-changelog-url" type="url" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="pmgi-snapshot-key" type="text" spellcheck="false" value="saas-pricing-gitlab-snapshots" placeholder="saas-pricing-gitlab-snapshots">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="pmgi-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="pmgi-alert-mode">
+                <option value="changes-only">changes-only (Create GitLab Issue on pricing or changelog changes)</option>
+                <option value="always">always (Create GitLab summary Issue on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>GitLab Issue Labels (<code>gitlab_labels</code>)</span>
+              <input id="pmgi-gitlab-labels" type="text" spellcheck="false" value="pricing-watch,changelog" placeholder="pricing-watch,changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Changelog Entries (<code>maxEntriesPerChangelog</code>)</span>
+              <input id="pmgi-max-entries" type="number" min="1" max="100" value="20">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="pmgi-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="pmgi-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="pmgi-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pmgi-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="pmgi-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pmgi-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="pmgi-ci-label">n8n workflow: saas-pricing-gitlab-issue.json (GitLab Issues API v4)</span>
+              <button type="button" class="btn-copy" data-copy-target="pmgi-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="pmgi-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-gitlab-issue.json" target="_blank" rel="noopener noreferrer">View GitLab Issue n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-gitlab-issue.yml" target="_blank" rel="noopener noreferrer">View GitLab Issue CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-matrix-alert-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>SaaS Pricing &amp; Changelog Matrix Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>saas-pricing-matrix.json</code> and <code>saas-pricing-matrix.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing Matrix Alert and CI presets">
+              <button type="button" class="tab-btn active" data-pmmx-preset="matrix-linear">Linear -&gt; Matrix Room</button>
+              <button type="button" class="tab-btn" data-pmmx-preset="matrix-vercel">Vercel -&gt; Matrix Room (Always)</button>
+              <button type="button" class="tab-btn" data-pmmx-preset="matrix-ci">GitHub Actions Matrix Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="pmmx-mode">
+                <option value="pricing-matrix-n8n">SaaS Pricing Diff to Matrix Room (saas-pricing-matrix.json)</option>
+                <option value="pricing-matrix-ci">GitHub Actions SaaS Pricing Matrix Room Alert (saas-pricing-matrix.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Competitor Domain (<code>domain</code>)</span>
+              <input id="pmmx-domain" type="text" spellcheck="false" value="linear.app" placeholder="linear.app">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Public Pricing Page URL (<code>pricingUrl</code>)</span>
+              <input id="pmmx-pricing-url" type="url" spellcheck="false" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Public Changelog URL (<code>changelogUrl</code>, optional)</span>
+              <input id="pmmx-changelog-url" type="url" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="pmmx-snapshot-key" type="text" spellcheck="false" value="saas-pricing-matrix-snapshots" placeholder="saas-pricing-matrix-snapshots">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="pmmx-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="pmmx-alert-mode">
+                <option value="changes-only">changes-only (Post Matrix room message on pricing or changelog changes)</option>
+                <option value="always">always (Post Matrix summary message on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Changelog Entries (<code>maxEntriesPerChangelog</code>)</span>
+              <input id="pmmx-max-entries" type="number" min="1" max="100" value="20">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="pmmx-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="pmmx-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="pmmx-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pmmx-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="pmmx-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pmmx-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="pmmx-ci-label">n8n workflow: saas-pricing-matrix.json (Matrix Room)</span>
+              <button type="button" class="btn-copy" data-copy-target="pmmx-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="pmmx-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-matrix.json" target="_blank" rel="noopener noreferrer">View Matrix n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-matrix.yml" target="_blank" rel="noopener noreferrer">View Matrix CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-supabase-sync-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>SaaS Pricing &amp; Changelog Supabase Sync &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>saas-pricing-supabase.json</code> and <code>saas-pricing-supabase.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing Supabase Sync and CI presets">
+              <button type="button" class="tab-btn active" data-pmsb-preset="supabase-linear">Linear -&gt; Supabase</button>
+              <button type="button" class="tab-btn" data-pmsb-preset="supabase-vercel">Vercel -&gt; Supabase (Always)</button>
+              <button type="button" class="tab-btn" data-pmsb-preset="supabase-ci">GitHub Actions Supabase Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="pmsb-mode">
+                <option value="pricing-supabase-n8n">SaaS Pricing Diff to Supabase PostgREST (saas-pricing-supabase.json)</option>
+                <option value="pricing-supabase-ci">GitHub Actions SaaS Pricing Supabase Sync (saas-pricing-supabase.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Competitor Domain (<code>domain</code>)</span>
+              <input id="pmsb-domain" type="text" spellcheck="false" value="linear.app" placeholder="linear.app">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Public Pricing Page URL (<code>pricingUrl</code>)</span>
+              <input id="pmsb-pricing-url" type="url" spellcheck="false" value="https://linear.app/pricing" placeholder="https://linear.app/pricing">
+            </label>
+            <label class="field">
+              <span>Public Changelog URL (<code>changelogUrl</code>, optional)</span>
+              <input id="pmsb-changelog-url" type="url" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotStoreKey</code>)</span>
+              <input id="pmsb-snapshot-key" type="text" spellcheck="false" value="saas-pricing-supabase-snapshots" placeholder="saas-pricing-supabase-snapshots">
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="pmsb-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Supabase Table (<code>supabase_table</code>)</span>
+              <input id="pmsb-supabase-table" type="text" spellcheck="false" value="saas_pricing_changes" placeholder="saas_pricing_changes">
+            </label>
+            <label class="field">
+              <span>Sync Mode (<code>sync_mode</code>)</span>
+              <select id="pmsb-sync-mode">
+                <option value="changes-only">changes-only (Insert Supabase row on pricing or changelog changes)</option>
+                <option value="always">always (Insert Supabase summary row on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Changelog Entries (<code>maxEntriesPerChangelog</code>)</span>
+              <input id="pmsb-max-entries" type="number" min="1" max="100" value="20">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="pmsb-fail-changes">
+                  <span><code>fail_on_changes=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="pmsb-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="pmsb-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pmsb-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="pmsb-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pmsb-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="pmsb-ci-label">n8n workflow: saas-pricing-supabase.json (Supabase PostgREST)</span>
+              <button type="button" class="btn-copy" data-copy-target="pmsb-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="pmsb-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-supabase.json" target="_blank" rel="noopener noreferrer">View Supabase n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/saas-pricing-supabase.yml" target="_blank" rel="noopener noreferrer">View Supabase CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>MIT Licensed. Public business, developer, and government data only. Zero personal PII.</p>
+      <p>
+        <a href="./index.html">Home</a>
+        <span>|</span>
+        <a href="./quickstart.html">Run Builder</a>
+        <span>|</span>
+        <a href="./compare.html">ROI Compare</a>
+        <span>|</span>
+        <a href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor" target="_blank" rel="noopener noreferrer">Apify Store</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="./pricing-monitor.js"></script>
+</body>
+</html>

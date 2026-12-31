@@ -1,0 +1,176 @@
+{
+  "name": "OpenAPI Breaking-Change Alert to Jira Cloud Issue",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-openapi-jira-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## OpenAPI Breaking-Change Alert to Jira Cloud Issue\nMonitors a public OpenAPI 2.0/3.0/3.1 spec once every 24 hours against a persistent Apify Key-Value Store snapshot and creates a Jira Cloud issue via REST API v3 only when breaking changes are detected.\n\n1. Set environment variables `APIFY_TOKEN`, `JIRA_BASE_URL`, `JIRA_BASIC_AUTH`, `JIRA_PROJECT_KEY`, and optional `JIRA_ISSUE_TYPE` (defaults to `Bug`).\n2. Edit `specUrl` and `snapshotKey` in **Diff OpenAPI Spec (Apify)** and run once manually to save your baseline snapshot."
+      }
+    },
+    {
+      "id": "sticky-openapi-jira-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `Authorization: Basic {{ $env.JIRA_BASIC_AUTH }}` (base64 `email:api_token`) for Jira Cloud `/rest/api/3/issue` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff` is `null` on run #1).\n- **Docs:** https://apify.com/thienphucnt/openapi-docs-diff-mcp"
+      }
+    },
+    {
+      "id": "schedule-openapi-jira-trigger-1",
+      "name": "Daily OpenAPI Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-openapi-jira-run-1",
+      "name": "Diff OpenAPI Spec (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"specUrl\": \"https://petstore3.swagger.io/api/v3/openapi.json\",\n  \"snapshotKey\": \"openapi-petstore-jira-snapshot\",\n  \"includeSchemas\": false,\n  \"maxEndpoints\": 200\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-openapi-jira-breaking-1",
+      "name": "IF Breaking Changes Detected",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-openapi-jira-breaking",
+              "leftValue": "={{ Boolean($json.diff && $json.diff.hasBreakingChanges) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "jira-openapi-issue-1",
+      "name": "Create Jira Cloud Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.JIRA_BASE_URL + '/rest/api/3/issue' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Basic ' + $env.JIRA_BASIC_AUTH }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ fields: { project: { key: $env.JIRA_PROJECT_KEY }, issuetype: { name: $env.JIRA_ISSUE_TYPE || 'Bug' }, summary: 'OpenAPI breaking changes: ' + (($json.spec && $json.spec.title) ? $json.spec.title : ($json.source || 'API')) + ' v' + (($json.spec && $json.spec.version) ? $json.spec.version : 'unknown'), description: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Automated breaking-change alert from openapi-docs-diff-mcp for ' + (($json.spec && $json.spec.title) ? $json.spec.title : ($json.source || 'API')) + ' (v' + (($json.spec && $json.spec.version) ? $json.spec.version : 'unknown') + '). Breaking changes: ' + (($json.diff && typeof $json.diff.breakingCount === 'number') ? $json.diff.breakingCount : 0) + ', Non-breaking changes: ' + (($json.diff && typeof $json.diff.nonBreakingCount === 'number') ? $json.diff.nonBreakingCount : 0) + '. Source: ' + ($json.source || 'unknown') + (($json.diff && Array.isArray($json.diff.breakingChanges) && $json.diff.breakingChanges.length > 0) ? '\\n\\nBreaking changes:\\n' + $json.diff.breakingChanges.slice(0, 10).map(function(c) { return '- [' + (c.type || 'CHANGE') + '] ' + (c.method || '') + ' ' + (c.path || '') + (c.detail ? ': ' + c.detail : ''); }).join('\\n') : '') }] }] }, labels: ['openapi', 'breaking-change', 'apify'] } }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily OpenAPI Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Diff OpenAPI Spec (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Diff OpenAPI Spec (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Breaking Changes Detected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Breaking Changes Detected": {
+      "main": [
+        [
+          {
+            "node": "Create Jira Cloud Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

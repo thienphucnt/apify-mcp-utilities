@@ -1,0 +1,138 @@
+name: OpenAPI Multi-Env Staging vs. Prod Diff
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      staging_spec_url:
+        description: "Public staging OpenAPI spec URL"
+        required: false
+        default: "https://petstore3.swagger.io/api/v3/openapi.json"
+      prod_spec_url:
+        description: "Public production baseline OpenAPI spec URL"
+        required: false
+        default: "https://petstore3.swagger.io/api/v3/openapi.json"
+      fail_on_breaking:
+        description: "Fail the workflow if breaking changes are detected (true/false)"
+        required: false
+        default: "true"
+
+permissions:
+  contents: read
+
+jobs:
+  openapi-multi-env-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Diff staging vs. production OpenAPI specs via Apify
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          STAGING_SPEC_URL: ${{ github.event.inputs.staging_spec_url || vars.STAGING_OPENAPI_URL || 'https://petstore3.swagger.io/api/v3/openapi.json' }}
+          PROD_SPEC_URL: ${{ github.event.inputs.prod_spec_url || vars.PROD_OPENAPI_URL || 'https://petstore3.swagger.io/api/v3/openapi.json' }}
+          FAIL_ON_BREAKING: ${{ github.event.inputs.fail_on_breaking || 'true' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function buildSummary(first, stagingUrl, prodUrl) {
+              const summary = first && first.summary ? first.summary : {};
+              const diff = first && first.diff ? first.diff : null;
+              const breaking = diff && Array.isArray(diff.breakingChanges) ? diff.breakingChanges : [];
+              const nonBreaking = diff && Array.isArray(diff.nonBreakingChanges) ? diff.nonBreakingChanges : [];
+              const breakingCount = diff ? Number(diff.breakingCount ?? breaking.length) : 0;
+              const nonBreakingCount = diff ? Number(diff.nonBreakingCount ?? nonBreaking.length) : 0;
+              const hasBreaking = Boolean(diff && diff.hasBreakingChanges) || breakingCount > 0;
+
+              const lines = [
+                "## OpenAPI Staging vs. Production Diff",
+                "",
+                `Checked \`${summary.title || "OpenAPI Spec"}\` via \`openapi-docs-diff-mcp\` (\`memory=256\`).`,
+                "",
+                `- **Staging:** \`${stagingUrl}\``,
+                `- **Production (baseline):** \`${prodUrl}\``,
+                "",
+                "| Metric | Value |",
+                "|---|---:|",
+                `| Endpoints | ${Number(summary.endpointCount ?? summary.totalEndpoints ?? 0)} |`,
+                `| Breaking changes | ${breakingCount} |`,
+                `| Non-breaking changes | ${nonBreakingCount} |`,
+                "",
+              ];
+
+              if (breaking.length > 0) {
+                lines.push("### Breaking Changes");
+                for (const item of breaking.slice(0, 15)) {
+                  const loc = [item.method, item.path].filter(Boolean).join(" ");
+                  lines.push(`- **${item.type || "BREAKING"}**${loc ? ` \`${loc}\`` : ""}: ${item.detail || ""}`);
+                }
+                lines.push("");
+              }
+
+              if (nonBreaking.length > 0) {
+                lines.push("### Non-Breaking Changes");
+                for (const item of nonBreaking.slice(0, 10)) {
+                  const loc = [item.method, item.path].filter(Boolean).join(" ");
+                  lines.push(`- **${item.type || "CHANGE"}**${loc ? ` \`${loc}\`` : ""}: ${item.detail || ""}`);
+                }
+                lines.push("");
+              }
+
+              return { markdown: lines.join("\n"), hasBreaking };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const stagingUrl = (process.env.STAGING_SPEC_URL || "").trim();
+              const prodUrl = (process.env.PROD_SPEC_URL || "").trim();
+              if (!stagingUrl || !prodUrl) {
+                throw new Error("Both STAGING_SPEC_URL and PROD_SPEC_URL are required.");
+              }
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  specUrl: stagingUrl,
+                  baselineSpecUrl: prodUrl,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`openapi-docs-diff-mcp failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const first = Array.isArray(raw) ? raw[0] : null;
+              const { markdown, hasBreaking } = buildSummary(first, stagingUrl, prodUrl);
+
+              console.log(markdown);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown + "\n");
+              }
+
+              const failOnBreaking = (process.env.FAIL_ON_BREAKING || "true").trim().toLowerCase();
+              if (hasBreaking && failOnBreaking !== "false") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

@@ -1,0 +1,159 @@
+{
+  "name": "Status Page SLA & Incident Zulip Alert",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-status-sla-zulip-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Status Page SLA & Incident Zulip Alert\nMonitors public vendor status pages every 15 minutes against a persistent Apify Key-Value Store snapshot and posts a Zulip incoming webhook alert when incidents or component statuses change or degrade.\n\n1. Set environment variables `APIFY_TOKEN` and `ZULIP_WEBHOOK_URL`.\n2. Edit `statusUrls` and `snapshotStoreKey` in **Run Status Page SLA Monitor (Apify)**.\n3. Run once manually to seed the Key-Value Store snapshot before activating the schedule."
+      }
+    },
+    {
+      "id": "sticky-status-sla-zulip-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth header:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers only when `diff.hasChanges`, `newIncidents`, `updatedIncidents`, `resolvedIncidents`, `componentChanges` are non-empty or `overallIndicator !== 'none'`.\n- **Docs:** https://apify.com/thienphucnt/status-page-sla-monitor"
+      }
+    },
+    {
+      "id": "schedule-status-sla-zulip-trigger-1",
+      "name": "15-Min Status Page SLA Zulip Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-status-sla-zulip-run-1",
+      "name": "Run Status Page SLA Monitor (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"statusUrls\": [\n    \"https://www.githubstatus.com/api/v2/summary.json\"\n  ],\n  \"snapshotStoreKey\": \"status-page-sla-zulip-snapshots\",\n  \"includeResolved\": false,\n  \"maxIncidents\": 20,\n  \"computeDiff\": true\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-status-sla-zulip-changed-1",
+      "name": "IF Status Changed or Degraded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-status-sla-zulip-changed",
+              "leftValue": "={{ Boolean(($json.diff && ($json.diff.hasChanges || (Array.isArray($json.diff.newIncidents) && $json.diff.newIncidents.length > 0) || (Array.isArray($json.diff.updatedIncidents) && $json.diff.updatedIncidents.length > 0) || (Array.isArray($json.diff.resolvedIncidents) && $json.diff.resolvedIncidents.length > 0) || (Array.isArray($json.diff.componentChanges) && $json.diff.componentChanges.length > 0))) || ($json.overallIndicator && $json.overallIndicator !== 'none')) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "zulip-status-sla-send-1",
+      "name": "Post Status Page SLA Alert (Zulip)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.ZULIP_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function () { var d = $json.diff || {}; var ni = Array.isArray(d.newIncidents) ? d.newIncidents : []; var ui = Array.isArray(d.updatedIncidents) ? d.updatedIncidents : []; var ri = Array.isArray(d.resolvedIncidents) ? d.resolvedIncidents : []; var cc = Array.isArray(d.componentChanges) ? d.componentChanges : []; var active = Array.isArray($json.incidents) ? $json.incidents : []; var target = $json.pageName || $json.statusUrl || 'Vendor Status'; var indicator = $json.overallIndicator || 'none'; var desc = $json.overallDescription || 'Status update'; var color = (indicator === 'critical' || indicator === 'major') ? '#DC2626' : (indicator === 'minor' ? '#D97706' : '#2563EB'); var incLines = ni.slice(0, 5).map(function (i) { return '- ' + (i.name || i.title || 'Incident') + (i.impact ? ' [' + i.impact + ']' : ''); }).join('\\n'); var compLines = cc.slice(0, 5).map(function (c) { return '- ' + (c.name || 'Component') + ': ' + (c.previousStatus || '?') + ' -> ' + (c.currentStatus || '?'); }).join('\\n'); var details = (incLines ? '**New incidents:**\\n' + incLines : '') + (compLines ? (incLines ? '\\n\\n' : '') + '**Component changes:**\\n' + compLines : ''); var summary = '#### [Status Alert] ' + target + ' (' + indicator + ')\\n' + desc + '\\nActive incidents: **' + active.length + '** | New: **' + ni.length + '** | Updated: **' + ui.length + '** | Resolved: **' + ri.length + '** | Component changes: **' + cc.length + '**' + (details ? '\\n\\n' + details : ''); return { username: 'Status Page SLA Monitor', topic: target + ' Status & SLA Update', text: summary, content: summary, attachments: [{ fallback: '[Status Alert] ' + target + ' (' + indicator + ') - ' + active.length + ' active, ' + ni.length + ' new, ' + cc.length + ' component changes', color: color, title: target + ' Status & SLA Update', title_link: 'https://apify.com/thienphucnt/status-page-sla-monitor', text: details || desc, fields: [{ short: true, title: 'Overall Indicator', value: indicator }, { short: true, title: 'Active Incidents', value: String(active.length) }, { short: true, title: 'New Incidents', value: String(ni.length) }, { short: true, title: 'Component Changes', value: String(cc.length) }] }] }; })()) }}"
+      }
+    }
+  ],
+  "connections": {
+    "15-Min Status Page SLA Zulip Trigger": {
+      "main": [
+        [
+          {
+            "node": "Run Status Page SLA Monitor (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Status Page SLA Monitor (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Status Changed or Degraded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Status Changed or Degraded": {
+      "main": [
+        [
+          {
+            "node": "Post Status Page SLA Alert (Zulip)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

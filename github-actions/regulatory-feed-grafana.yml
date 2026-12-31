@@ -1,0 +1,249 @@
+name: Regulatory Feed Grafana Annotation
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Regulatory source: auto, federal-register, or sec-edgar"
+        required: false
+        default: "auto"
+      query:
+        description: "Optional Federal Register search query"
+        required: false
+        default: ""
+      ciks_json:
+        description: "JSON array of SEC EDGAR CIKs"
+        required: false
+        default: '["0000320193"]'
+      forms_json:
+        description: "JSON array of SEC form types"
+        required: false
+        default: '["10-K", "10-Q", "8-K"]'
+      sec_user_agent:
+        description: "Descriptive User-Agent for SEC EDGAR fair-access policy"
+        required: false
+        default: "ComplianceGrafanaBot/1.0 (compliance@example.com)"
+      snapshot_key:
+        description: "Key-Value Store key for baseline diffing"
+        required: false
+        default: "github-actions-regulatory-grafana"
+      annotation_mode:
+        description: "When to create optional Grafana annotation: changes-only or always"
+        required: false
+        default: "changes-only"
+      fail_on_changes:
+        description: "Fail the workflow if any new regulatory alerts are detected (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  regulatory-feed-grafana:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check regulatory feeds & SEC EDGAR filings and create optional Grafana annotation
+        id: regulatory_grafana
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GRAFANA_URL: ${{ vars.GRAFANA_URL || secrets.GRAFANA_URL }}
+          GRAFANA_API_TOKEN: ${{ secrets.GRAFANA_API_TOKEN }}
+          GRAFANA_DASHBOARD_UID: ${{ vars.GRAFANA_DASHBOARD_UID }}
+          REG_SOURCE: ${{ github.event.inputs.source }}
+          REG_QUERY: ${{ github.event.inputs.query }}
+          CIKS_JSON: ${{ github.event.inputs.ciks_json }}
+          FORMS_JSON: ${{ github.event.inputs.forms_json }}
+          SEC_USER_AGENT: ${{ github.event.inputs.sec_user_agent }}
+          SNAPSHOT_KEY: ${{ github.event.inputs.snapshot_key }}
+          ANNOTATION_MODE: ${{ github.event.inputs.annotation_mode || 'changes-only' }}
+          FAIL_ON_CHANGES: ${{ github.event.inputs.fail_on_changes || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function buildSummary(feeds) {
+              const lines = [
+                "## Regulatory Feed Grafana Annotation (Federal Register & SEC EDGAR)",
+                "",
+                `Checked ${feeds.length} feed(s) via \`regulatory-feed-structurer\` (\`memory=256\`).`,
+                "",
+                "| Source | Target | Alerts | New | Status |",
+                "|---|---|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              let totalAlerts = 0;
+              let totalNewAlerts = 0;
+              const flaggedFeeds = [];
+              const highlights = [];
+
+              for (const feed of feeds) {
+                const feedSource = feed.source || "unknown";
+                const target = feed.target || "unknown";
+                const alertCount = typeof feed.alertCount === "number" ? feed.alertCount : 0;
+                const diff = feed.diff || null;
+                const newAlerts = diff && Array.isArray(diff.newAlerts) ? diff.newAlerts : [];
+                const changed = Boolean(diff && diff.hasChanges && newAlerts.length > 0);
+
+                if (changed) {
+                  anyChanged = true;
+                  flaggedFeeds.push(`${feedSource}:${target}`);
+                }
+                totalAlerts += alertCount;
+                totalNewAlerts += newAlerts.length;
+
+                lines.push(`| ${feedSource} | ${target} | ${alertCount} | ${newAlerts.length} | ${changed ? "ALERT" : "steady"} |`);
+
+                for (const alert of newAlerts.slice(0, 5)) {
+                  highlights.push(`- [${alert.category || feedSource}] ${alert.title} (${alert.publishedDate || "n/a"}) - ${alert.url}`);
+                }
+              }
+
+              if (highlights.length > 0) {
+                lines.push("", "### New Regulatory Alerts", ...highlights.slice(0, 15));
+              }
+
+              return {
+                summary: lines.join("\n"),
+                anyChanged,
+                feedCount: feeds.length,
+                totalAlerts,
+                totalNewAlerts,
+                flaggedFeeds,
+                highlights,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const source = (process.env.REG_SOURCE || "auto").trim() || "auto";
+              const query = (process.env.REG_QUERY || "").trim();
+              const ciks = parseJsonEnv(process.env.CIKS_JSON, ["0000320193"]);
+              const forms = parseJsonEnv(process.env.FORMS_JSON, ["10-K", "10-Q", "8-K"]);
+              if (!Array.isArray(ciks) || !Array.isArray(forms)) {
+                throw new Error("ciks_json and forms_json must be JSON arrays.");
+              }
+
+              const secUserAgent = (process.env.SEC_USER_AGENT || "").trim() || "ComplianceGrafanaBot/1.0 (compliance@example.com)";
+              const snapshotKey = (process.env.SNAPSHOT_KEY || "").trim() || "github-actions-regulatory-grafana";
+              const annotationMode = (process.env.ANNOTATION_MODE || "changes-only").trim().toLowerCase();
+
+              const payload = {
+                source,
+                ciks,
+                forms,
+                secUserAgent,
+                snapshotKey,
+                maxItems: 20,
+              };
+              if (query) {
+                payload.query = query;
+              }
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+              });
+
+              if (!res.ok) {
+                throw new Error(`regulatory-feed-structurer failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const feeds = Array.isArray(raw) ? raw : [];
+              const result = buildSummary(feeds);
+
+              console.log(result.summary);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary + "\n");
+              }
+
+              let grafanaAnnotationCreated = false;
+              const grafanaUrl = (process.env.GRAFANA_URL || "").trim().replace(/\/+$/, "");
+              const grafanaApiToken = (process.env.GRAFANA_API_TOKEN || "").trim();
+              const grafanaDashboardUid = (process.env.GRAFANA_DASHBOARD_UID || "").trim();
+              const shouldAnnotate = annotationMode === "always" || result.anyChanged;
+              if (grafanaUrl && grafanaApiToken && shouldAnnotate) {
+                const feedSummary = result.flaggedFeeds.length > 0 ? result.flaggedFeeds.join(", ") : "all steady";
+                const topBullets = result.highlights.slice(0, 8).join("\n");
+
+                const grafanaPayload = {
+                  time: Date.now(),
+                  tags: [
+                    "source:apify",
+                    "actor:regulatory-feed-structurer",
+                    "regulatory-feed",
+                  ],
+                  text: [
+                    `Regulatory Feed: ${result.totalNewAlerts} new alert(s) across ${result.feedCount} feed(s) (${feedSummary})`,
+                    `Total alerts: ${result.totalAlerts} | Flagged feeds: ${feedSummary}`,
+                    `Repository: ${process.env.GITHUB_REPOSITORY || "n/a"} | Ref: ${process.env.GITHUB_REF_NAME || "n/a"}`,
+                    topBullets ? "\nNew regulatory alerts:\n" + topBullets : "",
+                  ].join("\n"),
+                };
+                if (grafanaDashboardUid) {
+                  grafanaPayload.dashboardUID = grafanaDashboardUid;
+                }
+
+                const gfRes = await fetch(`${grafanaUrl}/api/annotations`, {
+                  method: "POST",
+                  headers: {
+                    Accept: "application/json",
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${grafanaApiToken}`,
+                  },
+                  body: JSON.stringify(grafanaPayload),
+                });
+                if (!gfRes.ok) {
+                  throw new Error(`Grafana Annotations API failed: HTTP ${gfRes.status} ${await gfRes.text()}`);
+                }
+                grafanaAnnotationCreated = true;
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(
+                  process.env.GITHUB_OUTPUT,
+                  [
+                    `has_changes=${result.anyChanged}`,
+                    `feed_count=${result.feedCount}`,
+                    `total_alerts=${result.totalAlerts}`,
+                    `new_alert_count=${result.totalNewAlerts}`,
+                    `grafana_annotation_created=${grafanaAnnotationCreated}`,
+                  ].join("\n") + "\n"
+                );
+              }
+
+              const failOnChanges = (process.env.FAIL_ON_CHANGES || "false").trim().toLowerCase();
+              if (result.anyChanged && failOnChanges === "true") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

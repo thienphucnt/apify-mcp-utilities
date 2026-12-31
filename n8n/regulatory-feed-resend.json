@@ -1,0 +1,168 @@
+{
+  "name": "Regulatory Feed (Federal Register & SEC EDGAR) Resend Email Alert",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-reg-resend-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Regulatory Feed Resend Email Alert\nMonitors Federal Register rules/notices and SEC EDGAR filings (10-K, 10-Q, 8-K) once every 24 hours and sends a Resend email alert only when new items or alerts appear.\n\n1. Set environment variables `APIFY_TOKEN`, `RESEND_API_KEY`, `RESEND_TO_EMAIL`, and optional `RESEND_FROM_EMAIL`.\n2. Customize `agencies`, `ciks`, `forms`, and `secUserAgent` in **Fetch Regulatory Feed (Apify)**.\n3. Run once manually to save the initial Key-Value Store baseline before activating the schedule."
+      }
+    },
+    {
+      "id": "sticky-reg-resend-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` and `Authorization: Bearer {{ $env.RESEND_API_KEY }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **SEC Fair Access:** Set a descriptive `secUserAgent` with your app name and contact email.\n- **Docs:** https://apify.com/thienphucnt/regulatory-feed-structurer"
+      }
+    },
+    {
+      "id": "schedule-reg-resend-trigger-1",
+      "name": "Daily Regulatory Feed Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-reg-resend-run-1",
+      "name": "Fetch Regulatory Feed (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"source\": \"auto\",\n  \"agencies\": [\"securities-and-exchange-commission\"],\n  \"ciks\": [\"0000320193\"],\n  \"forms\": [\"10-K\", \"10-Q\", \"8-K\"],\n  \"secUserAgent\": \"RegulatoryResendBot/1.0 (compliance@example.com)\",\n  \"maxItems\": 20,\n  \"snapshotKey\": \"regulatory-feed-resend-snapshots\"\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-reg-resend-signal-1",
+      "name": "IF New Regulatory Alerts",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-reg-resend-new-alerts",
+              "leftValue": "={{ Boolean(($json.diff && ($json.diff.hasChanges || (Array.isArray($json.diff.newAlerts) && $json.diff.newAlerts.length > 0))) || (Array.isArray($json.alerts) && $json.alerts.length > 0)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "resend-reg-send-1",
+      "name": "Send Regulatory Alert Email (Resend)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.RESEND_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ from: $env.RESEND_FROM_EMAIL || 'Regulatory Feed Alerts <onboarding@resend.dev>', to: [$env.RESEND_TO_EMAIL], subject: '[Regulatory Alert] ' + ($json.source || 'feed') + ' / ' + ($json.target || 'default') + ': ' + ($json.diff && Array.isArray($json.diff.newAlerts) && $json.diff.newAlerts.length > 0 ? $json.diff.newAlerts.length : (Array.isArray($json.alerts) ? $json.alerts.length : 0)) + ' new items', text: 'Source: ' + ($json.source || 'unknown') + '\\nTarget: ' + ($json.target || 'default') + '\\nNew alerts: ' + ($json.diff && Array.isArray($json.diff.newAlerts) ? $json.diff.newAlerts.length : 0) + ' | Total alerts: ' + (Array.isArray($json.alerts) ? $json.alerts.length : 0) + ' | Unchanged: ' + ($json.diff && typeof $json.diff.unchangedCount === 'number' ? $json.diff.unchangedCount : 0) + '\\n\\n' + (($json.diff && Array.isArray($json.diff.newAlerts) && $json.diff.newAlerts.length > 0 ? $json.diff.newAlerts : (Array.isArray($json.alerts) ? $json.alerts : [])).slice(0, 5).map(function (a) { return '- [' + (a.category || 'ITEM') + '] ' + (a.title || 'Untitled') + ' (' + (a.publishedDate || 'n/a') + ') ' + (a.url || 'https://apify.com/thienphucnt/regulatory-feed-structurer'); }).join('\\n') || 'No alert details available') }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Regulatory Feed Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Regulatory Feed (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Regulatory Feed (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF New Regulatory Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF New Regulatory Alerts": {
+      "main": [
+        [
+          {
+            "node": "Send Regulatory Alert Email (Resend)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

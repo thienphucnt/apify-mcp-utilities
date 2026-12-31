@@ -1,0 +1,176 @@
+{
+  "name": "Status Page & SLA Incident to Jira Cloud Issue",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-status-jira-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Status Page & SLA Incident to Jira Cloud Issue\nPolls public vendor status pages every 15 minutes against a persistent Apify Key-Value Store snapshot and creates a Jira Cloud issue via REST API v3 only when a vendor is degraded, experiencing an outage, or has incident changes.\n\n1. Set environment variables `APIFY_TOKEN`, `JIRA_BASE_URL`, `JIRA_BASIC_AUTH`, `JIRA_PROJECT_KEY`, and optional `JIRA_ISSUE_TYPE` (defaults to `Bug`).\n2. Edit `statusUrls` and `snapshotStoreKey` in **Fetch Status Page & SLA Diff (Apify)** and run once manually to save your baseline snapshot."
+      }
+    },
+    {
+      "id": "sticky-status-jira-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `Authorization: Basic {{ $env.JIRA_BASIC_AUTH }}` (base64 `email:api_token`) for Jira Cloud `/rest/api/3/issue` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff` is `null` and healthy pages stay silent).\n- **Docs:** https://apify.com/thienphucnt/status-page-sla-monitor"
+      }
+    },
+    {
+      "id": "schedule-status-jira-trigger-1",
+      "name": "15-Min Status Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-status-jira-run-1",
+      "name": "Fetch Status Page & SLA Diff (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"statusUrls\": [\n    \"https://www.githubstatus.com/api/v2/summary.json\"\n  ],\n  \"snapshotStoreKey\": \"STATUS_SLA_JIRA_SNAPSHOTS\",\n  \"includeResolved\": false,\n  \"maxIncidents\": 20,\n  \"computeDiff\": true\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-status-jira-diff-1",
+      "name": "IF Status Degraded or Incident Changed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-status-jira-degraded",
+              "leftValue": "={{ Boolean(($json.diff && $json.diff.hasChanges) || ($json.overallIndicator && $json.overallIndicator !== 'none')) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "jira-status-issue-1",
+      "name": "Create Jira Cloud Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.JIRA_BASE_URL + '/rest/api/3/issue' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Basic ' + $env.JIRA_BASIC_AUTH }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ fields: { project: { key: $env.JIRA_PROJECT_KEY }, issuetype: { name: $env.JIRA_ISSUE_TYPE || 'Bug' }, summary: 'Vendor status alert: ' + ($json.pageName || 'unknown') + ' (' + ($json.overallIndicator || 'unknown') + ')', description: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Automated status & SLA alert from status-page-sla-monitor for ' + ($json.pageName || 'unknown') + ' (' + ($json.overallDescription || 'unknown') + '). Source: ' + ($json.sourceUrl || 'n/a') + '. Active incidents: ' + (Array.isArray($json.incidents) ? $json.incidents.length : 0) + ', New: ' + (($json.diff && Array.isArray($json.diff.newIncidents)) ? $json.diff.newIncidents.length : 0) + ', Updated: ' + (($json.diff && Array.isArray($json.diff.updatedIncidents)) ? $json.diff.updatedIncidents.length : 0) + ', Resolved: ' + (($json.diff && Array.isArray($json.diff.resolvedIncidents)) ? $json.diff.resolvedIncidents.length : 0) + ((Array.isArray($json.incidents) && $json.incidents.length > 0) ? '\\n\\nIncidents:\\n' + $json.incidents.slice(0, 10).map(function(i) { return '- ' + (i.name || 'Incident') + ' [' + (i.status || 'unknown') + ']'; }).join('\\n') : '') }] }] }, labels: ['status-page', 'vendor-sla', 'apify'] } }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "15-Min Status Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Status Page & SLA Diff (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Status Page & SLA Diff (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Status Degraded or Incident Changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Status Degraded or Incident Changed": {
+      "main": [
+        [
+          {
+            "node": "Create Jira Cloud Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

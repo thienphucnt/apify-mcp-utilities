@@ -1,0 +1,180 @@
+{
+  "name": "OpenAPI Breaking-Change Sync to Supabase",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-openapi-supabase-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## OpenAPI Breaking-Change Sync to Supabase\nMonitors a public OpenAPI 2.0/3.0/3.1 spec every 24 hours against a persistent Apify Key-Value Store snapshot and inserts a row into Supabase via PostgREST only when breaking changes are detected.\n\n1. Set environment variables `APIFY_TOKEN`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_TABLE` (defaults to `openapi_breaking_changes`).\n2. Edit `specUrl` and `snapshotKey` in **Diff OpenAPI Spec (Apify)**.\n3. Run once manually to seed the baseline snapshot before activating the daily schedule."
+      }
+    },
+    {
+      "id": "sticky-openapi-supabase-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `apikey` + `Authorization: Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}` for Supabase PostgREST (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff` is `null` on run #1).\n- **Docs:** https://apify.com/thienphucnt/openapi-docs-diff-mcp"
+      }
+    },
+    {
+      "id": "schedule-openapi-supabase-trigger-1",
+      "name": "Daily OpenAPI Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-openapi-supabase-run-1",
+      "name": "Diff OpenAPI Spec (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"specUrl\": \"https://petstore3.swagger.io/api/v3/openapi.json\",\n  \"snapshotKey\": \"openapi-petstore-supabase-snapshot\",\n  \"includeSchemas\": false,\n  \"maxEndpoints\": 200\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-openapi-supabase-breaking-1",
+      "name": "IF Breaking Changes Detected",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-openapi-supabase-breaking",
+              "leftValue": "={{ Boolean($json.diff && ($json.diff.hasBreakingChanges || (typeof $json.diff.breakingCount === 'number' && $json.diff.breakingCount > 0) || (Array.isArray($json.diff.breakingChanges) && $json.diff.breakingChanges.length > 0) || (typeof $json.diff.summary === 'string' && /breaking/i.test($json.diff.summary) && !/^0\\s+breaking/i.test($json.diff.summary)))) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "supabase-openapi-insert-1",
+      "name": "Insert Supabase Row",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.SUPABASE_URL || '').replace(/\\/+$/, '') + '/rest/v1/' + encodeURIComponent($env.SUPABASE_TABLE || 'openapi_breaking_changes') }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function () { var list = ($json.diff && Array.isArray($json.diff.breakingChanges)) ? $json.diff.breakingChanges : []; var breaking = ($json.diff && typeof $json.diff.breakingCount === 'number') ? $json.diff.breakingCount : list.length; var nonBreaking = ($json.diff && typeof $json.diff.nonBreakingCount === 'number') ? $json.diff.nonBreakingCount : 0; var title = ($json.spec && $json.spec.title) ? $json.spec.title : ($json.source || 'OpenAPI Spec'); var version = ($json.spec && $json.spec.version) ? $json.spec.version : 'unknown'; var summaryText = ($json.diff && typeof $json.diff.summary === 'string' && $json.diff.summary) ? $json.diff.summary : list.slice(0, 10).map(function (c) { return typeof c === 'string' ? c : ((c.method ? c.method + ' ' : '') + (c.path || c.field || c.type || 'change') + (c.reason || c.message || c.detail ? ': ' + (c.reason || c.message || c.detail) : '')); }).join('\\n'); return { source_url: $json.source || '', snapshot_key: $json.snapshotKey || '', spec_title: title, spec_version: version, breaking_count: breaking, non_breaking_count: nonBreaking, breaking_changes: list.slice(0, 25), summary: summaryText, detected_at: new Date().toISOString() }; })()) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily OpenAPI Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Diff OpenAPI Spec (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Diff OpenAPI Spec (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Breaking Changes Detected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Breaking Changes Detected": {
+      "main": [
+        [
+          {
+            "node": "Insert Supabase Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

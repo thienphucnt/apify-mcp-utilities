@@ -1,0 +1,2432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PPE vs. Fixed-SaaS ROI &amp; Competitor Comparison | Apify MCP Utilities</title>
+  <meta name="description" content="Compare browserless 256 MB Apify Pay-Per-Event pricing for openapi-docs-diff-mcp and saas-pricing-changelog-monitor against fixed-seat SaaS tools and headless Chromium scrapers.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PPE vs. Fixed-SaaS ROI &amp; Competitor Comparison">
+  <meta property="og:description" content="Interactive 100% client-side ROI and break-even calculator comparing 256 MB browserless Apify Actors against fixed-seat SaaS plans.">
+  <meta property="og:url" content="https://thienphucnt.github.io/apify-mcp-utilities/compare.html">
+  <link rel="canonical" href="https://thienphucnt.github.io/apify-mcp-utilities/compare.html">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "PPE vs. Fixed-SaaS ROI & Competitor Comparison",
+    "description": "Compare browserless 256 MB Apify Pay-Per-Event pricing for openapi-docs-diff-mcp and saas-pricing-changelog-monitor against fixed-seat SaaS tools and headless Chromium scrapers.",
+    "url": "https://thienphucnt.github.io/apify-mcp-utilities/compare.html",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html">apify-mcp-utilities</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./index.html">Home</a>
+        <a href="#top2-roi-bar">Top 2 Launch Bar</a>
+        <a href="#roi-calculator">ROI Calculator</a>
+        <a href="#ppe-estimator">PPE Budget Estimator</a>
+        <a href="#matrix">Comparison Matrix</a>
+        <a href="#mcp-rest-parity">MCP vs. REST Parity</a>
+        <a href="#cron-cost-planner">Cron Cost Planner</a>
+        <a href="#ci-cadence-matrix">Cadence Matrix</a>
+        <a href="#pricing-notion-reg-archive-ci">Pricing &amp; Reg CI</a>
+        <a href="#regulatory-jira-compliance-ci">Reg Jira &amp; Gate CI</a>
+        <a href="#regulatory-pagerduty-ci">Reg PagerDuty CI</a>
+        <a href="#regulatory-airtable-ci">Reg Airtable CI</a>
+        <a href="#regulatory-datadog-ci">Reg Datadog CI</a>
+        <a href="#regulatory-opsgenie-ci">Reg Opsgenie CI</a>
+        <a href="#regulatory-grafana-ci">Reg Grafana CI</a>
+        <a href="#regulatory-gchat-ci">Reg GChat CI</a>
+        <a href="#regulatory-telegram-ci">Reg Telegram CI</a>
+        <a href="#regulatory-resend-ci">Resend CI</a>
+        <a href="#regulatory-ntfy-ci">Reg ntfy CI</a>
+        <a href="#regulatory-mattermost-ci">Mattermost CI</a>
+        <a href="#regulatory-zulip-ci">Zulip CI</a>
+        <a href="#regulatory-rocketchat-ci">Rocket.Chat CI</a>
+        <a href="#regulatory-gitlab-issue-ci">GitLab Issue CI</a>
+        <a href="#regulatory-matrix-alert-ci">Matrix Alert CI</a>
+        <a href="./diff.html">OpenAPI Diff</a>
+        <a href="./tools.html">Pricing &amp; SLA</a>
+        <a href="./quickstart.html">Run Builder</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <p class="eyebrow">256 MB (0.25 CU) Browserless PPE vs. Fixed-Seat SaaS</p>
+        <h1>Pay-Per-Event ROI &amp; Competitor Comparison</h1>
+        <p class="hero-sub">
+          Compare our two highest-traffic browserless Actors, <code>openapi-docs-diff-mcp</code> and <code>saas-pricing-changelog-monitor</code>, against fixed monthly SaaS subscriptions and 2048 MB headless Chromium scrapers. Zero fixed fees, under 125 MB measured RSS, and 4x lower compute than Apify's 1024 MB default.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff Actor</a>
+          <a class="btn btn-secondary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor" target="_blank" rel="noopener noreferrer">Run Pricing Monitor Actor</a>
+          <a class="btn btn-ghost" href="./quickstart.html">Open Run-Link Builder</a>
+        </div>
+        <div class="stats-row" aria-label="Unit economics highlights">
+          <div class="stat-card">
+            <span class="stat-value">$0/mo</span>
+            <span class="stat-label">Fixed Subscription Fee</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">256 MB (0.25 CU)</span>
+            <span class="stat-label">Recommended Container RAM</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">$0.005 - $0.01</span>
+            <span class="stat-label">Batch Parse / Diff / Pricing PPE</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">$0.002 - $0.003</span>
+            <span class="stat-label">Standby MCP Tool Call</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="top2-roi-bar" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Top-2 Actor ROI &amp; 256 MB Launch Bar</h2>
+          <p>Compare monthly CI and monitoring cost at <code>256 MB</code> (0.25 CU) against a $49/mo fixed SaaS seat, then launch either Actor in one click.</p>
+        </div>
+
+        <div class="preset-row" aria-label="Top 2 monthly cadence presets" style="margin-bottom: 1rem;">
+          <button type="button" class="tab-btn top2-cadence-btn" data-runs="30">Daily (30/mo)</button>
+          <button type="button" class="tab-btn top2-cadence-btn active" data-runs="250">CI/CD PRs (250/mo)</button>
+          <button type="button" class="tab-btn top2-cadence-btn" data-runs="720">Hourly (720/mo)</button>
+        </div>
+
+        <div id="top2-roi-cards" class="actor-grid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="roi-calculator" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>1. Interactive Monthly ROI &amp; Break-Even Calculator</h2>
+          <p>Model your exact monthly spend at <code>256 MB</code> (0.25 CU at $0.40/CU-hr) vs. fixed-seat SaaS plans or 2048 MB Chromium scrapers. All math runs locally in your browser.</p>
+        </div>
+
+        <div class="panel calc-grid">
+          <div class="calc-controls">
+            <label class="field">
+              <span>Utility</span>
+              <select id="cmp-actor">
+                <option value="openapi-docs-diff-mcp">openapi-docs-diff-mcp ($0.005 parse / $0.01 diff / $0.002 MCP)</option>
+                <option value="saas-pricing-changelog-monitor">saas-pricing-changelog-monitor ($0.01 pricing / $0.005 changelog / $0.003 MCP)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Execution Mode</span>
+              <select id="cmp-mode">
+                <option value="batch">Batch Run (REST / GitHub Actions / n8n)</option>
+                <option value="mcp">Standby MCP Tool Call (/mcp)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Monthly Runs / MCP Calls: <strong id="cmp-runs-label">250</strong></span>
+              <input id="cmp-runs" type="range" min="10" max="5000" step="10" value="250">
+            </label>
+
+            <div class="preset-row" aria-label="Frequency presets">
+              <button type="button" class="tab-btn cmp-preset" data-runs="30">Daily (30/mo)</button>
+              <button type="button" class="tab-btn cmp-preset" data-runs="250">CI/CD PRs (250/mo)</button>
+              <button type="button" class="tab-btn cmp-preset" data-runs="720">Hourly (720/mo)</button>
+              <button type="button" class="tab-btn cmp-preset" data-runs="2000">High Volume (2,000/mo)</button>
+            </div>
+
+            <label class="field">
+              <span>Competitor Baseline</span>
+              <select id="cmp-baseline">
+                <option value="saas-49">Fixed SaaS Starter Plan ($49/mo)</option>
+                <option value="saas-99">Fixed SaaS Team CI / Intel Plan ($99/mo)</option>
+                <option value="saas-199">Fixed SaaS Enterprise Monitor ($199/mo)</option>
+                <option value="chromium">Self-Managed Headless Chromium (2048 MB + $29/mo proxy)</option>
+                <option value="custom">Custom Monthly Baseline ($/mo)</option>
+              </select>
+            </label>
+
+            <label class="field" id="cmp-custom-wrap" hidden>
+              <span>Custom Monthly Baseline ($/mo)</span>
+              <input id="cmp-custom-usd" type="number" min="1" max="5000" step="1" value="79">
+            </label>
+
+            <div class="hero-actions" style="margin-bottom: 0;">
+              <button type="button" id="cmp-copy-md" class="btn btn-secondary">Copy Markdown Breakdown</button>
+              <a id="cmp-builder-link" class="btn btn-ghost" href="./quickstart.html">Prefill in Run Builder</a>
+            </div>
+          </div>
+
+          <div class="calc-results" aria-live="polite">
+            <div class="result-card">
+              <span class="result-label">Apify Monthly Total (PPE + 256 MB Compute)</span>
+              <strong id="cmp-apify-total" class="result-value">$3.76</strong>
+              <span id="cmp-apify-breakdown" class="result-sub">PPE: $3.75 + Compute (256 MB): $0.01</span>
+            </div>
+
+            <div class="result-card">
+              <span class="result-label">Selected Competitor Baseline</span>
+              <strong id="cmp-comp-total" class="result-value">$49.00</strong>
+              <span id="cmp-comp-detail" class="result-sub">Fixed monthly seat/tier subscription</span>
+            </div>
+
+            <div class="result-card result-highlight">
+              <span class="result-label">Estimated Monthly Savings</span>
+              <strong id="cmp-savings" class="result-value">$45.24</strong>
+              <span id="cmp-savings-pct" class="result-sub">92.3% lower monthly cost</span>
+            </div>
+
+            <div class="result-card">
+              <span class="result-label">Break-Even Volume vs. Fixed Plan</span>
+              <strong id="cmp-breakeven" class="result-value">3,254 runs/mo</strong>
+              <span id="cmp-rss-note" class="result-sub">Measured Peak RSS: 124.56 MB (fits inside 256 MB)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="matrix" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>2. Side-by-Side Architecture &amp; Pricing Matrix</h2>
+          <p>Why browserless TypeScript Actors at <code>256 MB</code> beat both fixed-seat SaaS subscriptions and 2048 MB headless-browser scrapers for structured API and pricing checks.</p>
+        </div>
+
+        <div class="panel" style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9375rem;">
+            <thead>
+              <tr style="border-bottom: 1px solid var(--border); color: var(--muted);">
+                <th style="padding: 0.75rem 0.75rem;">Dimension</th>
+                <th style="padding: 0.75rem 0.75rem; color: var(--text);">Apify Browserless PPE (256 MB)</th>
+                <th style="padding: 0.75rem 0.75rem;">Fixed-Seat SaaS Monitor</th>
+                <th style="padding: 0.75rem 0.75rem;">Headless Chromium Scraper</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 0.75rem;"><strong>Monthly Base Fee</strong></td>
+                <td style="padding: 0.75rem; color: var(--green);"><strong>$0/mo</strong> (pay only per event)</td>
+                <td style="padding: 0.75rem;">$49 - $199/mo per workspace</td>
+                <td style="padding: 0.75rem;">$0 - $49/mo + proxy pool</td>
+              </tr>
+              <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 0.75rem;"><strong>Unit Event Pricing</strong></td>
+                <td style="padding: 0.75rem;"><code>openapi-docs-diff-mcp</code>: $0.005 parse, $0.01 diff, $0.002 MCP<br><code>saas-pricing-changelog-monitor</code>: $0.01 pricing, $0.005 changelog, $0.003 MCP</td>
+                <td style="padding: 0.75rem;">Locked into fixed URL/seat quotas</td>
+                <td style="padding: 0.75rem;">Compute CU + residential proxy GBs</td>
+              </tr>
+              <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 0.75rem;"><strong>Container Memory</strong></td>
+                <td style="padding: 0.75rem;"><strong>256 MB (0.25 CU)</strong>; 122.24 - 124.56 MB measured RSS</td>
+                <td style="padding: 0.75rem;">Vendor-managed</td>
+                <td style="padding: 0.75rem;">2,048 - 4,096 MB (2 - 4 CU)</td>
+              </tr>
+              <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 0.75rem;"><strong>AI Agent / MCP Support</strong></td>
+                <td style="padding: 0.75rem;">Native Standby <code>/mcp</code> + 10/min &amp; 50/session guard</td>
+                <td style="padding: 0.75rem;">Webhooks / enterprise tier only</td>
+                <td style="padding: 0.75rem;">Custom wrapper required</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;"><strong>Data Hygiene</strong></td>
+                <td style="padding: 0.75rem;">Public business &amp; developer specs only; zero PII</td>
+                <td style="padding: 0.75rem;">Varies by vendor</td>
+                <td style="padding: 0.75rem;">Depends on target selectors</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>3. Top 2 Pulling Actors Spotlight</h2>
+          <p>Start with a single 256 MB run on Apify Store or test the live tools directly in your browser before automating.</p>
+        </div>
+
+        <div class="actor-grid">
+          <article class="actor-card">
+            <div class="actor-head">
+              <h3>openapi-docs-diff-mcp</h3>
+              <span class="badge">$0.005 / $0.01 / $0.002</span>
+            </div>
+            <p class="actor-desc">
+              Parses OpenAPI 2.0/3.0/3.1 JSON or YAML, resolves local <code>$ref</code> schemas, and classifies breaking vs. non-breaking changes for CI/CD and AI coding agents.
+            </p>
+            <div class="actor-meta">
+              <span>Peak RSS: 124.56 MB</span>
+              <span>Recommended: 256 MB (0.25 CU)</span>
+            </div>
+            <div class="actor-actions">
+              <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp" target="_blank" rel="noopener noreferrer">Open on Apify</a>
+              <a class="btn btn-secondary" href="./diff.html">Try Browser Diff</a>
+              <a class="btn btn-ghost" href="./quickstart.html?actor=openapi-docs-diff-mcp">Run Builder</a>
+              <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/tree/main/github-actions/openapi-diff-composite" target="_blank" rel="noopener noreferrer">Composite CI Action</a>
+            </div>
+          </article>
+
+          <article class="actor-card">
+            <div class="actor-head">
+              <h3>saas-pricing-changelog-monitor</h3>
+              <span class="badge">$0.01 / $0.005 / $0.003</span>
+            </div>
+            <p class="actor-desc">
+              Extracts multi-currency SaaS pricing tiers (USD/EUR/GBP), billing intervals, and RSS/Atom or HTML changelogs, then computes semantic diffs against KVS baselines.
+            </p>
+            <div class="actor-meta">
+              <span>Peak RSS: 122.24 MB</span>
+              <span>Recommended: 256 MB (0.25 CU)</span>
+            </div>
+            <div class="actor-actions">
+              <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor" target="_blank" rel="noopener noreferrer">Open on Apify</a>
+              <a class="btn btn-secondary" href="./tools.html">Try Pricing Diff</a>
+              <a class="btn btn-ghost" href="./quickstart.html?actor=saas-pricing-changelog-monitor">Run Builder</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="ppe-estimator" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>4. 5-Actor PPE Budget &amp; Monthly Run Estimator</h2>
+          <p>Enter a monthly budget to see how many <code>256 MB</code> (0.25 CU) batch runs or Standby MCP tool calls each of the 5 Actors delivers with zero fixed fees.</p>
+        </div>
+
+        <div class="panel">
+          <div class="calc-grid" style="margin-bottom: 1.5rem;">
+            <div class="calc-controls">
+              <label class="field">
+                <span>Monthly Budget (USD)</span>
+                <input id="ppe-budget-usd" type="number" min="1" max="5000" step="1" value="10">
+              </label>
+
+              <div class="preset-row" aria-label="Budget presets">
+                <button type="button" class="tab-btn ppe-budget-preset" data-budget="5">$5/mo (Apify Free Tier)</button>
+                <button type="button" class="tab-btn ppe-budget-preset" data-budget="10">$10/mo</button>
+                <button type="button" class="tab-btn ppe-budget-preset" data-budget="25">$25/mo</button>
+                <button type="button" class="tab-btn ppe-budget-preset" data-budget="50">$50/mo</button>
+              </div>
+            </div>
+
+            <div class="calc-controls">
+              <label class="field">
+                <span>Execution Mode</span>
+                <select id="ppe-mode">
+                  <option value="batch">Batch Run (256 MB / 0.25 CU)</option>
+                  <option value="mcp">Standby MCP Tool Call (/mcp)</option>
+                </select>
+              </label>
+
+              <label class="field" id="ppe-shopify-wrap">
+                <span>Shopify Products per Store Scan (Batch): <strong id="ppe-shopify-label">50</strong></span>
+                <input id="ppe-shopify-products" type="range" min="0" max="500" step="10" value="50">
+              </label>
+            </div>
+          </div>
+
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9375rem;">
+              <thead>
+                <tr style="border-bottom: 1px solid var(--border); color: var(--muted);">
+                  <th style="padding: 0.75rem;">Actor</th>
+                  <th style="padding: 0.75rem;">PPE + 256 MB Compute / Unit</th>
+                  <th style="padding: 0.75rem;">Peak RSS</th>
+                  <th style="padding: 0.75rem;">Est. Monthly Runs</th>
+                  <th style="padding: 0.75rem;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="ppe-estimator-body" aria-live="polite"></tbody>
+            </table>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1.25rem; margin-bottom: 0;">
+            <button type="button" id="ppe-copy-md" class="btn btn-secondary">Copy 5-Actor Budget Table</button>
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Browse All 5 Actors on Apify</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="mcp-rest-parity" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>5. 5-Actor Standby MCP vs. 256 MB REST Curl Parity</h2>
+          <p>Compare synchronous <code>256 MB</code> (0.25 CU) REST batch runs against Standby Streamable HTTP <code>/mcp</code> JSON-RPC calls for all 5 Actors, with 1-click copyable curl commands using <code>Authorization: Bearer $APIFY_TOKEN</code>.</p>
+        </div>
+
+        <div class="panel" style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9375rem;">
+            <thead>
+              <tr style="border-bottom: 1px solid var(--border); color: var(--muted);">
+                <th style="padding: 0.75rem;">Actor</th>
+                <th style="padding: 0.75rem;">256 MB REST Batch (Sync)</th>
+                <th style="padding: 0.75rem;">Standby MCP JSON-RPC (<code>/mcp</code>)</th>
+                <th style="padding: 0.75rem;">PPE Unit Cost</th>
+                <th style="padding: 0.75rem;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="mcp-rest-parity-body" aria-live="polite"></tbody>
+          </table>
+
+          <div class="hero-actions" style="margin-top: 1.25rem; margin-bottom: 0;">
+            <button type="button" id="parity-copy-md" class="btn btn-secondary">Copy Parity Markdown Table</button>
+            <a class="btn btn-ghost" href="./quickstart.html">Open Run-Link Builder</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="cron-cost-planner" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>6. Interactive Cron &amp; Monthly PPE Cost Planner</h2>
+          <p>Model scheduled hourly, daily, or weekly runs at <code>256 MB</code> (0.25 CU at $0.40/CU-hr) across all 5 Actors vs. fixed monthly SaaS plans.</p>
+        </div>
+
+        <div class="panel calc-grid">
+          <div class="calc-controls">
+            <label class="field">
+              <span>Actor</span>
+              <select id="cron-actor">
+                <option value="openapi-docs-diff-mcp">openapi-docs-diff-mcp ($0.015/run + 256 MB)</option>
+                <option value="saas-pricing-changelog-monitor">saas-pricing-changelog-monitor ($0.017/run + 256 MB)</option>
+                <option value="shopify-catalog-techstack-mcp">shopify-catalog-techstack-mcp ($0.005 base + 256 MB)</option>
+                <option value="status-page-sla-monitor">status-page-sla-monitor ($0.012/run + 256 MB)</option>
+                <option value="regulatory-feed-structurer">regulatory-feed-structurer ($0.015/run + 256 MB)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Schedule Cadence</span>
+              <select id="cron-schedule">
+                <option value="hourly">Hourly (720 runs/mo per target)</option>
+                <option value="every6h">Every 6 Hours (120 runs/mo per target)</option>
+                <option value="daily" selected>Daily (30 runs/mo per target)</option>
+                <option value="weekly">Weekly (4 runs/mo per target)</option>
+              </select>
+            </label>
+
+            <div class="preset-row" aria-label="Cron cadence presets">
+              <button type="button" class="tab-btn cron-cadence-btn" data-schedule="hourly">Hourly</button>
+              <button type="button" class="tab-btn cron-cadence-btn" data-schedule="every6h">Every 6h</button>
+              <button type="button" class="tab-btn cron-cadence-btn active" data-schedule="daily">Daily</button>
+              <button type="button" class="tab-btn cron-cadence-btn" data-schedule="weekly">Weekly</button>
+            </div>
+
+            <label class="field">
+              <span>Monitored Targets / URLs: <strong id="cron-targets-label">1</strong></span>
+              <input id="cron-targets" type="range" min="1" max="25" step="1" value="1">
+            </label>
+
+            <label class="field">
+              <span>Fixed SaaS Plan Comparison ($/mo)</span>
+              <select id="cron-saas-usd">
+                <option value="29">Starter SaaS ($29/mo)</option>
+                <option value="49" selected>Pro SaaS ($49/mo)</option>
+                <option value="99">Team SaaS ($99/mo)</option>
+                <option value="199">Enterprise SaaS ($199/mo)</option>
+              </select>
+            </label>
+
+            <div class="hero-actions" style="margin-bottom: 0;">
+              <button type="button" id="cron-copy-md" class="btn btn-secondary">Copy Cron Cost Breakdown</button>
+              <a id="cron-builder-link" class="btn btn-ghost" href="./quickstart.html?actor=openapi-docs-diff-mcp">Open in Run Builder</a>
+            </div>
+          </div>
+
+          <div class="calc-results" aria-live="polite">
+            <div class="result-card">
+              <span class="result-label">Scheduled Runs / Month</span>
+              <strong id="cron-monthly-runs" class="result-value">30 runs/mo</strong>
+              <span id="cron-expr-note" class="result-sub">Cron: 0 9 * * * (1 target x 30 runs/mo)</span>
+            </div>
+
+            <div class="result-card">
+              <span class="result-label">Apify 256 MB Monthly Total (PPE + Compute)</span>
+              <strong id="cron-apify-total" class="result-value">$0.45</strong>
+              <span id="cron-apify-breakdown" class="result-sub">PPE: $0.450 + 256 MB Compute: $0.002</span>
+            </div>
+
+            <div class="result-card result-highlight">
+              <span class="result-label">Monthly Savings vs. Fixed SaaS</span>
+              <strong id="cron-savings" class="result-value">$48.55</strong>
+              <span id="cron-savings-pct" class="result-sub">99.1% lower than $49/mo SaaS</span>
+            </div>
+
+            <div class="result-card">
+              <span class="result-label">Apify $5/mo Free Credit Fit</span>
+              <strong id="cron-free-tier" class="result-value">Covered by $5 Free Tier</strong>
+              <span id="cron-free-tier-note" class="result-sub">Peak RSS: 124.56 MB (runs inside 256 MB / 0.25 CU)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ci-cadence-matrix" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>7. 5-Actor Polling Cadence &amp; Free-Tier Credit Matrix</h2>
+          <p>Compare hourly (720/mo), every 6h (120/mo), daily (30/mo), and weekly (4/mo) polling cadences at <code>256 MB</code> (0.25 CU) across all 5 Actors against the <code>$5.00/mo</code> Apify Free Tier credit.</p>
+        </div>
+
+        <div class="panel">
+          <div class="calc-grid" style="margin-bottom: 1.5rem;">
+            <div class="calc-controls">
+              <label class="field">
+                <span>Monitored Targets / URLs: <strong id="cadence-targets-label">1</strong></span>
+                <input id="cadence-targets" type="range" min="1" max="10" step="1" value="1">
+              </label>
+
+              <div class="preset-row" aria-label="Target count presets">
+                <button type="button" class="tab-btn cadence-target-preset active" data-targets="1">1 Target</button>
+                <button type="button" class="tab-btn cadence-target-preset" data-targets="3">3 Targets</button>
+                <button type="button" class="tab-btn cadence-target-preset" data-targets="5">5 Targets</button>
+                <button type="button" class="tab-btn cadence-target-preset" data-targets="10">10 Targets</button>
+              </div>
+            </div>
+
+            <div class="calc-controls">
+              <label class="field">
+                <span>Execution Mode</span>
+                <select id="cadence-mode">
+                  <option value="batch">Batch Run (256 MB / 0.25 CU)</option>
+                  <option value="mcp">Standby MCP Tool Call (/mcp)</option>
+                </select>
+              </label>
+
+              <p class="result-sub" id="cadence-summary-note" style="margin: 0;">
+                Showing monthly PPE + 256 MB compute for 1 target per Actor. Green cells fit inside the $5.00/mo Apify Free Tier.
+              </p>
+            </div>
+          </div>
+
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9375rem;">
+              <thead>
+                <tr style="border-bottom: 1px solid var(--border); color: var(--muted);">
+                  <th style="padding: 0.75rem;">Actor (256 MB / 0.25 CU)</th>
+                  <th style="padding: 0.75rem;">Hourly (720/mo)</th>
+                  <th style="padding: 0.75rem;">Every 6h (120/mo)</th>
+                  <th style="padding: 0.75rem;">Daily (30/mo)</th>
+                  <th style="padding: 0.75rem;">Weekly (4/mo)</th>
+                  <th style="padding: 0.75rem;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="ci-cadence-matrix-body" aria-live="polite"></tbody>
+            </table>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1.25rem; margin-bottom: 0;">
+            <button type="button" id="cadence-copy-md" class="btn btn-secondary">Copy Cadence Matrix Markdown</button>
+            <a class="btn btn-ghost" href="./quickstart.html">Open Run-Link Builder</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing-notion-reg-archive-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>8. SaaS Pricing Notion Sync &amp; Regulatory Archive CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n commands for <code>saas-pricing-notion-database.json</code> and <code>regulatory-feed-json-archive-commit.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="SaaS Pricing Notion Sync and Regulatory Archive CI presets">
+              <button type="button" class="tab-btn active" data-pnrac-preset="pricing-linear">Linear Pricing -&gt; Notion</button>
+              <button type="button" class="tab-btn" data-pnrac-preset="pricing-stripe">Stripe Pricing -&gt; Notion</button>
+              <button type="button" class="tab-btn" data-pnrac-preset="reg-archive">Regulatory Archive CI</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="pnrac-mode">
+                <option value="pricing-notion">SaaS Pricing to Notion Database (saas-pricing-notion-database.json)</option>
+                <option value="reg-archive">Regulatory Feed JSON Archive (regulatory-feed-json-archive-commit.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Domain or Regulatory Source (<code>auto</code>, <code>federal-register</code>, <code>sec-edgar</code>)</span>
+              <input id="pnrac-target" type="text" spellcheck="false" value="linear.app" placeholder="linear.app or auto">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Pricing URL or SEC CIKs JSON</span>
+              <input id="pnrac-secondary" type="text" spellcheck="false" value="https://linear.app/pricing" placeholder='https://linear.app/pricing or ["0000320193"]'>
+            </label>
+            <label class="field">
+              <span>Changelog URL or Federal Register Query</span>
+              <input id="pnrac-tertiary" type="text" spellcheck="false" value="https://linear.app/changelog" placeholder="https://linear.app/changelog or optional query">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Archive Commit Mode (<code>regulatory-feed-json-archive-commit.yml</code>)</span>
+              <select id="pnrac-commit-mode">
+                <option value="changes-only">changes-only (Commit when regulatory snapshot changes)</option>
+                <option value="always">always (Commit every scheduled run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="pnrac-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Snapshot Path (Regulatory Archive Workflow)</span>
+              <input id="pnrac-snapshot-path" type="text" spellcheck="false" value="snapshots/regulatory-feed-snapshot.json" placeholder="snapshots/regulatory-feed-snapshot.json">
+            </label>
+          </div>
+
+          <p id="pnrac-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="pnrac-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pnrac-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="pnrac-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="pnrac-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="pnrac-ci-label">n8n workflow: saas-pricing-notion-database.json (Notion API 2022-06-28)</span>
+              <button type="button" class="btn-copy" id="pnrac-copy-ci">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="pnrac-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Run Pricing Monitor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/saas-pricing-notion-database.json" target="_blank" rel="noopener noreferrer">View n8n Notion JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-json-archive-commit.yml" target="_blank" rel="noopener noreferrer">View Regulatory Archive YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-jira-compliance-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>9. Regulatory Feed Jira Sync &amp; Compliance Gate CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>regulatory-feed-jira-issue.json</code> and <code>regulatory-feed-compliance-gate.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Regulatory Feed Jira Sync and Compliance Gate CI presets">
+              <button type="button" class="tab-btn active" data-rjcc-preset="reg-jira-sec">SEC + FedReg -&gt; Jira</button>
+              <button type="button" class="tab-btn" data-rjcc-preset="reg-gate-strict">Compliance Gate (Strict)</button>
+              <button type="button" class="tab-btn" data-rjcc-preset="reg-gate-audit">FedReg Query Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="rjcc-mode">
+                <option value="reg-jira">Regulatory Feed to Jira Cloud Issue (regulatory-feed-jira-issue.json)</option>
+                <option value="reg-gate">GitHub Actions Compliance Gate (regulatory-feed-compliance-gate.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Regulatory Source</span>
+              <select id="rjcc-source">
+                <option value="auto">auto (Federal Register + SEC EDGAR)</option>
+                <option value="federal-register">federal-register</option>
+                <option value="sec-edgar">sec-edgar</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>SEC CIKs (JSON array)</span>
+              <input id="rjcc-ciks" type="text" spellcheck="false" value='["0000320193"]' placeholder='["0000320193"]'>
+            </label>
+            <label class="field">
+              <span>SEC Form Types (JSON array)</span>
+              <input id="rjcc-forms" type="text" spellcheck="false" value='["10-K", "10-Q", "8-K"]' placeholder='["10-K", "10-Q", "8-K"]'>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Federal Register Query (Optional)</span>
+              <input id="rjcc-query" type="text" spellcheck="false" value="" placeholder="e.g. artificial intelligence or cybersecurity">
+            </label>
+            <label class="field">
+              <span>Fail CI on New Alerts (<code>regulatory-feed-compliance-gate.yml</code>)</span>
+              <select id="rjcc-fail-on-alerts">
+                <option value="true">true (Fail workflow when new alerts appear)</option>
+                <option value="false">false (Report summary table without failing)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="rjcc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <p id="rjcc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="rjcc-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rjcc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="rjcc-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rjcc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="rjcc-ci-label">n8n workflow: regulatory-feed-jira-issue.json (Jira Cloud REST API v3)</span>
+              <button type="button" class="btn-copy" id="rjcc-copy-ci">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="rjcc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-jira-issue.json" target="_blank" rel="noopener noreferrer">View n8n Jira JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-compliance-gate.yml" target="_blank" rel="noopener noreferrer">View Compliance Gate YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-pagerduty-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>10. Regulatory Feed PagerDuty Incident &amp; CI Alert Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>regulatory-feed-pagerduty.json</code> and <code>regulatory-feed-pagerduty.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Regulatory Feed PagerDuty Incident and CI Alert presets">
+              <button type="button" class="tab-btn active" data-rpdc-preset="reg-pd-sec">SEC + FedReg -&gt; PagerDuty</button>
+              <button type="button" class="tab-btn" data-rpdc-preset="reg-pd-ci">PagerDuty CI Gate</button>
+              <button type="button" class="tab-btn" data-rpdc-preset="reg-pd-fedreg">FedReg Query Alert</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="rpdc-mode">
+                <option value="regulatory-pagerduty">Regulatory Feed to PagerDuty Incident (regulatory-feed-pagerduty.json)</option>
+                <option value="regulatory-pagerduty-ci">Regulatory Feed PagerDuty CI Alert (regulatory-feed-pagerduty.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Regulatory Source</span>
+              <select id="rpdc-source">
+                <option value="auto">auto (Federal Register + SEC EDGAR)</option>
+                <option value="federal-register">federal-register</option>
+                <option value="sec-edgar">sec-edgar</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>SEC CIKs (JSON array)</span>
+              <input id="rpdc-ciks" type="text" spellcheck="false" value='["0000320193"]' placeholder='["0000320193"]'>
+            </label>
+            <label class="field">
+              <span>SEC Form Types (JSON array)</span>
+              <input id="rpdc-forms" type="text" spellcheck="false" value='["10-K", "10-Q", "8-K"]' placeholder='["10-K", "10-Q", "8-K"]'>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Federal Register Query (Optional)</span>
+              <input id="rpdc-query" type="text" spellcheck="false" value="" placeholder="e.g. artificial intelligence or cybersecurity">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="rpdc-alert-mode">
+                <option value="changes-only">changes-only (trigger on new regulatory alerts)</option>
+                <option value="always">always (trigger test or heartbeat incident)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>PagerDuty Severity (<code>severity</code>)</span>
+              <select id="rpdc-severity">
+                <option value="warning">warning</option>
+                <option value="critical">critical</option>
+                <option value="error">error</option>
+                <option value="info">info</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Fail CI on New Alerts (<code>fail_on_alerts</code>)</span>
+              <select id="rpdc-fail-on-alerts">
+                <option value="false">false (Report summary table without failing)</option>
+                <option value="true">true (Fail workflow when new alerts appear)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="rpdc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <p id="rpdc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="rpdc-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rpdc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="rpdc-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rpdc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="rpdc-ci-label">n8n workflow: regulatory-feed-pagerduty.json (PagerDuty Events API v2)</span>
+              <button type="button" class="btn-copy" id="rpdc-copy-ci">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="rpdc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-pagerduty.json" target="_blank" rel="noopener noreferrer">View n8n PagerDuty JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-pagerduty.yml" target="_blank" rel="noopener noreferrer">View PagerDuty CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-airtable-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>11. Regulatory Feed Airtable Sync &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>regulatory-feed-airtable.json</code> and <code>regulatory-feed-airtable.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Regulatory Feed Airtable Sync and CI presets">
+              <button type="button" class="tab-btn active" data-ratc-preset="reg-at-sec">SEC + FedReg -&gt; Airtable</button>
+              <button type="button" class="tab-btn" data-ratc-preset="reg-at-ci">Airtable CI Sync</button>
+              <button type="button" class="tab-btn" data-ratc-preset="reg-at-fedreg">FedReg Query -&gt; Airtable</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="ratc-mode">
+                <option value="regulatory-airtable">Regulatory Feed to Airtable Record (regulatory-feed-airtable.json)</option>
+                <option value="regulatory-airtable-ci">GitHub Actions Regulatory Feed Airtable Sync (regulatory-feed-airtable.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Regulatory Source</span>
+              <select id="ratc-source">
+                <option value="auto">auto (Federal Register + SEC EDGAR)</option>
+                <option value="federal-register">federal-register</option>
+                <option value="sec-edgar">sec-edgar</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>SEC CIKs (JSON array)</span>
+              <input id="ratc-ciks" type="text" spellcheck="false" value='["0000320193"]' placeholder='["0000320193"]'>
+            </label>
+            <label class="field">
+              <span>SEC Form Types (JSON array)</span>
+              <input id="ratc-forms" type="text" spellcheck="false" value='["10-K", "10-Q", "8-K"]' placeholder='["10-K", "10-Q", "8-K"]'>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Federal Register Query (Optional)</span>
+              <input id="ratc-query" type="text" spellcheck="false" value="" placeholder="e.g. artificial intelligence or cybersecurity">
+            </label>
+            <label class="field">
+              <span>Airtable Table Name (<code>airtable_table_name</code>)</span>
+              <input id="ratc-table-name" type="text" spellcheck="false" value="Regulatory Feed Alerts" placeholder="Regulatory Feed Alerts">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Sync Mode (<code>sync_mode</code>)</span>
+              <select id="ratc-sync-mode">
+                <option value="alerts-only">alerts-only (create record on new regulatory alerts)</option>
+                <option value="always">always (create summary record on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Fail CI on New Alerts (<code>fail_on_alerts</code>)</span>
+              <select id="ratc-fail-on-alerts">
+                <option value="false">false (Report summary table without failing)</option>
+                <option value="true">true (Fail workflow when new alerts appear)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="ratc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <p id="ratc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="ratc-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ratc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="ratc-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ratc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="ratc-ci-label">n8n workflow: regulatory-feed-airtable.json (Airtable REST API v0)</span>
+              <button type="button" class="btn-copy" id="ratc-copy-ci">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="ratc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-airtable.json" target="_blank" rel="noopener noreferrer">View n8n Airtable JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-airtable.yml" target="_blank" rel="noopener noreferrer">View Airtable CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-datadog-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>12. Regulatory Feed Datadog Event &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>regulatory-feed-datadog.json</code> and <code>regulatory-feed-datadog.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Regulatory Feed Datadog Event and CI presets">
+              <button type="button" class="tab-btn active" data-rddc-preset="reg-dd-sec">SEC + FedReg -&gt; Datadog</button>
+              <button type="button" class="tab-btn" data-rddc-preset="reg-dd-ci">Datadog CI + Gate</button>
+              <button type="button" class="tab-btn" data-rddc-preset="reg-dd-fedreg">FedReg Query -&gt; Datadog</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="rddc-mode">
+                <option value="regulatory-datadog">Regulatory Feed to Datadog Event (regulatory-feed-datadog.json)</option>
+                <option value="regulatory-datadog-ci">GitHub Actions Regulatory Feed Datadog Event (regulatory-feed-datadog.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Regulatory Source</span>
+              <select id="rddc-source">
+                <option value="auto">auto (Federal Register + SEC EDGAR)</option>
+                <option value="federal-register">federal-register</option>
+                <option value="sec-edgar">sec-edgar</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>SEC CIKs (JSON array)</span>
+              <input id="rddc-ciks" type="text" spellcheck="false" value='["0000320193"]' placeholder='["0000320193"]'>
+            </label>
+            <label class="field">
+              <span>SEC Form Types (JSON array)</span>
+              <input id="rddc-forms" type="text" spellcheck="false" value='["10-K", "10-Q", "8-K"]' placeholder='["10-K", "10-Q", "8-K"]'>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Federal Register Query (Optional)</span>
+              <input id="rddc-query" type="text" spellcheck="false" value="" placeholder="e.g. artificial intelligence or cybersecurity">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="rddc-alert-mode">
+                <option value="changes-only">changes-only (post event on new regulatory alerts)</option>
+                <option value="always">always (post summary event on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Datadog Priority (<code>priority</code>)</span>
+              <select id="rddc-priority">
+                <option value="normal">normal</option>
+                <option value="low">low</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Fail CI on New Alerts (<code>fail_on_alerts</code>)</span>
+              <select id="rddc-fail-on-alerts">
+                <option value="false">false (Report summary table without failing)</option>
+                <option value="true">true (Fail workflow when new alerts appear)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="rddc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <p id="rddc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="rddc-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rddc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="rddc-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rddc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="rddc-ci-label">n8n workflow: regulatory-feed-datadog.json (Datadog Events API v1)</span>
+              <button type="button" class="btn-copy" id="rddc-copy-ci">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="rddc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-datadog.json" target="_blank" rel="noopener noreferrer">View n8n Datadog JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-datadog.yml" target="_blank" rel="noopener noreferrer">View Datadog CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-opsgenie-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>13. Regulatory Feed Opsgenie Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>regulatory-feed-opsgenie.json</code> and <code>regulatory-feed-opsgenie.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Regulatory Feed Opsgenie Alert and CI presets">
+              <button type="button" class="tab-btn active" data-rogc-preset="reg-og-sec">SEC + FedReg -&gt; Opsgenie</button>
+              <button type="button" class="tab-btn" data-rogc-preset="reg-og-ci">Opsgenie CI + Gate</button>
+              <button type="button" class="tab-btn" data-rogc-preset="reg-og-fedreg">FedReg Query -&gt; Opsgenie</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="rogc-mode">
+                <option value="regulatory-opsgenie">Regulatory Feed to Opsgenie Alert (regulatory-feed-opsgenie.json)</option>
+                <option value="regulatory-opsgenie-ci">GitHub Actions Regulatory Feed Opsgenie Alert (regulatory-feed-opsgenie.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Regulatory Source</span>
+              <select id="rogc-source">
+                <option value="auto">auto (Federal Register + SEC EDGAR)</option>
+                <option value="federal-register">federal-register</option>
+                <option value="sec-edgar">sec-edgar</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>SEC CIKs (JSON array)</span>
+              <input id="rogc-ciks" type="text" spellcheck="false" value='["0000320193"]' placeholder='["0000320193"]'>
+            </label>
+            <label class="field">
+              <span>SEC Form Types (JSON array)</span>
+              <input id="rogc-forms" type="text" spellcheck="false" value='["10-K", "10-Q", "8-K"]' placeholder='["10-K", "10-Q", "8-K"]'>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Federal Register Query (Optional)</span>
+              <input id="rogc-query" type="text" spellcheck="false" value="" placeholder="e.g. artificial intelligence or cybersecurity">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="rogc-alert-mode">
+                <option value="changes-only">changes-only (create alert on new regulatory alerts)</option>
+                <option value="always">always (create summary alert on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Opsgenie Priority (<code>priority</code>)</span>
+              <select id="rogc-priority">
+                <option value="P1">P1 (Critical)</option>
+                <option value="P2">P2 (High)</option>
+                <option value="P3" selected>P3 (Moderate)</option>
+                <option value="P4">P4 (Low)</option>
+                <option value="P5">P5 (Informational)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Fail CI on New Alerts (<code>fail_on_alerts</code>)</span>
+              <select id="rogc-fail-on-alerts">
+                <option value="false">false (Report summary table without failing)</option>
+                <option value="true">true (Fail workflow when new alerts appear)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="rogc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <p id="rogc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="rogc-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rogc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="rogc-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rogc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="rogc-ci-label">n8n workflow: regulatory-feed-opsgenie.json (Opsgenie Alerts API v2)</span>
+              <button type="button" class="btn-copy" id="rogc-copy-ci">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="rogc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-opsgenie.json" target="_blank" rel="noopener noreferrer">View n8n Opsgenie JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-opsgenie.yml" target="_blank" rel="noopener noreferrer">View Opsgenie CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-grafana-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>14. Regulatory Feed Grafana Annotation &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>regulatory-feed-grafana.json</code> and <code>regulatory-feed-grafana.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Regulatory Feed Grafana Annotation and CI presets">
+              <button type="button" class="tab-btn active" data-rgc-preset="reg-gf-sec">SEC + FedReg -&gt; Grafana</button>
+              <button type="button" class="tab-btn" data-rgc-preset="reg-gf-ci">Grafana CI + Gate</button>
+              <button type="button" class="tab-btn" data-rgc-preset="reg-gf-fedreg">FedReg Query -&gt; Grafana</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="rgc-mode">
+                <option value="regulatory-grafana">Regulatory Feed to Grafana Annotation (regulatory-feed-grafana.json)</option>
+                <option value="regulatory-grafana-ci">GitHub Actions Regulatory Feed Grafana Annotation (regulatory-feed-grafana.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Regulatory Source</span>
+              <select id="rgc-source">
+                <option value="auto">auto (Federal Register + SEC EDGAR)</option>
+                <option value="federal-register">federal-register</option>
+                <option value="sec-edgar">sec-edgar</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>SEC CIKs (JSON array)</span>
+              <input id="rgc-ciks" type="text" spellcheck="false" value='["0000320193"]' placeholder='["0000320193"]'>
+            </label>
+            <label class="field">
+              <span>SEC Form Types (JSON array)</span>
+              <input id="rgc-forms" type="text" spellcheck="false" value='["10-K", "10-Q", "8-K"]' placeholder='["10-K", "10-Q", "8-K"]'>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Federal Register Query (Optional)</span>
+              <input id="rgc-query" type="text" spellcheck="false" value="" placeholder="e.g. artificial intelligence or cybersecurity">
+            </label>
+            <label class="field">
+              <span>Annotation Mode (<code>annotation_mode</code>)</span>
+              <select id="rgc-annotation-mode">
+                <option value="changes-only">changes-only (create annotation on new regulatory alerts)</option>
+                <option value="always">always (create summary annotation on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Fail CI on New Alerts (<code>fail_on_changes</code>)</span>
+              <select id="rgc-fail-on-changes">
+                <option value="false">false (Report summary table without failing)</option>
+                <option value="true">true (Fail workflow when new alerts appear)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="rgc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <p id="rgc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="rgc-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rgc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="rgc-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rgc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="rgc-ci-label">n8n workflow: regulatory-feed-grafana.json (Grafana /api/annotations)</span>
+              <button type="button" class="btn-copy" id="rgc-copy-ci">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="rgc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-grafana.json" target="_blank" rel="noopener noreferrer">View n8n Grafana JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-grafana.yml" target="_blank" rel="noopener noreferrer">View Grafana CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-gchat-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>15. Regulatory Feed Google Chat Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>regulatory-feed-gchat.json</code> and <code>regulatory-feed-gchat.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Regulatory Feed Google Chat Alert and CI presets">
+              <button type="button" class="tab-btn active" data-rgcc-preset="reg-gc-sec">SEC + FedReg -&gt; GChat</button>
+              <button type="button" class="tab-btn" data-rgcc-preset="reg-gc-ci">GChat CI + Gate</button>
+              <button type="button" class="tab-btn" data-rgcc-preset="reg-gc-fedreg">FedReg Query -&gt; GChat</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="rgcc-mode">
+                <option value="regulatory-gchat">Regulatory Feed to Google Chat Alert (regulatory-feed-gchat.json)</option>
+                <option value="regulatory-gchat-ci">GitHub Actions Regulatory Feed Google Chat Alert (regulatory-feed-gchat.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Regulatory Source</span>
+              <select id="rgcc-source">
+                <option value="auto">auto (Federal Register + SEC EDGAR)</option>
+                <option value="federal-register">federal-register</option>
+                <option value="sec-edgar">sec-edgar</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>SEC CIKs (JSON array)</span>
+              <input id="rgcc-ciks" type="text" spellcheck="false" value='["0000320193"]' placeholder='["0000320193"]'>
+            </label>
+            <label class="field">
+              <span>SEC Form Types (JSON array)</span>
+              <input id="rgcc-forms" type="text" spellcheck="false" value='["10-K", "10-Q", "8-K"]' placeholder='["10-K", "10-Q", "8-K"]'>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Federal Register Query (Optional)</span>
+              <input id="rgcc-query" type="text" spellcheck="false" value="" placeholder="e.g. artificial intelligence or cybersecurity">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="rgcc-alert-mode">
+                <option value="changes-only">changes-only (send Google Chat alert on new regulatory alerts)</option>
+                <option value="always">always (send summary message on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Fail CI on New Alerts (<code>fail_on_new_alerts</code>)</span>
+              <select id="rgcc-fail-on-new-alerts">
+                <option value="false">false (Report summary table without failing)</option>
+                <option value="true">true (Fail workflow when new alerts appear)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="rgcc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <p id="rgcc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="rgcc-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rgcc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="rgcc-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rgcc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="rgcc-ci-label">n8n workflow: regulatory-feed-gchat.json (Google Chat Incoming Webhook)</span>
+              <button type="button" class="btn-copy" id="rgcc-copy-ci">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="rgcc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-gchat.json" target="_blank" rel="noopener noreferrer">View n8n GChat JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-gchat.yml" target="_blank" rel="noopener noreferrer">View GChat CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-telegram-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>16. Regulatory Feed Telegram Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>regulatory-feed-telegram.json</code> and <code>regulatory-feed-telegram.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Regulatory Feed Telegram Alert and CI presets">
+              <button type="button" class="tab-btn active" data-rtgc-preset="reg-tg-sec">SEC + FedReg -&gt; Telegram</button>
+              <button type="button" class="tab-btn" data-rtgc-preset="reg-tg-ci">Telegram CI + Gate</button>
+              <button type="button" class="tab-btn" data-rtgc-preset="reg-tg-fedreg">FedReg Query -&gt; Telegram</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="rtgc-mode">
+                <option value="regulatory-telegram">Regulatory Feed to Telegram Alert (regulatory-feed-telegram.json)</option>
+                <option value="regulatory-telegram-ci">GitHub Actions Regulatory Feed Telegram Alert (regulatory-feed-telegram.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Regulatory Source</span>
+              <select id="rtgc-source">
+                <option value="auto">auto (Federal Register + SEC EDGAR)</option>
+                <option value="federal-register">federal-register</option>
+                <option value="sec-edgar">sec-edgar</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>SEC CIKs (JSON array)</span>
+              <input id="rtgc-ciks" type="text" spellcheck="false" value='["0000320193"]' placeholder='["0000320193"]'>
+            </label>
+            <label class="field">
+              <span>SEC Form Types (JSON array)</span>
+              <input id="rtgc-forms" type="text" spellcheck="false" value='["10-K", "10-Q", "8-K"]' placeholder='["10-K", "10-Q", "8-K"]'>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Federal Register Query (Optional)</span>
+              <input id="rtgc-query" type="text" spellcheck="false" value="" placeholder="e.g. artificial intelligence or cybersecurity">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="rtgc-alert-mode">
+                <option value="changes-only">changes-only (send Telegram alert on new regulatory alerts)</option>
+                <option value="always">always (send summary message on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Fail CI on Alerts (<code>fail_on_alerts</code>)</span>
+              <select id="rtgc-fail-on-alerts">
+                <option value="false">false (Report summary table without failing)</option>
+                <option value="true">true (Fail workflow when new alerts appear)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="rtgc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <p id="rtgc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="rtgc-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rtgc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="rtgc-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rtgc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="rtgc-ci-label">n8n workflow: regulatory-feed-telegram.json (Telegram Bot sendMessage)</span>
+              <button type="button" class="btn-copy" id="rtgc-copy-ci">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="rtgc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-telegram.json" target="_blank" rel="noopener noreferrer">View n8n Telegram JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-telegram.yml" target="_blank" rel="noopener noreferrer">View Telegram CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-resend-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>17. Regulatory Feed Resend Email Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>regulatory-feed-resend.json</code> and <code>regulatory-feed-resend.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Regulatory Feed Resend Email Alert and CI presets">
+              <button type="button" class="tab-btn active" data-rrc-preset="reg-resend-sec">SEC + FedReg -&gt; Resend</button>
+              <button type="button" class="tab-btn" data-rrc-preset="reg-resend-ci">Resend CI + Gate</button>
+              <button type="button" class="tab-btn" data-rrc-preset="reg-resend-fedreg">FedReg Query -&gt; Resend</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="rrc-mode">
+                <option value="regulatory-resend">Regulatory Feed to Resend Email (regulatory-feed-resend.json)</option>
+                <option value="regulatory-resend-ci">GitHub Actions Regulatory Feed Resend Alert (regulatory-feed-resend.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Regulatory Source</span>
+              <select id="rrc-source">
+                <option value="auto">auto (Federal Register + SEC EDGAR)</option>
+                <option value="federal-register">federal-register</option>
+                <option value="sec-edgar">sec-edgar</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>SEC CIKs (JSON array)</span>
+              <input id="rrc-ciks" type="text" spellcheck="false" value='["0000320193"]' placeholder='["0000320193"]'>
+            </label>
+            <label class="field">
+              <span>SEC Form Types (JSON array)</span>
+              <input id="rrc-forms" type="text" spellcheck="false" value='["10-K", "10-Q", "8-K"]' placeholder='["10-K", "10-Q", "8-K"]'>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Federal Register Query (Optional)</span>
+              <input id="rrc-query" type="text" spellcheck="false" value="" placeholder="e.g. artificial intelligence or cybersecurity">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="rrc-alert-mode">
+                <option value="changes-only">changes-only (send Resend email only on new regulatory alerts)</option>
+                <option value="always">always (send summary email on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Fail CI on Changes (<code>fail_on_changes</code>)</span>
+              <select id="rrc-fail-on-changes">
+                <option value="false">false (Report summary table without failing)</option>
+                <option value="true">true (Fail workflow when new alerts appear)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="rrc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <p id="rrc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="rrc-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rrc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="rrc-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rrc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="rrc-ci-label">n8n workflow: regulatory-feed-resend.json (Resend POST /emails)</span>
+              <button type="button" class="btn-copy" id="rrc-copy-ci">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="rrc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-resend.json" target="_blank" rel="noopener noreferrer">View n8n Resend JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-resend.yml" target="_blank" rel="noopener noreferrer">View Resend CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-ntfy-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>18. Regulatory Feed ntfy.sh Push Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>regulatory-feed-ntfy.json</code> and <code>regulatory-feed-ntfy.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Regulatory Feed ntfy.sh Push Alert and CI presets">
+              <button type="button" class="tab-btn active" data-rnc-preset="reg-ntfy-sec">SEC + FedReg -&gt; ntfy.sh</button>
+              <button type="button" class="tab-btn" data-rnc-preset="reg-ntfy-ci">ntfy.sh CI + Gate</button>
+              <button type="button" class="tab-btn" data-rnc-preset="reg-ntfy-fedreg">FedReg Query -&gt; ntfy.sh</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="rnc-mode">
+                <option value="regulatory-ntfy">Regulatory Feed to ntfy.sh Push Alert (regulatory-feed-ntfy.json)</option>
+                <option value="regulatory-ntfy-ci">GitHub Actions Regulatory Feed ntfy.sh Alert (regulatory-feed-ntfy.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Regulatory Source</span>
+              <select id="rnc-source">
+                <option value="auto">auto (Federal Register + SEC EDGAR)</option>
+                <option value="federal-register">federal-register</option>
+                <option value="sec-edgar">sec-edgar</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>SEC CIKs (JSON array)</span>
+              <input id="rnc-ciks" type="text" spellcheck="false" value='["0000320193"]' placeholder='["0000320193"]'>
+            </label>
+            <label class="field">
+              <span>SEC Form Types (JSON array)</span>
+              <input id="rnc-forms" type="text" spellcheck="false" value='["10-K", "10-Q", "8-K"]' placeholder='["10-K", "10-Q", "8-K"]'>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Federal Register Query (Optional)</span>
+              <input id="rnc-query" type="text" spellcheck="false" value="" placeholder="e.g. artificial intelligence or cybersecurity">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="rnc-alert-mode">
+                <option value="changes-only">changes-only (send ntfy.sh push only on new regulatory alerts)</option>
+                <option value="always">always (send ntfy.sh summary on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Fail CI on Alerts (<code>fail_on_alerts</code>)</span>
+              <select id="rnc-fail-on-alerts">
+                <option value="false">false (Report summary table without failing)</option>
+                <option value="true">true (Fail workflow when new alerts appear)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="rnc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <p id="rnc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="rnc-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rnc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="rnc-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rnc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="rnc-ci-label">n8n workflow: regulatory-feed-ntfy.json (ntfy.sh POST)</span>
+              <button type="button" class="btn-copy" id="rnc-copy-ci">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="rnc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-ntfy.json" target="_blank" rel="noopener noreferrer">View n8n ntfy JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-ntfy.yml" target="_blank" rel="noopener noreferrer">View ntfy CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-mattermost-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>19. Regulatory Feed Mattermost Push Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>regulatory-feed-mattermost.json</code> and <code>regulatory-feed-mattermost.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Regulatory Feed Mattermost Push Alert and CI presets">
+              <button type="button" class="tab-btn active" data-rmm-preset="reg-mm-sec">SEC + FedReg -&gt; Mattermost</button>
+              <button type="button" class="tab-btn" data-rmm-preset="reg-mm-ci">Mattermost CI + Gate</button>
+              <button type="button" class="tab-btn" data-rmm-preset="reg-mm-fedreg">FedReg Query -&gt; Mattermost</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="rmm-mode">
+                <option value="regulatory-mattermost">Regulatory Feed to Mattermost Webhook (regulatory-feed-mattermost.json)</option>
+                <option value="regulatory-mattermost-ci">GitHub Actions Regulatory Feed Mattermost Alert (regulatory-feed-mattermost.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Regulatory Source</span>
+              <select id="rmm-source">
+                <option value="auto">auto (Federal Register + SEC EDGAR)</option>
+                <option value="federal-register">federal-register</option>
+                <option value="sec-edgar">sec-edgar</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>SEC CIKs (JSON array)</span>
+              <input id="rmm-ciks" type="text" spellcheck="false" value='["0000320193"]' placeholder='["0000320193"]'>
+            </label>
+            <label class="field">
+              <span>SEC Form Types (JSON array)</span>
+              <input id="rmm-forms" type="text" spellcheck="false" value='["10-K", "10-Q", "8-K"]' placeholder='["10-K", "10-Q", "8-K"]'>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Federal Register Query (Optional)</span>
+              <input id="rmm-query" type="text" spellcheck="false" value="" placeholder="e.g. artificial intelligence or cybersecurity">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="rmm-alert-mode">
+                <option value="changes-only">changes-only (send Mattermost webhook only on new regulatory alerts)</option>
+                <option value="always">always (send Mattermost summary on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Fail CI on Alerts (<code>fail_on_alerts</code>)</span>
+              <select id="rmm-fail-on-alerts">
+                <option value="false">false (Report summary table without failing)</option>
+                <option value="true">true (Fail workflow when new alerts appear)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="rmm-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <p id="rmm-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="rmm-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rmm-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="rmm-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rmm-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="rmm-ci-label">n8n workflow: regulatory-feed-mattermost.json (Mattermost Webhook)</span>
+              <button type="button" class="btn-copy" id="rmm-copy-ci">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="rmm-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-mattermost.json" target="_blank" rel="noopener noreferrer">View Mattermost n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-mattermost.yml" target="_blank" rel="noopener noreferrer">View Mattermost CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-zulip-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>20. Regulatory Feed Zulip Stream Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>regulatory-feed-zulip.json</code> and <code>regulatory-feed-zulip.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Regulatory Feed Zulip Stream Alert and CI presets">
+              <button type="button" class="tab-btn active" data-rzc-preset="reg-zulip-sec">SEC + FedReg -&gt; Zulip</button>
+              <button type="button" class="tab-btn" data-rzc-preset="reg-zulip-ci">Zulip CI + Gate</button>
+              <button type="button" class="tab-btn" data-rzc-preset="reg-zulip-fedreg">FedReg Query -&gt; Zulip</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="rzc-mode">
+                <option value="regulatory-zulip">Regulatory Feed to Zulip Webhook (regulatory-feed-zulip.json)</option>
+                <option value="regulatory-zulip-ci">GitHub Actions Regulatory Feed Zulip Alert (regulatory-feed-zulip.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Regulatory Source</span>
+              <select id="rzc-source">
+                <option value="auto">auto (Federal Register + SEC EDGAR)</option>
+                <option value="federal-register">federal-register</option>
+                <option value="sec-edgar">sec-edgar</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>SEC CIKs (JSON array)</span>
+              <input id="rzc-ciks" type="text" spellcheck="false" value='["0000320193"]' placeholder='["0000320193"]'>
+            </label>
+            <label class="field">
+              <span>SEC Form Types (JSON array)</span>
+              <input id="rzc-forms" type="text" spellcheck="false" value='["10-K", "10-Q", "8-K"]' placeholder='["10-K", "10-Q", "8-K"]'>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Federal Register Query (Optional)</span>
+              <input id="rzc-query" type="text" spellcheck="false" value="" placeholder="e.g. artificial intelligence or cybersecurity">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="rzc-alert-mode">
+                <option value="changes-only">changes-only (send Zulip webhook only on new regulatory alerts)</option>
+                <option value="always">always (send Zulip summary on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Fail CI on Alerts (<code>fail_on_alerts</code>)</span>
+              <select id="rzc-fail-on-alerts">
+                <option value="false">false (Report summary table without failing)</option>
+                <option value="true">true (Fail workflow when new alerts appear)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="rzc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <p id="rzc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="rzc-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rzc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="rzc-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rzc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="rzc-ci-label">n8n workflow: regulatory-feed-zulip.json (Zulip Webhook)</span>
+              <button type="button" class="btn-copy" id="rzc-copy-ci">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="rzc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-zulip.json" target="_blank" rel="noopener noreferrer">View Zulip n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-zulip.yml" target="_blank" rel="noopener noreferrer">View Zulip CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-rocketchat-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>21. Regulatory Feed Rocket.Chat Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>regulatory-feed-rocketchat.json</code> and <code>regulatory-feed-rocketchat.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Regulatory Feed Rocket.Chat Alert and CI presets">
+              <button type="button" class="tab-btn active" data-rrc-preset="reg-rocketchat-sec">SEC + FedReg -&gt; Rocket.Chat</button>
+              <button type="button" class="tab-btn" data-rrc-preset="reg-rocketchat-ci">Rocket.Chat CI + Gate</button>
+              <button type="button" class="tab-btn" data-rrc-preset="reg-rocketchat-fedreg">FedReg Query -&gt; Rocket.Chat</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="rrc-mode">
+                <option value="regulatory-rocketchat">Regulatory Feed to Rocket.Chat Webhook (regulatory-feed-rocketchat.json)</option>
+                <option value="regulatory-rocketchat-ci">GitHub Actions Regulatory Feed Rocket.Chat Alert (regulatory-feed-rocketchat.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Regulatory Source</span>
+              <select id="rrc-source">
+                <option value="auto">auto (Federal Register + SEC EDGAR)</option>
+                <option value="federal-register">federal-register</option>
+                <option value="sec-edgar">sec-edgar</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>SEC CIKs (JSON array)</span>
+              <input id="rrc-ciks" type="text" spellcheck="false" value='["0000320193"]' placeholder='["0000320193"]'>
+            </label>
+            <label class="field">
+              <span>SEC Form Types (JSON array)</span>
+              <input id="rrc-forms" type="text" spellcheck="false" value='["10-K", "10-Q", "8-K"]' placeholder='["10-K", "10-Q", "8-K"]'>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Federal Register Query (Optional)</span>
+              <input id="rrc-query" type="text" spellcheck="false" value="" placeholder="e.g. artificial intelligence or cybersecurity">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="rrc-alert-mode">
+                <option value="changes-only">changes-only (send Rocket.Chat webhook only on new regulatory alerts)</option>
+                <option value="always">always (send Rocket.Chat summary on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Fail CI on Alerts (<code>fail_on_alerts</code>)</span>
+              <select id="rrc-fail-on-alerts">
+                <option value="false">false (Report summary table without failing)</option>
+                <option value="true">true (Fail workflow when new alerts appear)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="rrc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <p id="rrc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="rrc-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rrc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="rrc-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rrc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="rrc-ci-label">n8n workflow: regulatory-feed-rocketchat.json (Rocket.Chat Webhook)</span>
+              <button type="button" class="btn-copy" id="rrc-copy-ci">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="rrc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-rocketchat.json" target="_blank" rel="noopener noreferrer">View Rocket.Chat n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-rocketchat.yml" target="_blank" rel="noopener noreferrer">View Rocket.Chat CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-gitlab-issue-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>22. Regulatory Feed GitLab Issue Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>regulatory-feed-gitlab-issue.json</code> and <code>regulatory-feed-gitlab-issue.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Regulatory Feed GitLab Issue Alert and CI presets">
+              <button type="button" class="tab-btn active" data-rgi-preset="reg-gitlab-sec">SEC + FedReg -&gt; GitLab Issue</button>
+              <button type="button" class="tab-btn" data-rgi-preset="reg-gitlab-ci">GitLab Issue CI + Gate</button>
+              <button type="button" class="tab-btn" data-rgi-preset="reg-gitlab-fedreg">FedReg Query -&gt; GitLab Issue</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="rgi-mode">
+                <option value="regulatory-gitlab-issue">Regulatory Feed to GitLab Issue (regulatory-feed-gitlab-issue.json)</option>
+                <option value="regulatory-gitlab-issue-ci">GitHub Actions Regulatory Feed GitLab Issue Alert (regulatory-feed-gitlab-issue.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Regulatory Source</span>
+              <select id="rgi-source">
+                <option value="auto">auto (Federal Register + SEC EDGAR)</option>
+                <option value="federal-register">federal-register</option>
+                <option value="sec-edgar">sec-edgar</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>SEC CIKs (JSON array)</span>
+              <input id="rgi-ciks" type="text" spellcheck="false" value='["0000320193"]' placeholder='["0000320193"]'>
+            </label>
+            <label class="field">
+              <span>SEC Form Types (JSON array)</span>
+              <input id="rgi-forms" type="text" spellcheck="false" value='["10-K", "10-Q", "8-K"]' placeholder='["10-K", "10-Q", "8-K"]'>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Federal Register Query (Optional)</span>
+              <input id="rgi-query" type="text" spellcheck="false" value="" placeholder="e.g. artificial intelligence or cybersecurity">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="rgi-alert-mode">
+                <option value="changes-only">changes-only (create GitLab Issue only on new regulatory alerts)</option>
+                <option value="always">always (create GitLab Issue summary on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Fail CI on Alerts (<code>fail_on_alerts</code>)</span>
+              <select id="rgi-fail-on-alerts">
+                <option value="false">false (Report summary table without failing)</option>
+                <option value="true">true (Fail workflow when new alerts appear)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="rgi-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <p id="rgi-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="rgi-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rgi-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="rgi-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="rgi-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="rgi-ci-label">n8n workflow: regulatory-feed-gitlab-issue.json (GitLab Issues API v4)</span>
+              <button type="button" class="btn-copy" id="rgi-copy-ci">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="rgi-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-gitlab-issue.json" target="_blank" rel="noopener noreferrer">View GitLab Issue n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-gitlab-issue.yml" target="_blank" rel="noopener noreferrer">View GitLab Issue CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="regulatory-matrix-alert-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>23. Regulatory Feed Matrix Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>regulatory-feed-matrix.json</code> and <code>regulatory-feed-matrix.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Regulatory Feed Matrix Alert and CI presets">
+              <button type="button" class="tab-btn active" data-reg-matrix-preset="reg-matrix-sec">SEC + FedReg -&gt; Matrix Room</button>
+              <button type="button" class="tab-btn" data-reg-matrix-preset="reg-matrix-ci">Matrix CI + Gate</button>
+              <button type="button" class="tab-btn" data-reg-matrix-preset="reg-matrix-fedreg">FedReg Query -&gt; Matrix Room</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="reg-matrix-mode">
+                <option value="regulatory-matrix-n8n">Regulatory Feed to Matrix Room (regulatory-feed-matrix.json)</option>
+                <option value="regulatory-matrix-ci">GitHub Actions Regulatory Feed Matrix Alert (regulatory-feed-matrix.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Regulatory Source</span>
+              <select id="reg-matrix-source">
+                <option value="auto">auto (Federal Register + SEC EDGAR)</option>
+                <option value="federal-register">federal-register</option>
+                <option value="sec-edgar">sec-edgar</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>SEC CIKs (JSON array)</span>
+              <input id="reg-matrix-ciks" type="text" spellcheck="false" value='["0000320193"]' placeholder='["0000320193"]'>
+            </label>
+            <label class="field">
+              <span>SEC Form Types (JSON array)</span>
+              <input id="reg-matrix-forms" type="text" spellcheck="false" value='["10-K", "10-Q", "8-K"]' placeholder='["10-K", "10-Q", "8-K"]'>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Federal Register Query (Optional)</span>
+              <input id="reg-matrix-query" type="text" spellcheck="false" value="" placeholder="e.g. artificial intelligence or cybersecurity">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="reg-matrix-alert-mode">
+                <option value="changes-only">changes-only (post Matrix room message only on new regulatory alerts)</option>
+                <option value="always">always (post Matrix room summary on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Fail CI on Alerts (<code>fail_on_alerts</code>)</span>
+              <select id="reg-matrix-fail-on-alerts">
+                <option value="false">false (Report summary table without failing)</option>
+                <option value="true">true (Fail workflow when new alerts appear)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="reg-matrix-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+          </div>
+
+          <p id="reg-matrix-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" id="reg-matrix-copy-payload">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="reg-matrix-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" id="reg-matrix-copy-curl">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="reg-matrix-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="reg-matrix-ci-label">n8n workflow: regulatory-feed-matrix.json (Matrix Client-Server API v3)</span>
+              <button type="button" class="btn-copy" id="reg-matrix-copy-ci">Copy Setup Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="reg-matrix-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/regulatory-feed-structurer?memory=256" target="_blank" rel="noopener noreferrer">Run Regulatory Actor (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/regulatory-feed-matrix.json" target="_blank" rel="noopener noreferrer">View Matrix n8n JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/regulatory-feed-matrix.yml" target="_blank" rel="noopener noreferrer">View Matrix CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>MIT Licensed. Public business, developer, and government data only. Zero personal PII.</p>
+      <p>
+        <a href="./index.html">Home</a>
+        <span>|</span>
+        <a href="./quickstart.html">Run Builder</a>
+        <span>|</span>
+        <a href="https://apify.com/thienphucnt" target="_blank" rel="noopener noreferrer">Apify Store</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="./compare.js"></script>
+</body>
+</html>

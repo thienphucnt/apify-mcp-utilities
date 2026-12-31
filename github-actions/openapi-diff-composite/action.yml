@@ -1,0 +1,174 @@
+name: "OpenAPI Breaking-Change Diff (Apify 256 MB)"
+description: "Run openapi-docs-diff-mcp at 256 MB (0.25 CU) with Authorization: Bearer auth to detect OpenAPI breaking changes in PRs."
+author: "thienphucnt"
+
+inputs:
+  apify_token:
+    description: "Apify API token (pass secrets.APIFY_TOKEN)"
+    required: true
+  spec_path:
+    description: "Path to OpenAPI 2.0/3.0/3.1 spec file in the repository"
+    required: false
+    default: "openapi.yaml"
+  baseline_ref:
+    description: "Git ref for baseline spec comparison (defaults to origin/<base_ref> or HEAD~1)"
+    required: false
+    default: ""
+  spec_url:
+    description: "Optional public target OpenAPI spec URL (overrides spec_path when set)"
+    required: false
+    default: ""
+  baseline_spec_url:
+    description: "Optional public baseline OpenAPI spec URL"
+    required: false
+    default: ""
+  fail_on_breaking:
+    description: "Fail the step when breaking changes are detected (true or false)"
+    required: false
+    default: "true"
+  memory:
+    description: "Apify container memory in MB (default 256 for 0.25 CU)"
+    required: false
+    default: "256"
+  write_summary:
+    description: "Append a Markdown summary table to GITHUB_STEP_SUMMARY (true or false)"
+    required: false
+    default: "true"
+
+outputs:
+  has_breaking_changes:
+    description: "Whether breaking changes were detected (true or false)"
+    value: ${{ steps.diff.outputs.has_breaking_changes }}
+  breaking_count:
+    description: "Number of breaking changes detected"
+    value: ${{ steps.diff.outputs.breaking_count }}
+  non_breaking_count:
+    description: "Number of non-breaking changes detected"
+    value: ${{ steps.diff.outputs.non_breaking_count }}
+  endpoint_count:
+    description: "Number of endpoints in the target OpenAPI spec"
+    value: ${{ steps.diff.outputs.endpoint_count }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Node.js 20
+      uses: actions/setup-node@v4
+      with:
+        node-version: "20"
+
+    - name: Run openapi-docs-diff-mcp (memory=256)
+      id: diff
+      shell: bash
+      env:
+        APIFY_TOKEN: ${{ inputs.apify_token }}
+        SPEC_PATH: ${{ inputs.spec_path }}
+        BASELINE_REF: ${{ inputs.baseline_ref }}
+        SPEC_URL: ${{ inputs.spec_url }}
+        BASELINE_SPEC_URL: ${{ inputs.baseline_spec_url }}
+        FAIL_ON_BREAKING: ${{ inputs.fail_on_breaking }}
+        MEMORY_MB: ${{ inputs.memory }}
+        WRITE_SUMMARY: ${{ inputs.write_summary }}
+        GITHUB_BASE_REF: ${{ github.base_ref }}
+      run: |
+        node -e '
+          const fs = require("node:fs");
+          const { execFileSync } = require("node:child_process");
+
+          async function main() {
+            const token = process.env.APIFY_TOKEN;
+            if (!token) {
+              throw new Error("apify_token input is required.");
+            }
+
+            const rawMemory = Number.parseInt(process.env.MEMORY_MB || "256", 10);
+            const memory = Number.isFinite(rawMemory) && rawMemory >= 128 && rawMemory <= 4096 ? rawMemory : 256;
+
+            const payload = { includeSchemas: false };
+            let label = process.env.SPEC_URL || process.env.SPEC_PATH || "openapi.yaml";
+            let hasBaseline = false;
+
+            if (process.env.SPEC_URL) {
+              payload.specUrl = process.env.SPEC_URL;
+              if (process.env.BASELINE_SPEC_URL) {
+                payload.baselineSpecUrl = process.env.BASELINE_SPEC_URL;
+                hasBaseline = true;
+              }
+            } else {
+              const specPath = process.env.SPEC_PATH || "openapi.yaml";
+              if (!fs.existsSync(specPath)) {
+                throw new Error("Spec file not found: " + specPath);
+              }
+              payload.specContent = fs.readFileSync(specPath, "utf8");
+              const baseRef = process.env.BASELINE_REF
+                ? process.env.BASELINE_REF
+                : process.env.GITHUB_BASE_REF
+                  ? "origin/" + process.env.GITHUB_BASE_REF
+                  : "HEAD~1";
+              try {
+                payload.baselineSpecContent = execFileSync("git", ["show", `${baseRef}:${specPath}`], {
+                  encoding: "utf8",
+                  stdio: ["ignore", "pipe", "pipe"],
+                });
+                hasBaseline = true;
+              } catch {
+                console.log(`No baseline found at ${baseRef}:${specPath}; running parse-only summary.`);
+              }
+            }
+
+            const endpoint = `https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=${memory}`;
+            const res = await fetch(endpoint, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`,
+              },
+              body: JSON.stringify(payload),
+            });
+            if (!res.ok) {
+              throw new Error(`Apify API error: HTTP ${res.status} ${await res.text()}`);
+            }
+
+            const items = await res.json();
+            const first = Array.isArray(items) ? items[0] : null;
+            const summary = first && first.summary ? first.summary : {};
+            const diff = first && first.diff ? first.diff : null;
+
+            const endpointCount = Number(summary.endpointCount ?? 0);
+            const breakingCount = diff ? Number(diff.breakingCount ?? 0) : 0;
+            const nonBreakingCount = diff ? Number(diff.nonBreakingCount ?? 0) : 0;
+            const hasBreaking = Boolean(hasBaseline && diff && diff.hasBreakingChanges);
+
+            if (process.env.GITHUB_OUTPUT) {
+              fs.appendFileSync(
+                process.env.GITHUB_OUTPUT,
+                [
+                  `has_breaking_changes=${hasBreaking}`,
+                  `breaking_count=${breakingCount}`,
+                  `non_breaking_count=${nonBreakingCount}`,
+                  `endpoint_count=${endpointCount}`,
+                ].join("\n") + "\n"
+              );
+            }
+
+            const statusText = !hasBaseline ? "New spec (parse-only)" : hasBreaking ? "BREAKING" : "OK";
+            if (process.env.WRITE_SUMMARY !== "false" && process.env.GITHUB_STEP_SUMMARY) {
+              const row = `| \`${label}\` | ${endpointCount} | ${breakingCount} | ${nonBreakingCount} | ${statusText} |\n`;
+              fs.appendFileSync(
+                process.env.GITHUB_STEP_SUMMARY,
+                `### OpenAPI Diff (\`memory=${memory}\`)\n\n| Spec | Endpoints | Breaking | Non-Breaking | Status |\n|---|---|---|---|---|\n${row}`
+              );
+            }
+
+            console.log(`${label}: endpoints=${endpointCount} breaking=${breakingCount} nonBreaking=${nonBreakingCount} status=${statusText}`);
+            if (hasBreaking && process.env.FAIL_ON_BREAKING !== "false") {
+              console.error(JSON.stringify(diff.breakingChanges || [], null, 2));
+              process.exitCode = 1;
+            }
+          }
+
+          main().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
+        '

@@ -1,0 +1,172 @@
+{
+  "name": "Shopify Catalog & Tech-Stack Sync to Airtable",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-shopify-airtable-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Shopify Catalog & Tech-Stack Sync to Airtable\nScans public Shopify storefronts every 24 hours for normalized product pricing, active discounts, theme metadata, and detected apps/pixels, then logs matching store summaries or discounted products into Airtable.\n\n1. Set environment variables `APIFY_TOKEN`, `AIRTABLE_TOKEN`, `AIRTABLE_BASE_ID`, and optional `AIRTABLE_TABLE_NAME` (defaults to `Shopify Catalog Signals`).\n2. Edit `storeUrls` and `maxProductsPerStore` in **Scan Shopify Store (Apify)** and run once manually to verify your Airtable column mapping."
+      }
+    },
+    {
+      "id": "sticky-shopify-airtable-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `Authorization: Bearer {{ $env.AIRTABLE_TOKEN }}` for Airtable REST API v0 (`https://api.airtable.com/v0/...`) with no secrets hardcoded.\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Public data only:** Reads public `/products.json`, `/collections.json`, `/meta.json`, and storefront HTML with zero personal PII.\n- **Docs:** https://apify.com/thienphucnt/shopify-catalog-techstack-mcp"
+      }
+    },
+    {
+      "id": "schedule-shopify-airtable-trigger-1",
+      "name": "Daily Shopify Catalog Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-shopify-airtable-run-1",
+      "name": "Scan Shopify Store (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~shopify-catalog-techstack-mcp/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"storeUrls\": [\n    \"https://allbirds.com\"\n  ],\n  \"maxProductsPerStore\": 25,\n  \"includeTechStack\": true,\n  \"includeCollections\": true,\n  \"requestDelayMs\": 250\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-shopify-airtable-signal-1",
+      "name": "IF Discount or Tech-Stack Signal",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-shopify-airtable-signal",
+              "leftValue": "={{ Boolean(($json.recordType === 'store-summary' && (($json.discountedCount || 0) > 0 || (Array.isArray($json.detectedApps) && $json.detectedApps.length > 0))) || ($json.recordType === 'product' && ($json.discountPercent || 0) > 0)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "airtable-shopify-record-1",
+      "name": "Create Airtable Record",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.airtable.com/v0/' + $env.AIRTABLE_BASE_ID + '/' + encodeURIComponent($env.AIRTABLE_TABLE_NAME || 'Shopify Catalog Signals') }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.AIRTABLE_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: [{ fields: { RecordType: $json.recordType || 'store-summary', Title: $json.recordType === 'product' ? ($json.title || 'Shopify Product') : ($json.storeName || $json.storeUrl || 'Shopify Store'), StoreUrl: $json.storeUrl || '', ProductUrl: $json.url || '', ThemeName: $json.themeName || '', ProductsExtracted: $json.productsExtracted || 0, DiscountedCount: $json.recordType === 'product' ? ($json.discountPercent || 0) : ($json.discountedCount || 0), AvgDiscountPercent: $json.recordType === 'product' ? ($json.discountPercent || 0) : ($json.avgDiscountPercent || 0), MinPrice: $json.minPrice ?? $json.minCatalogPrice ?? 0, CompareAtMaxPrice: $json.compareAtMaxPrice ?? 0, DetectedApps: Array.isArray($json.detectedApps) ? $json.detectedApps.join(', ') : '', DetectedAt: new Date().toISOString() } }] }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Shopify Catalog Trigger": {
+      "main": [
+        [
+          {
+            "node": "Scan Shopify Store (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan Shopify Store (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Discount or Tech-Stack Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Discount or Tech-Stack Signal": {
+      "main": [
+        [
+          {
+            "node": "Create Airtable Record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  }
+}

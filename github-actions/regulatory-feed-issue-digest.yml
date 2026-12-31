@@ -1,0 +1,234 @@
+name: Regulatory Feed Issue Digest
+# Scheduled weekly digest via regulatory-feed-structurer (memory=256, Authorization: Bearer header auth)
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Regulatory source: auto, federal-register, or sec-edgar"
+        required: false
+        default: "auto"
+      query:
+        description: "Optional Federal Register search query"
+        required: false
+        default: ""
+      ciks_json:
+        description: "JSON array of SEC EDGAR CIKs"
+        required: false
+        default: '["0000320193"]'
+      forms_json:
+        description: "JSON array of SEC form types"
+        required: false
+        default: '["10-K", "10-Q", "8-K"]'
+      sec_user_agent:
+        description: "Descriptive User-Agent for SEC EDGAR fair-access policy"
+        required: false
+        default: "ComplianceDigestBot/1.0 (compliance@example.com)"
+      snapshot_key:
+        description: "Key-Value Store key for baseline diffing"
+        required: false
+        default: "github-actions-issue-regulatory"
+      issue_mode:
+        description: "When to open or update a GitHub issue (always or changes-only)"
+        required: false
+        default: "always"
+      issue_label:
+        description: "Optional GitHub issue label"
+        required: false
+        default: "regulatory-watch"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  regulatory-issue-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch Federal Register and SEC EDGAR alerts and update GitHub issue digest
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          REG_SOURCE: ${{ github.event.inputs.source }}
+          REG_QUERY: ${{ github.event.inputs.query }}
+          CIKS_JSON: ${{ github.event.inputs.ciks_json }}
+          FORMS_JSON: ${{ github.event.inputs.forms_json }}
+          SEC_USER_AGENT: ${{ github.event.inputs.sec_user_agent }}
+          SNAPSHOT_KEY: ${{ github.event.inputs.snapshot_key }}
+          ISSUE_MODE: ${{ github.event.inputs.issue_mode || 'always' }}
+          ISSUE_LABEL: ${{ github.event.inputs.issue_label || 'regulatory-watch' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            const MARKER = "<!-- apify-regulatory-feed-digest -->";
+
+            function buildDigest(feeds) {
+              const lines = [
+                MARKER,
+                "## Weekly Regulatory Feed Digest (Federal Register & SEC EDGAR)",
+                "",
+                `Checked ${feeds.length} regulatory source(s) via \`regulatory-feed-structurer\` (\`memory=256\`).`,
+                "",
+                "| Source | Target | Alerts | New | Status |",
+                "|---|---|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              const highlights = [];
+
+              for (const feed of feeds) {
+                const feedSource = feed.source || "unknown";
+                const target = feed.target || "unknown";
+                const alertCount = typeof feed.alertCount === "number" ? feed.alertCount : 0;
+                const diff = feed.diff || null;
+                const newAlerts = diff && Array.isArray(diff.newAlerts) ? diff.newAlerts : [];
+                const changed = Boolean(diff && diff.hasChanges);
+                if (changed) anyChanged = true;
+
+                lines.push(`| ${feedSource} | ${target} | ${alertCount} | ${newAlerts.length} | ${changed ? "changed" : "steady"} |`);
+
+                for (const alert of newAlerts.slice(0, 5)) {
+                  const category = alert.category || feedSource;
+                  const title = alert.title || "Regulatory alert";
+                  const published = alert.publishedDate || "n/a";
+                  const link = alert.url || "";
+                  highlights.push(
+                    link
+                      ? `- [${category}] ${title} (${published}) - ${link}`
+                      : `- [${category}] ${title} (${published})`
+                  );
+                }
+              }
+
+              if (highlights.length > 0) {
+                lines.push("", "### New Alerts", ...highlights.slice(0, 15));
+              }
+
+              return { body: lines.join("\n"), anyChanged };
+            }
+
+            async function upsertDigestIssue(body, label) {
+              const repo = process.env.GITHUB_REPOSITORY;
+              const ghToken = process.env.GITHUB_TOKEN;
+              if (!repo || !ghToken) return;
+
+              const headers = {
+                Authorization: `Bearer ${ghToken}`,
+                Accept: "application/vnd.github+json",
+                "Content-Type": "application/json",
+                "User-Agent": "apify-regulatory-feed-issue-digest",
+              };
+
+              const listUrl = `https://api.github.com/repos/${repo}/issues?state=open&per_page=30`;
+              const listRes = await fetch(listUrl, { headers });
+              if (!listRes.ok) {
+                throw new Error(`GitHub list issues failed: HTTP ${listRes.status}`);
+              }
+              const issues = await listRes.json();
+              const existing = Array.isArray(issues)
+                ? issues.find((iss) => !iss.pull_request && typeof iss.body === "string" && iss.body.includes(MARKER))
+                : null;
+
+              const title = `Regulatory Feed Digest (${new Date().toISOString().slice(0, 10)})`;
+
+              if (existing) {
+                const patchRes = await fetch(`https://api.github.com/repos/${repo}/issues/${existing.number}`, {
+                  method: "PATCH",
+                  headers,
+                  body: JSON.stringify({ title, body }),
+                });
+                if (!patchRes.ok) {
+                  throw new Error(`GitHub update issue failed: HTTP ${patchRes.status}`);
+                }
+                console.log(`Updated existing digest issue #${existing.number}`);
+              } else {
+                const payload = label ? { title, body, labels: [label] } : { title, body };
+                const createRes = await fetch(`https://api.github.com/repos/${repo}/issues`, {
+                  method: "POST",
+                  headers,
+                  body: JSON.stringify(payload),
+                });
+                if (!createRes.ok) {
+                  throw new Error(`GitHub create issue failed: HTTP ${createRes.status}`);
+                }
+                const created = await createRes.json();
+                console.log(`Created digest issue #${created.number}`);
+              }
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const source = (process.env.REG_SOURCE || "auto").trim() || "auto";
+              const query = (process.env.REG_QUERY || "").trim();
+              const rawCiks = (process.env.CIKS_JSON || "").trim();
+              const rawForms = (process.env.FORMS_JSON || "").trim();
+              const ciks = rawCiks ? JSON.parse(rawCiks) : ["0000320193"];
+              const forms = rawForms ? JSON.parse(rawForms) : ["10-K", "10-Q", "8-K"];
+              const secUserAgent = (process.env.SEC_USER_AGENT || "").trim() || "ComplianceDigestBot/1.0 (compliance@example.com)";
+              const snapshotKey = (process.env.SNAPSHOT_KEY || "").trim() || "github-actions-issue-regulatory";
+
+              if (!Array.isArray(ciks) || !Array.isArray(forms)) {
+                throw new Error("ciks_json and forms_json must be JSON arrays.");
+              }
+
+              const payload = {
+                source,
+                ciks,
+                forms,
+                secUserAgent,
+                snapshotKey,
+                maxItems: 20,
+              };
+              if (query) {
+                payload.query = query;
+              }
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256";
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+              });
+
+              if (!res.ok) {
+                throw new Error(`regulatory-feed-structurer failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const feeds = Array.isArray(raw) ? raw : [];
+              const { body, anyChanged } = buildDigest(feeds);
+
+              console.log(body);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, body + "\n");
+              }
+
+              const mode = (process.env.ISSUE_MODE || "always").toLowerCase();
+              if (mode === "always" || anyChanged) {
+                await upsertDigestIssue(body, process.env.ISSUE_LABEL || "");
+              } else {
+                console.log("No regulatory changes detected; skipping GitHub issue creation.");
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

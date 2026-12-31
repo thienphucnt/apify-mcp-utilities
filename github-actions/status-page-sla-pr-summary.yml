@@ -1,0 +1,229 @@
+name: Status Page SLA & Incident PR Summary
+# PR summary table and comment upsert via status-page-sla-monitor (memory=256, Authorization: Bearer header auth)
+
+on:
+  pull_request:
+    paths:
+      - "status-urls.json"
+      - ".github/status-urls.json"
+      - "sla-targets.json"
+  workflow_dispatch:
+    inputs:
+      status_urls_json:
+        description: "JSON array of public Statuspage.io, Instatus, or RSS/Atom status feed URLs"
+        required: false
+        default: ""
+      include_resolved:
+        description: "Include resolved incidents in SLA metrics (true/false)"
+        required: false
+        default: "true"
+      snapshot_store_key:
+        description: "Apify Key-Value Store record key for baseline snapshots"
+        required: false
+        default: "status-page-sla-pr-snapshots"
+      comment_mode:
+        description: "When to upsert PR comment (always or changes-only)"
+        required: false
+        default: "always"
+      fail_on_changes:
+        description: "Fail workflow when vendor status or incident diffs are detected (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  status-page-sla-pr-summary:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run status page SLA monitor and summarize PR
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          STATUS_URLS_JSON: ${{ github.event.inputs.status_urls_json }}
+          INCLUDE_RESOLVED: ${{ github.event.inputs.include_resolved || 'true' }}
+          SNAPSHOT_STORE_KEY: ${{ github.event.inputs.snapshot_store_key || 'status-page-sla-pr-snapshots' }}
+          COMMENT_MODE: ${{ github.event.inputs.comment_mode || 'always' }}
+          FAIL_ON_CHANGES: ${{ github.event.inputs.fail_on_changes || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            const MARKER = "<!-- apify-status-page-sla-pr-summary -->";
+
+            function loadStatusUrls() {
+              const raw = (process.env.STATUS_URLS_JSON || "").trim();
+              if (raw) {
+                return JSON.parse(raw);
+              }
+              for (const candidate of ["status-urls.json", ".github/status-urls.json", "sla-targets.json"]) {
+                if (fs.existsSync(candidate)) {
+                  return JSON.parse(fs.readFileSync(candidate, "utf8"));
+                }
+              }
+              return ["https://www.githubstatus.com/api/v2/summary.json"];
+            }
+
+            function buildSummary(items) {
+              const rows = Array.isArray(items) ? items : [];
+              let anyChanged = false;
+
+              const lines = [
+                MARKER,
+                "## Status Page SLA & Incident PR Summary",
+                "",
+                "| Vendor | Status | Active | Resolved | MTTR (min) | Diff |",
+                "|---|---|---:|---:|---:|---|",
+              ];
+
+              const details = [];
+
+              for (const item of rows) {
+                const name = item.pageName || item.sourceUrl || "unknown";
+                const indicator = item.overallIndicator || "unknown";
+                const sla = item.slaMetrics || {};
+                const active = typeof sla.activeIncidents === "number" ? sla.activeIncidents : 0;
+                const resolved = typeof sla.resolvedIncidents === "number" ? sla.resolvedIncidents : 0;
+                const mttr = typeof sla.mttrMinutes === "number" ? String(sla.mttrMinutes) : "n/a";
+                const diff = item.diff || null;
+                const changed = Boolean(diff && (diff.hasChanges || diff.hasChanged));
+                if (changed) anyChanged = true;
+
+                lines.push(`| ${name} | ${indicator} | ${active} | ${resolved} | ${mttr} | ${changed ? "CHANGED" : "STEADY"} |`);
+
+                if (changed && diff) {
+                  details.push("", `### ${name}`);
+                  if (Array.isArray(diff.newIncidents) && diff.newIncidents.length > 0) {
+                    details.push(`- **New incidents (${diff.newIncidents.length}):**`);
+                    for (const inc of diff.newIncidents.slice(0, 5)) {
+                      details.push(`  - ${inc.name || inc.title || inc.id || "incident"}${inc.impact ? ` (${inc.impact})` : ""}`);
+                    }
+                  }
+                  if (Array.isArray(diff.updatedIncidents) && diff.updatedIncidents.length > 0) {
+                    details.push(`- **Updated incidents (${diff.updatedIncidents.length}):**`);
+                    for (const inc of diff.updatedIncidents.slice(0, 5)) {
+                      details.push(`  - ${inc.name || inc.title || inc.id || "incident"}${inc.status ? ` (${inc.status})` : ""}`);
+                    }
+                  }
+                  if (Array.isArray(diff.resolvedIncidents) && diff.resolvedIncidents.length > 0) {
+                    details.push(`- **Resolved incidents (${diff.resolvedIncidents.length}):**`);
+                    for (const inc of diff.resolvedIncidents.slice(0, 5)) {
+                      details.push(`  - ${inc.name || inc.title || inc.id || "incident"}`);
+                    }
+                  }
+                }
+              }
+
+              return { body: lines.concat(details).join("\n"), anyChanged };
+            }
+
+            async function upsertPrComment(body) {
+              const pr = process.env.PR_NUMBER;
+              const repo = process.env.GITHUB_REPOSITORY;
+              const ghToken = process.env.GITHUB_TOKEN;
+              if (!pr || !repo || !ghToken) return;
+
+              const headers = {
+                Authorization: `Bearer ${ghToken}`,
+                Accept: "application/vnd.github+json",
+                "User-Agent": "apify-status-page-sla-pr-summary",
+                "Content-Type": "application/json",
+              };
+
+              const listUrl = `https://api.github.com/repos/${repo}/issues/${pr}/comments?per_page=100`;
+              const listRes = await fetch(listUrl, { headers });
+              if (!listRes.ok) {
+                throw new Error(`GitHub list PR comments failed: HTTP ${listRes.status}`);
+              }
+              const comments = await listRes.json();
+              const existing = Array.isArray(comments)
+                ? comments.find((c) => typeof c.body === "string" && c.body.includes(MARKER))
+                : null;
+
+              const targetUrl = existing
+                ? `https://api.github.com/repos/${repo}/issues/comments/${existing.id}`
+                : `https://api.github.com/repos/${repo}/issues/${pr}/comments`;
+              const method = existing ? "PATCH" : "POST";
+
+              const writeRes = await fetch(targetUrl, {
+                method,
+                headers,
+                body: JSON.stringify({ body }),
+              });
+              if (!writeRes.ok) {
+                throw new Error(`GitHub PR comment upsert failed: HTTP ${writeRes.status}`);
+              }
+              console.log(existing ? `Updated PR comment #${existing.id}` : "Created PR comment");
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const statusUrls = loadStatusUrls();
+              if (!Array.isArray(statusUrls) || statusUrls.length === 0) {
+                throw new Error("status_urls_json must be a non-empty JSON array.");
+              }
+
+              const includeResolved = (process.env.INCLUDE_RESOLVED || "true") !== "false";
+              const snapshotStoreKey = process.env.SNAPSHOT_STORE_KEY || "status-page-sla-pr-snapshots";
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256";
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  statusUrls,
+                  computeDiff: true,
+                  includeResolved,
+                  snapshotStoreKey,
+                  maxIncidents: 20,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`status-page-sla-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const items = await res.json();
+              const { body, anyChanged } = buildSummary(items);
+
+              console.log(body);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, body + "\n");
+              }
+
+              const commentMode = (process.env.COMMENT_MODE || "always").toLowerCase();
+              if (commentMode === "always" || anyChanged) {
+                await upsertPrComment(body);
+              } else {
+                console.log("No status page changes detected; skipping PR comment.");
+              }
+
+              if (anyChanged && process.env.FAIL_ON_CHANGES === "true") {
+                console.error("Status page or incident changes detected.");
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

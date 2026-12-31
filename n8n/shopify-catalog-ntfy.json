@@ -1,0 +1,159 @@
+{
+  "name": "Shopify Catalog & Tech-Stack ntfy.sh Push Alert",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-shopify-ntfy-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Shopify Catalog & Tech-Stack ntfy.sh Push Alert\nScans public Shopify storefronts every 24 hours without headless browsers to detect product price drops, discounts, and installed public apps/pixels, then sends an ntfy.sh push notification.\n\n1. Set environment variables `APIFY_TOKEN`, `NTFY_TOPIC`, and optional `NTFY_BASE_URL` (defaults to `https://ntfy.sh`).\n2. Replace `https://allbirds.com` in **Scan Public Shopify Store (Apify)** with your target stores.\n3. Run once manually to verify output before activating the schedule."
+      }
+    },
+    {
+      "id": "sticky-shopify-ntfy-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth header:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers only on product/price/tech-stack changes, `store-summary` records with discounts or detected apps, or `product` records with `discountPercent > 0`.\n- **Docs:** https://apify.com/thienphucnt/shopify-catalog-techstack-mcp"
+      }
+    },
+    {
+      "id": "schedule-shopify-ntfy-trigger-1",
+      "name": "Daily Shopify Catalog ntfy Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-shopify-ntfy-run-1",
+      "name": "Scan Public Shopify Store (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~shopify-catalog-techstack-mcp/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"storeUrls\": [\n    \"https://allbirds.com\"\n  ],\n  \"maxProductsPerStore\": 50,\n  \"includeTechStack\": true,\n  \"includeCollections\": true,\n  \"requestDelayMs\": 250\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-shopify-ntfy-changed-1",
+      "name": "IF Catalog, Price, or Tech-Stack Signal",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-shopify-ntfy-signal",
+              "leftValue": "={{ Boolean(($json.diff && ($json.diff.hasChanges || (Array.isArray($json.diff.priceDrops) && $json.diff.priceDrops.length > 0) || (Array.isArray($json.diff.newProducts) && $json.diff.newProducts.length > 0) || (Array.isArray($json.diff.appsAdded) && $json.diff.appsAdded.length > 0) || (Array.isArray($json.diff.appsRemoved) && $json.diff.appsRemoved.length > 0))) || (Array.isArray($json.priceDrops) && $json.priceDrops.length > 0) || (Array.isArray($json.newProducts) && $json.newProducts.length > 0) || (Array.isArray($json.appsAdded) && $json.appsAdded.length > 0) || (Array.isArray($json.appsRemoved) && $json.appsRemoved.length > 0) || ($json.recordType === 'store-summary' && ($json.discountedCount > 0 || (Array.isArray($json.detectedApps) && $json.detectedApps.length > 0))) || ($json.recordType === 'product' && Number($json.discountPercent || 0) > 0)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "ntfy-shopify-send-1",
+      "name": "Send Shopify Catalog Push (ntfy.sh)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.NTFY_BASE_URL || 'https://ntfy.sh').replace(/\\/$/, '') }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ topic: $env.NTFY_TOPIC, title: $json.recordType === 'product' ? ('[Shopify Discount] ' + ($json.title || 'Product') + ' (' + ($json.discountPercent || 0) + '% off)') : ('[Shopify Alert] ' + ($json.storeName || $json.storeUrl || 'Shopify Store')), priority: ($json.recordType === 'product' && Number($json.discountPercent || 0) >= 20) || (Array.isArray($json.priceDrops) && $json.priceDrops.length > 0) ? 4 : 3, tags: ['shopping_bags', 'chart_with_downwards_trend'], message: (function () { var store = $json.storeName || $json.storeUrl || 'unknown'; if ($json.recordType === 'product') { return 'Shopify Price Drop for ' + ($json.title || 'Product') + ' (' + ($json.storeUrl || '') + ')\\nPrice: ' + ($json.minPrice ?? 'n/a') + ' | Compare at: ' + ($json.compareAtMaxPrice ?? 'n/a') + ' | Discount: ' + ($json.discountPercent || 0) + '%\\nURL: ' + ($json.url || ''); } if ($json.recordType === 'store-summary') { var apps = Array.isArray($json.detectedApps) ? $json.detectedApps : []; return 'Shopify Store Summary for ' + store + '\\nProducts extracted: ' + ($json.productsExtracted ?? 0) + ' | Discounted: ' + ($json.discountedCount || 0) + ' (avg ' + ($json.avgDiscountPercent || 0) + '%)\\nTheme: ' + ($json.themeName || 'unknown') + '\\nDetected apps (' + apps.length + '): ' + (apps.length ? apps.slice(0, 10).join(', ') : 'none'); } var d = $json.diff || $json; var drops = Array.isArray(d.priceDrops) ? d.priceDrops : []; var added = Array.isArray(d.newProducts) ? d.newProducts : []; var appsAdd = Array.isArray(d.appsAdded) ? d.appsAdded : []; var appsRem = Array.isArray(d.appsRemoved) ? d.appsRemoved : []; return 'Shopify Catalog & Tech-Stack Update for ' + store + '\\nProducts: ' + ($json.productCount ?? 'n/a') + ' | Price drops: ' + drops.length + ' | New products: ' + added.length + ' | Apps added: ' + appsAdd.length + ' | Apps removed: ' + appsRem.length + (drops.length > 0 ? '\\n\\nPrice drops:\\n' + drops.slice(0, 5).map(function (p) { return '- ' + (p.title || 'Product') + ': ' + (p.from ?? '?') + ' -> ' + (p.to ?? '?'); }).join('\\n') : '') + (added.length > 0 ? '\\n\\nNew products:\\n' + added.slice(0, 5).map(function (p) { return '- ' + (p.title || 'Product'); }).join('\\n') : '') + (appsAdd.length > 0 ? '\\n\\nApps added: ' + appsAdd.slice(0, 8).join(', ') : ''); })() }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Shopify Catalog ntfy Trigger": {
+      "main": [
+        [
+          {
+            "node": "Scan Public Shopify Store (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan Public Shopify Store (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Catalog, Price, or Tech-Stack Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Catalog, Price, or Tech-Stack Signal": {
+      "main": [
+        [
+          {
+            "node": "Send Shopify Catalog Push (ntfy.sh)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,221 @@
+name: SaaS Pricing & Changelog Release Notes
+# Competitive pricing & changelog markdown release notes via saas-pricing-changelog-monitor (memory=256, Authorization: Bearer header auth)
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      targets_json:
+        description: "Optional JSON array of public SaaS targets ({domain, pricingUrl, changelogUrl})"
+        required: false
+        default: ""
+      snapshot_store_key:
+        description: "Apify Key-Value Store record key for baseline snapshots"
+        required: false
+        default: "saas-pricing-release-notes-snapshots"
+      output_path:
+        description: "Markdown file path for generated release notes"
+        required: false
+        default: "saas-pricing-release-notes.md"
+      commit_mode:
+        description: "Commit generated markdown to repo (never, changes-only, or always)"
+        required: false
+        default: "never"
+      fail_on_changes:
+        description: "Fail workflow when pricing or changelog changes are detected (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+jobs:
+  saas-pricing-release-notes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Generate SaaS pricing & changelog release notes via Apify
+        id: pricing_notes
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          TARGETS_JSON: ${{ github.event.inputs.targets_json }}
+          SNAPSHOT_STORE_KEY: ${{ github.event.inputs.snapshot_store_key || 'saas-pricing-release-notes-snapshots' }}
+          OUTPUT_PATH: ${{ github.event.inputs.output_path || 'saas-pricing-release-notes.md' }}
+          FAIL_ON_CHANGES: ${{ github.event.inputs.fail_on_changes || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+
+            function loadTargets() {
+              const raw = (process.env.TARGETS_JSON || "").trim();
+              if (raw) {
+                return JSON.parse(raw);
+              }
+              for (const candidate of ["pricing-targets.json", ".github/pricing-targets.json", "saas-targets.json"]) {
+                if (fs.existsSync(candidate)) {
+                  return JSON.parse(fs.readFileSync(candidate, "utf8"));
+                }
+              }
+              return [
+                {
+                  domain: "linear.app",
+                  pricingUrl: "https://linear.app/pricing",
+                  changelogUrl: "https://linear.app/changelog",
+                },
+              ];
+            }
+
+            function buildReleaseNotes(items) {
+              const rows = Array.isArray(items) ? items : [];
+              let anyChanged = false;
+
+              const lines = [
+                "## SaaS Pricing & Changelog Release Notes",
+                "",
+                `Generated at: ${new Date().toISOString()}`,
+                "",
+                "| Target | Pricing Tiers | Changelog Entries | Status |",
+                "|---|---:|---:|---|",
+              ];
+
+              const sections = [];
+
+              for (const item of rows) {
+                const domain = item.domain || item.pricingUrl || "unknown";
+                const tiers = Array.isArray(item.pricingTiers) ? item.pricingTiers : [];
+                const entries = Array.isArray(item.changelogEntries) ? item.changelogEntries : [];
+                const diff = item.diff || null;
+                const changed = Boolean(diff && (diff.hasChanged || diff.hasChanges));
+                if (changed) anyChanged = true;
+
+                lines.push(`| ${domain} | ${tiers.length} | ${entries.length} | ${changed ? "CHANGED" : "NO_CHANGES"} |`);
+
+                sections.push("", `### ${domain}`);
+                if (changed && diff) {
+                  if (Array.isArray(diff.addedTiers) && diff.addedTiers.length > 0) {
+                    sections.push(`- **Added tiers:** ${diff.addedTiers.join(", ")}`);
+                  }
+                  if (Array.isArray(diff.removedTiers) && diff.removedTiers.length > 0) {
+                    sections.push(`- **Removed tiers:** ${diff.removedTiers.join(", ")}`);
+                  }
+                  if (Array.isArray(diff.priceChanges) && diff.priceChanges.length > 0) {
+                    for (const pc of diff.priceChanges.slice(0, 15)) {
+                      sections.push(`- **Price change (${pc.planName} ${pc.field}):** ${pc.previousValue} -> ${pc.currentValue}`);
+                    }
+                  }
+                  if (Array.isArray(diff.newChangelogEntries) && diff.newChangelogEntries.length > 0) {
+                    sections.push(`- **New changelog entries (${diff.newChangelogEntries.length}):**`);
+                    for (const entry of diff.newChangelogEntries.slice(0, 10)) {
+                      const dateTag = entry.publishedAt ? ` (${entry.publishedAt})` : "";
+                      const linkTag = entry.url ? ` - ${entry.url}` : "";
+                      sections.push(`  - ${entry.title}${dateTag}${linkTag}`);
+                    }
+                  }
+                } else {
+                  sections.push("- No pricing or changelog changes detected since last snapshot.");
+                }
+
+                if (tiers.length > 0) {
+                  sections.push("", "| Plan | Monthly | Annual |", "|---|---:|---:|");
+                  for (const tier of tiers.slice(0, 10)) {
+                    const name = tier.name || tier.planName || "Plan";
+                    const monthly = tier.monthlyPrice ?? tier.priceMonthly ?? "n/a";
+                    const annual = tier.annualPrice ?? tier.priceAnnual ?? "n/a";
+                    sections.push(`| ${name} | ${monthly} | ${annual} |`);
+                  }
+                }
+              }
+
+              return { markdown: lines.concat(sections).join("\n") + "\n", anyChanged };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const targets = loadTargets();
+              const url = "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256";
+              const res = await fetch(url, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  targets,
+                  computeDiff: true,
+                  snapshotStoreKey: process.env.SNAPSHOT_STORE_KEY || "saas-pricing-release-notes-snapshots",
+                  maxEntriesPerChangelog: 15,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`saas-pricing-changelog-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const items = await res.json();
+              const { markdown, anyChanged } = buildReleaseNotes(items);
+
+              const outPath = process.env.OUTPUT_PATH || "saas-pricing-release-notes.md";
+              const outDir = path.dirname(outPath);
+              if (outDir && outDir !== ".") {
+                fs.mkdirSync(outDir, { recursive: true });
+              }
+              fs.writeFileSync(outPath, markdown, "utf8");
+              console.log(markdown);
+
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `any_changed=${anyChanged}\n`);
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `output_path=${outPath}\n`);
+              }
+
+              if (process.env.FAIL_ON_CHANGES === "true" && anyChanged) {
+                throw new Error("SaaS pricing or changelog changes detected and fail_on_changes=true.");
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '
+
+      - name: Upload release notes artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saas-pricing-release-notes
+          path: ${{ github.event.inputs.output_path || 'saas-pricing-release-notes.md' }}
+          if-no-files-found: ignore
+
+      - name: Commit release notes markdown if configured
+        if: |
+          (github.event.inputs.commit_mode == 'always') ||
+          (github.event.inputs.commit_mode == 'changes-only' && steps.pricing_notes.outputs.any_changed == 'true')
+        env:
+          OUTPUT_PATH: ${{ steps.pricing_notes.outputs.output_path || 'saas-pricing-release-notes.md' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OUTPUT_PATH"
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: update SaaS pricing & changelog release notes"
+            git push
+          fi

@@ -1,0 +1,172 @@
+{
+  "name": "SaaS Pricing & Changelog Diff to GitLab Issue",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-saas-gl-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## SaaS Pricing & Changelog Diff to GitLab Issue\nMonitors public B2B SaaS pricing pages and changelogs once every 24 hours against an Apify Key-Value Store snapshot and opens a GitLab Issue when pricing or changelog changes are detected.\n\n1. Set environment variables `APIFY_TOKEN`, `GITLAB_PROJECT_ID`, and `GITLAB_TOKEN` (plus optional `GITLAB_BASE_URL` for self-hosted GitLab).\n2. Edit the `targets` array in **Fetch & Diff SaaS Pricing (Apify)** with your competitors.\n3. Run once manually to save your baseline snapshot before activating the daily schedule."
+      }
+    },
+    {
+      "id": "sticky-saas-gl-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` and `PRIVATE-TOKEN: {{ $env.GITLAB_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff.hasChanged` is `false` on run #1).\n- **Docs:** https://apify.com/thienphucnt/saas-pricing-changelog-monitor"
+      }
+    },
+    {
+      "id": "schedule-saas-gl-trigger-1",
+      "name": "Daily Pricing Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-saas-gl-run-1",
+      "name": "Fetch & Diff SaaS Pricing (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"targets\": [\n    {\n      \"domain\": \"linear.app\",\n      \"pricingUrl\": \"https://linear.app/pricing\",\n      \"changelogUrl\": \"https://linear.app/changelog\"\n    }\n  ],\n  \"snapshotStoreKey\": \"saas-pricing-gitlab-snapshots\",\n  \"computeDiff\": true,\n  \"maxEntriesPerChangelog\": 20\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-saas-gl-diff-1",
+      "name": "IF Pricing or Changelog Changed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-saas-gl-diff-changed",
+              "leftValue": "={{ Boolean($json.diff && ($json.diff.hasChanged || $json.diff.changed || $json.diff.hasChanges || (Array.isArray($json.diff.priceChanges) && $json.diff.priceChanges.length > 0) || (Array.isArray($json.diff.newChangelogEntries) && $json.diff.newChangelogEntries.length > 0))) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "gitlab-saas-issue-1",
+      "name": "Create GitLab Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.GITLAB_BASE_URL || 'https://gitlab.com') + '/api/v4/projects/' + encodeURIComponent($env.GITLAB_PROJECT_ID) + '/issues' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "PRIVATE-TOKEN",
+              "value": "={{ $env.GITLAB_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: 'SaaS pricing/changelog update: ' + ($json.domain || 'unknown'), description: 'Automated pricing and changelog diff alert from saas-pricing-changelog-monitor.\\n\\n- Domain: ' + ($json.domain || 'unknown') + '\\n- Price changes: ' + (($json.diff && Array.isArray($json.diff.priceChanges)) ? $json.diff.priceChanges.length : 0) + '\\n- New changelog entries: ' + (($json.diff && Array.isArray($json.diff.newChangelogEntries)) ? $json.diff.newChangelogEntries.length : 0), labels: 'pricing-monitor,competitor-update' }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Pricing Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch & Diff SaaS Pricing (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch & Diff SaaS Pricing (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Pricing or Changelog Changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Pricing or Changelog Changed": {
+      "main": [
+        [
+          {
+            "node": "Create GitLab Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

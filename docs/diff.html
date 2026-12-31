@@ -1,0 +1,2667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenAPI 3.0 / 3.1 Breaking-Change Diff Playground | Apify MCP Utilities</title>
+  <meta name="description" content="Free 100% client-side OpenAPI 3.0 and 3.1 breaking-change diff tool. Compare baseline and current OpenAPI JSON specs for removed endpoints, new required parameters, and schema changes.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="OpenAPI 3.0 / 3.1 Breaking-Change Diff Playground">
+  <meta property="og:description" content="Instant browser-only OpenAPI JSON breaking-change detector. Automate it in CI or AI agents with openapi-docs-diff-mcp on Apify.">
+  <meta property="og:url" content="https://thienphucnt.github.io/apify-mcp-utilities/diff.html">
+  <link rel="canonical" href="https://thienphucnt.github.io/apify-mcp-utilities/diff.html">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "OpenAPI 3.0 / 3.1 Breaking-Change Diff Playground",
+    "description": "Free 100% client-side OpenAPI 3.0 and 3.1 breaking-change diff tool. Compare baseline and current OpenAPI JSON specs for removed endpoints, new required parameters, and schema changes.",
+    "url": "https://thienphucnt.github.io/apify-mcp-utilities/diff.html",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html">apify-mcp-utilities</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./index.html">Home</a>
+        <a href="#openapi-preset-bar">Diff Presets</a>
+        <a href="#playground">Diff Playground</a>
+        <a href="#ci-automation">GitHub Actions CI</a>
+        <a href="#rule-matrix">Rule Reference</a>
+        <a href="#diff-alert-preview">Alert Preview</a>
+        <a href="#multi-env-diff-ci">Multi-Env CI</a>
+        <a href="#openapi-notion-archive-ci">Notion &amp; Archive CI</a>
+        <a href="#openapi-linear-pr-ci">Linear &amp; PR CI</a>
+        <a href="#openapi-jira-sarif-ci">Jira &amp; SARIF CI</a>
+        <a href="#openapi-pagerduty-ci">PagerDuty CI</a>
+        <a href="#openapi-airtable-ci">Airtable CI</a>
+        <a href="#openapi-datadog-ci">Datadog CI</a>
+        <a href="#openapi-opsgenie-ci">Opsgenie CI</a>
+        <a href="#openapi-grafana-ci">Grafana CI</a>
+        <a href="#openapi-gchat-ci">GChat CI</a>
+        <a href="#openapi-telegram-ci">Telegram CI</a>
+        <a href="#openapi-resend-ci">Resend CI</a>
+        <a href="#openapi-ntfy-ci">ntfy CI</a>
+        <a href="#openapi-mattermost-ci">Mattermost CI</a>
+        <a href="#openapi-zulip-ci">Zulip CI</a>
+        <a href="#openapi-rocketchat-ci">Rocket.Chat CI</a>
+        <a href="#openapi-gitlab-issue-ci">GitLab Issue CI</a>
+        <a href="#openapi-matrix-alert-ci">Matrix Alert CI</a>
+        <a href="#openapi-supabase-sync-ci">Supabase Sync CI</a>
+        <a href="https://apify.com/thienphucnt/openapi-docs-diff-mcp" target="_blank" rel="noopener noreferrer">Apify Actor</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <p class="eyebrow">100% Client-Side Browser Utility | Zero Server Uploads</p>
+        <h1>OpenAPI 3.0 / 3.1 Breaking-Change Diff Playground</h1>
+        <p class="hero-sub">
+          Paste a baseline and current OpenAPI JSON specification to detect removed endpoints, newly required parameters, changed response codes, security changes, and schema breaks directly in your browser.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/thienphucnt/openapi-diff-action" target="_blank" rel="noopener noreferrer">Use GitHub Action (PR Comment)</a>
+          <a class="btn btn-secondary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp" target="_blank" rel="noopener noreferrer">Open on Apify Store</a>
+          <a class="btn btn-ghost" href="./index.html#actors">1-Click IDE MCP Install</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="playground" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Compare Baseline vs. Current OpenAPI JSON</h2>
+          <p>Runs locally in your browser with zero network calls. Supports OpenAPI 3.0, OpenAPI 3.1, and Swagger 2.0 JSON documents with local <code>$ref</code> resolution.</p>
+        </div>
+
+        <div id="openapi-preset-bar" class="panel" style="margin-bottom: 1.25rem;">
+          <div class="diff-list-head">
+            <div>
+              <h3 style="margin: 0;">1-Click OpenAPI Diff Presets &amp; 256 MB Launch Bar</h3>
+              <p class="calc-note" style="margin: 0.25rem 0 0;">Load a preset spec pair, inspect live PPE cost ($0.01/diff), or launch <code>openapi-docs-diff-mcp</code> at 256 MB (0.25 CU).</p>
+            </div>
+            <span class="badge">256 MB (0.25 CU)</span>
+          </div>
+
+          <div class="preset-row" aria-label="OpenAPI spec diff presets" style="margin-top: 0.85rem;">
+            <button type="button" class="tab-btn active" data-openapi-preset="orders-breaking">Orders API (Breaking v1.0 -&gt; v1.1)</button>
+            <button type="button" class="tab-btn" data-openapi-preset="auth-breaking">Auth Security Tightening (Breaking)</button>
+            <button type="button" class="tab-btn" data-openapi-preset="additive-safe">Additive Pagination (Non-Breaking)</button>
+          </div>
+
+          <div id="openapi-preset-meta" class="actor-meta" style="margin-top: 0.75rem;" aria-live="polite"></div>
+
+          <div class="hero-actions" style="margin-top: 0.85rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="./quickstart.html?actor=openapi-docs-diff-mcp">Run Builder</a>
+            <button type="button" id="openapi-preset-copy-curl" class="btn btn-ghost">Copy 256 MB curl</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left">
+              <button type="button" id="btn-compare" class="btn btn-primary">Compare Specs</button>
+              <button type="button" id="btn-sample" class="btn btn-secondary">Load Sample Diff</button>
+              <button type="button" id="btn-swap" class="btn btn-ghost">Swap Specs</button>
+              <button type="button" id="btn-clear" class="btn btn-ghost">Clear</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <button type="button" id="btn-copy-pr" class="btn-copy">Copy PR Comment</button>
+              <button type="button" id="btn-copy-md" class="btn-copy">Copy Markdown Report</button>
+              <button type="button" id="btn-copy-json" class="btn-copy">Copy Diff JSON</button>
+            </div>
+          </div>
+
+          <div id="diff-error" class="error-banner" role="alert" hidden></div>
+
+          <div class="diff-editors">
+            <label class="field">
+              <span>Baseline Spec (Old OpenAPI JSON)</span>
+              <textarea id="spec-baseline" class="diff-textarea" spellcheck="false" rows="16" placeholder="Paste baseline OpenAPI 3.0/3.1 JSON here..."></textarea>
+            </label>
+            <label class="field">
+              <span>Current Spec (New OpenAPI JSON)</span>
+              <textarea id="spec-current" class="diff-textarea" spellcheck="false" rows="16" placeholder="Paste current OpenAPI 3.0/3.1 JSON here..."></textarea>
+            </label>
+          </div>
+        </div>
+
+        <div class="stats-row diff-stats" aria-live="polite">
+          <div class="stat-card">
+            <span class="stat-value" id="stat-status">READY</span>
+            <span class="stat-label">Compatibility Gate</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="stat-breaking">0</span>
+            <span class="stat-label">Breaking Changes</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="stat-nonbreaking">0</span>
+            <span class="stat-label">Non-Breaking Changes</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="stat-endpoints">0 / 0</span>
+            <span class="stat-label">Endpoints (Base / Curr)</span>
+          </div>
+        </div>
+
+        <div class="diff-results-grid">
+          <div class="panel">
+            <div class="diff-list-head">
+              <h3>Breaking Changes</h3>
+              <span id="badge-breaking" class="diff-badge diff-badge-breaking">0</span>
+            </div>
+            <ul id="list-breaking" class="change-list">
+              <li class="change-empty">Run a comparison to inspect breaking changes.</li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <div class="diff-list-head">
+              <h3>Non-Breaking Changes</h3>
+              <span id="badge-nonbreaking" class="diff-badge diff-badge-safe">0</span>
+            </div>
+            <ul id="list-nonbreaking" class="change-list">
+              <li class="change-empty">Run a comparison to inspect non-breaking changes.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top: 1.25rem;">
+          <div class="diff-list-head">
+            <h3>1-Click GitHub PR Comment Preview</h3>
+            <button type="button" class="btn-copy" data-copy-target="pr-comment-preview">Copy PR Comment</button>
+          </div>
+          <p class="calc-note">Ready-to-paste Markdown comment generated locally from your diff results.</p>
+          <div class="code-panel" style="margin-top: 0.75rem;">
+            <div class="code-head">
+              <span>pull-request-comment.md</span>
+            </div>
+            <pre><code id="pr-comment-preview">Run a comparison to generate a GitHub PR comment preview.</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ci-automation" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Run This Automatically in CI/CD &amp; AI Agents</h2>
+          <p>
+            Need to fetch remote YAML/JSON specs, persist baseline snapshots across commits, or let AI agents diff APIs over MCP?
+            Use <a href="https://apify.com/thienphucnt/openapi-docs-diff-mcp" target="_blank" rel="noopener noreferrer">openapi-docs-diff-mcp</a> ($0.002 per MCP tool call, $0.005 per spec parsed, 256 MB container).
+          </p>
+        </div>
+
+        <div class="diff-results-grid">
+          <div class="panel">
+            <h3>GitHub Actions Breaking-Change Gate (256 MB)</h3>
+            <p class="calc-note">
+              Uses the reusable composite action at 256 MB (0.25 CU) with <code>Authorization: Bearer</code> auth to fail PRs on breaking changes and write a step summary.
+            </p>
+            <div class="code-panel" style="margin-top: 0.85rem;">
+              <div class="code-head">
+                <span>.github/workflows/openapi-diff.yml</span>
+                <button type="button" class="btn-copy" data-copy-target="ci-yaml-code">Copy Workflow YAML</button>
+              </div>
+              <pre><code id="ci-yaml-code">name: OpenAPI Breaking Change Check
+on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  openapi-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: thienphucnt/apify-mcp-utilities/distribution/showcase-repo/github-actions/openapi-diff-composite@v1
+        with:
+          apify_token: ${{ secrets.APIFY_TOKEN }}
+          spec_path: openapi.yaml
+          fail_on_breaking: 'true'
+          memory: '256'
+          write_summary: 'true'</code></pre>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Standby Streamable HTTP MCP Endpoint</h3>
+            <p class="calc-note">
+              Connect Claude Desktop, Cursor, Windsurf, or VS Code to query <code>fetch_openapi_summary</code>, <code>diff_openapi_specs</code>, and <code>discover_openapi_endpoints</code>.
+            </p>
+            <div class="code-panel" style="margin-top: 0.85rem;">
+              <div class="code-head">
+                <span>MCP Server Config (Bearer Auth)</span>
+                <button type="button" class="btn-copy" data-copy-target="mcp-json-code">Copy JSON</button>
+              </div>
+              <pre><code id="mcp-json-code">{
+  "mcpServers": {
+    "openapi-docs-diff-mcp": {
+      "url": "https://thienphucnt--openapi-docs-diff-mcp.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer &lt;APIFY_TOKEN&gt;"
+      }
+    }
+  }
+}</code></pre>
+            </div>
+            <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+              <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp" target="_blank" rel="noopener noreferrer">Open on Apify Store</a>
+              <a class="btn btn-secondary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp/examples/demo-petstore-openapi-summary" target="_blank" rel="noopener noreferrer">View Demo Output</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="rule-matrix" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Breaking-Change Rule Reference &amp; PR Comment Previewer</h2>
+          <p>
+            Browse every breaking and non-breaking rule checked by <code>openapi-docs-diff-mcp</code>, inspect sample before/after OpenAPI JSON diffs, and preview the exact GitHub PR comment generated in CI.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left">
+              <button type="button" class="tab-btn active" data-rm-severity="all">All Rules (<span id="rm-count-all">0</span>)</button>
+              <button type="button" class="tab-btn" data-rm-severity="breaking">Breaking (<span id="rm-count-breaking">0</span>)</button>
+              <button type="button" class="tab-btn" data-rm-severity="non-breaking">Non-Breaking (<span id="rm-count-safe">0</span>)</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <label class="field" style="margin: 0; min-width: 240px;">
+                <input type="text" id="rm-search" placeholder="Filter rules (e.g. removedEndpoint, security)..." aria-label="Filter OpenAPI diff rules">
+              </label>
+            </div>
+          </div>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div>
+              <div class="diff-list-head">
+                <h3>Rules</h3>
+                <span id="rm-visible-count" class="diff-badge diff-badge-safe">0 shown</span>
+              </div>
+              <div id="rm-rule-list" class="change-list" role="listbox" aria-label="OpenAPI breaking-change rules"></div>
+            </div>
+
+            <div id="rm-detail" class="panel" style="background: var(--bg);">
+              <div class="diff-list-head">
+                <div>
+                  <h3 id="rm-detail-title" style="margin: 0;">Select a rule</h3>
+                  <p class="calc-note" style="margin: 0.25rem 0 0;">Rule ID: <code id="rm-detail-id">removedEndpoint</code> (<code id="rm-detail-code">ENDPOINT_REMOVED</code>)</p>
+                </div>
+                <span id="rm-detail-badge" class="diff-badge diff-badge-breaking">BREAKING</span>
+              </div>
+
+              <p id="rm-detail-desc" class="actor-desc" style="margin-top: 0.75rem;"></p>
+
+              <div class="diff-editors" style="margin-top: 1rem;">
+                <div class="code-panel">
+                  <div class="code-head">
+                    <span>Baseline (Before)</span>
+                  </div>
+                  <pre style="max-height: 190px; overflow: auto;"><code id="rm-before-code"></code></pre>
+                </div>
+                <div class="code-panel">
+                  <div class="code-head">
+                    <span>Current (After)</span>
+                  </div>
+                  <pre style="max-height: 190px; overflow: auto;"><code id="rm-after-code"></code></pre>
+                </div>
+              </div>
+
+              <div class="code-panel" style="margin-top: 1rem;">
+                <div class="code-head">
+                  <span>Sample GitHub PR Comment Preview</span>
+                  <button type="button" class="btn-copy" data-copy-target="rm-pr-preview">Copy PR Comment</button>
+                </div>
+                <pre style="max-height: 220px; overflow: auto;"><code id="rm-pr-preview"></code></pre>
+              </div>
+
+              <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+                <button type="button" id="rm-load-playground" class="btn btn-secondary">Load Sample in Playground</button>
+                <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="diff-alert-preview" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Breaking-Change Alert Payload Previewer</h2>
+          <p>
+            Preview Slack, Discord, and Microsoft Teams webhook payloads and copyable <code>curl</code> snippets generated from your current OpenAPI diff.
+            Pair with <a href="https://apify.com/thienphucnt/openapi-docs-diff-mcp" target="_blank" rel="noopener noreferrer">openapi-docs-diff-mcp</a> in n8n or GitHub Actions.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="tablist" aria-label="Webhook alert channel">
+              <button type="button" class="tab-btn active" data-alert-channel="slack">Slack Webhook</button>
+              <button type="button" class="tab-btn" data-alert-channel="discord">Discord Webhook</button>
+              <button type="button" class="tab-btn" data-alert-channel="teams">MS Teams Webhook</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span id="dap-status-badge" class="diff-badge diff-badge-breaking">BREAKING</span>
+            </div>
+          </div>
+
+          <p id="dap-summary" class="calc-note" style="margin-top: 0.75rem;">
+            Showing webhook alert payload for the active OpenAPI diff comparison.
+          </p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span id="dap-json-label">slack-webhook-payload.json</span>
+                <button type="button" class="btn-copy" data-copy-target="dap-json-code">Copy Payload JSON</button>
+              </div>
+              <pre style="max-height: 320px; overflow: auto;"><code id="dap-json-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span id="dap-curl-label">send-slack-alert.sh</span>
+                <button type="button" class="btn-copy" data-copy-target="dap-curl-code">Copy Webhook curl</button>
+              </div>
+              <pre style="max-height: 320px; overflow: auto;"><code id="dap-curl-code"></code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="multi-env-diff-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Multi-Env OpenAPI Diff CI &amp; Apify Run Generator</h2>
+          <p>
+            Generate ready-to-run <code>memory=256</code> Apify REST payloads, Bearer-auth <code>curl</code> commands, and GitHub Actions <code>gh workflow run</code> triggers for <code>openapi-multi-env-diff.yml</code> using <a href="https://apify.com/thienphucnt/openapi-docs-diff-mcp" target="_blank" rel="noopener noreferrer">openapi-docs-diff-mcp</a>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="Multi-env OpenAPI presets">
+              <button type="button" class="tab-btn active" data-meci-preset="petstore">Petstore v3 (Smoke)</button>
+              <button type="button" class="tab-btn" data-meci-preset="staging-prod">Staging vs. Prod</button>
+              <button type="button" class="tab-btn" data-meci-preset="canary-stable">Canary vs. Stable</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Staging OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input type="url" id="meci-staging-url" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://staging-api.example.com/openapi.json">
+            </label>
+            <label class="field">
+              <span>Production Baseline Spec URL (<code>baselineSpecUrl</code>)</span>
+              <input type="url" id="meci-prod-url" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://api.example.com/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input type="text" id="meci-repo" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate</span>
+              <span style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0;">
+                <input type="checkbox" id="meci-fail-breaking" checked>
+                <span>Fail workflow on breaking changes (<code>fail_on_breaking=true</code>)</span>
+              </span>
+            </label>
+          </div>
+
+          <p id="meci-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="meci-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="meci-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-multi-env-diff.sh (Bearer Auth)</span>
+                <button type="button" class="btn-copy" data-copy-target="meci-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="meci-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span>gh workflow run openapi-multi-env-diff.yml</span>
+              <button type="button" class="btn-copy" data-copy-target="meci-gh-code">Copy gh CLI</button>
+            </div>
+            <pre style="max-height: 200px; overflow: auto;"><code id="meci-gh-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-multi-env-diff.yml" target="_blank" rel="noopener noreferrer">View Workflow YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-notion-archive-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Notion Sync &amp; JSON Archive CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n commands for <code>openapi-breaking-change-notion-database.json</code> and <code>openapi-json-archive-commit.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI Notion Sync and JSON Archive CI presets">
+              <button type="button" class="tab-btn active" data-onac-preset="notion-petstore">Petstore -&gt; Notion</button>
+              <button type="button" class="tab-btn" data-onac-preset="notion-custom">Custom API -&gt; Notion</button>
+              <button type="button" class="tab-btn" data-onac-preset="archive-ci">OpenAPI JSON Archive CI</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="onac-mode">
+                <option value="openapi-notion">OpenAPI Breaking Changes to Notion (openapi-breaking-change-notion-database.json)</option>
+                <option value="openapi-archive">OpenAPI JSON Snapshot Archive (openapi-json-archive-commit.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="onac-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="onac-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-snapshot" placeholder="openapi-petstore-snapshot">
+            </label>
+            <label class="field">
+              <span>Archive Commit Mode (<code>openapi-json-archive-commit.yml</code>)</span>
+              <select id="onac-commit-mode">
+                <option value="changes-only">changes-only (Commit when OpenAPI snapshot changes)</option>
+                <option value="always">always (Commit every scheduled run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="onac-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Snapshot Path (<code>openapi-json-archive-commit.yml</code>)</span>
+              <input id="onac-snapshot-path" type="text" spellcheck="false" value="snapshots/openapi-snapshot.json" placeholder="snapshots/openapi-snapshot.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="onac-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>Schema Summary</span>
+              <span style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0;">
+                <input type="checkbox" id="onac-include-schemas">
+                <span>Include component schema summary (<code>includeSchemas=true</code>)</span>
+              </span>
+            </label>
+          </div>
+
+          <p id="onac-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="onac-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="onac-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="onac-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="onac-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="onac-ci-label">n8n workflow: openapi-breaking-change-notion-database.json (Notion API 2022-06-28)</span>
+              <button type="button" class="btn-copy" data-copy-target="onac-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="onac-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-notion-database.json" target="_blank" rel="noopener noreferrer">View n8n Notion JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-json-archive-commit.yml" target="_blank" rel="noopener noreferrer">View OpenAPI Archive YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-linear-pr-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Linear Sync &amp; Changelog PR CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>openapi-breaking-change-linear-issue.json</code> and <code>openapi-changelog-pr-summary.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI Linear Sync and Changelog PR CI presets">
+              <button type="button" class="tab-btn active" data-olpc-preset="linear-petstore">Petstore -&gt; Linear</button>
+              <button type="button" class="tab-btn" data-olpc-preset="linear-custom">Custom API -&gt; Linear</button>
+              <button type="button" class="tab-btn" data-olpc-preset="pr-summary-ci">PR Changelog Summary CI</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="olpc-mode">
+                <option value="openapi-linear">OpenAPI Breaking Changes to Linear Issue (openapi-breaking-change-linear-issue.json)</option>
+                <option value="openapi-pr-summary">OpenAPI Spec Changelog PR Summary (openapi-changelog-pr-summary.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="olpc-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Baseline OpenAPI Spec URL (<code>baselineSpecUrl</code>, optional)</span>
+              <input id="olpc-baseline-url" type="url" spellcheck="false" value="" placeholder="https://api.example.com/v1/openapi.json">
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="olpc-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-linear-snapshot" placeholder="openapi-petstore-linear-snapshot">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="olpc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>PR Comment Mode (<code>openapi-changelog-pr-summary.yml</code>)</span>
+              <select id="olpc-comment-mode">
+                <option value="always">always (Upsert PR summary comment on every run)</option>
+                <option value="changes-only">changes-only (Upsert comment only when diff changes)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="olpc-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate &amp; Schemas</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="olpc-fail-breaking">
+                  <span><code>fail_on_breaking=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="olpc-include-schemas">
+                  <span><code>includeSchemas=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="olpc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="olpc-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="olpc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="olpc-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="olpc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="olpc-ci-label">n8n workflow: openapi-breaking-change-linear-issue.json (Linear GraphQL API)</span>
+              <button type="button" class="btn-copy" data-copy-target="olpc-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="olpc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-linear-issue.json" target="_blank" rel="noopener noreferrer">View n8n Linear JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-changelog-pr-summary.yml" target="_blank" rel="noopener noreferrer">View PR Summary YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-jira-sarif-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Jira Sync &amp; SARIF Code Scanning CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>openapi-breaking-change-jira-issue.json</code> and <code>openapi-breaking-change-sarif.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI Jira Sync and SARIF Code Scanning CI presets">
+              <button type="button" class="tab-btn active" data-ojsc-preset="jira-petstore">Petstore -&gt; Jira</button>
+              <button type="button" class="tab-btn" data-ojsc-preset="jira-custom">Custom API -&gt; Jira</button>
+              <button type="button" class="tab-btn" data-ojsc-preset="sarif-ci">SARIF Code Scanning CI</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="ojsc-mode">
+                <option value="openapi-jira">OpenAPI Breaking Changes to Jira Cloud Issue (openapi-breaking-change-jira-issue.json)</option>
+                <option value="openapi-sarif">OpenAPI Breaking-Change SARIF Code Scanning (openapi-breaking-change-sarif.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="ojsc-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Baseline OpenAPI Spec URL (<code>baselineSpecUrl</code>, optional)</span>
+              <input id="ojsc-baseline-url" type="url" spellcheck="false" value="" placeholder="https://api.example.com/v1/openapi.json">
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="ojsc-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-jira-snapshot" placeholder="openapi-petstore-jira-snapshot">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="ojsc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>SARIF Output File (<code>openapi-breaking-change-sarif.yml</code>)</span>
+              <input id="ojsc-sarif-file" type="text" spellcheck="false" value="openapi-diff.sarif" placeholder="openapi-diff.sarif">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="ojsc-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate &amp; Schemas</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="ojsc-fail-breaking">
+                  <span><code>fail_on_breaking=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="ojsc-include-schemas">
+                  <span><code>includeSchemas=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="ojsc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="ojsc-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ojsc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="ojsc-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ojsc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="ojsc-ci-label">n8n workflow: openapi-breaking-change-jira-issue.json (Jira Cloud REST API v3)</span>
+              <button type="button" class="btn-copy" data-copy-target="ojsc-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="ojsc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-jira-issue.json" target="_blank" rel="noopener noreferrer">View n8n Jira JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-breaking-change-sarif.yml" target="_blank" rel="noopener noreferrer">View SARIF CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-pagerduty-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI PagerDuty Incident &amp; CI Alert Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>openapi-breaking-change-pagerduty.json</code> and <code>openapi-breaking-change-pagerduty.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI PagerDuty Incident and CI Alert presets">
+              <button type="button" class="tab-btn active" data-opdc-preset="pagerduty-petstore">Petstore -&gt; PagerDuty</button>
+              <button type="button" class="tab-btn" data-opdc-preset="pagerduty-prod">Prod API -&gt; PagerDuty (Critical)</button>
+              <button type="button" class="tab-btn" data-opdc-preset="pagerduty-ci">GitHub Actions PagerDuty Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="opdc-mode">
+                <option value="openapi-pagerduty-n8n">OpenAPI Breaking Changes to PagerDuty Incident (openapi-breaking-change-pagerduty.json)</option>
+                <option value="openapi-pagerduty-ci">GitHub Actions OpenAPI PagerDuty Alert (openapi-breaking-change-pagerduty.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="opdc-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Baseline OpenAPI Spec URL (<code>baselineSpecUrl</code>, optional)</span>
+              <input id="opdc-baseline-url" type="url" spellcheck="false" value="" placeholder="https://api.example.com/v1/openapi.json">
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="opdc-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-pagerduty-snapshot" placeholder="openapi-petstore-pagerduty-snapshot">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="opdc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="opdc-alert-mode">
+                <option value="breaking-only">breaking-only (Trigger on breaking changes)</option>
+                <option value="changes-only">changes-only (Trigger on any OpenAPI change)</option>
+                <option value="always">always (Trigger summary event on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>PagerDuty Severity (<code>severity</code>)</span>
+              <select id="opdc-severity">
+                <option value="error">error</option>
+                <option value="critical">critical</option>
+                <option value="warning">warning</option>
+                <option value="info">info</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="opdc-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate &amp; Schemas</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="opdc-fail-breaking" checked>
+                  <span><code>fail_on_breaking=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="opdc-include-schemas">
+                  <span><code>includeSchemas=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="opdc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="opdc-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="opdc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="opdc-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="opdc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="opdc-ci-label">n8n workflow: openapi-breaking-change-pagerduty.json (PagerDuty Events API v2)</span>
+              <button type="button" class="btn-copy" data-copy-target="opdc-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="opdc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-pagerduty.json" target="_blank" rel="noopener noreferrer">View n8n PagerDuty JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-breaking-change-pagerduty.yml" target="_blank" rel="noopener noreferrer">View PagerDuty CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-airtable-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Airtable Sync &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>openapi-breaking-change-airtable.json</code> and <code>openapi-breaking-change-airtable.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI Airtable Sync and CI presets">
+              <button type="button" class="tab-btn active" data-oac-preset="airtable-petstore">Petstore -&gt; Airtable</button>
+              <button type="button" class="tab-btn" data-oac-preset="airtable-prod">Prod API -&gt; Airtable (Schemas)</button>
+              <button type="button" class="tab-btn" data-oac-preset="airtable-ci">GitHub Actions Airtable Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="oac-mode">
+                <option value="openapi-airtable-n8n">OpenAPI Breaking Changes to Airtable Record (openapi-breaking-change-airtable.json)</option>
+                <option value="openapi-airtable-ci">GitHub Actions OpenAPI Airtable Sync (openapi-breaking-change-airtable.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="oac-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Baseline OpenAPI Spec URL (<code>baselineSpecUrl</code>, optional)</span>
+              <input id="oac-baseline-url" type="url" spellcheck="false" value="" placeholder="https://api.example.com/v1/openapi.json">
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="oac-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-airtable-snapshot" placeholder="openapi-petstore-airtable-snapshot">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="oac-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Airtable Table Name (<code>airtable_table_name</code>)</span>
+              <input id="oac-table-name" type="text" spellcheck="false" value="OpenAPI Breaking Changes" placeholder="OpenAPI Breaking Changes">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Sync Mode (<code>sync_mode</code>)</span>
+              <select id="oac-sync-mode">
+                <option value="breaking-only">breaking-only (Create record on breaking changes)</option>
+                <option value="changes-only">changes-only (Create record on any OpenAPI change)</option>
+                <option value="always">always (Create summary record on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="oac-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate &amp; Schemas</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="oac-fail-breaking" checked>
+                  <span><code>fail_on_breaking=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="oac-include-schemas">
+                  <span><code>includeSchemas=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="oac-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="oac-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="oac-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="oac-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="oac-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="oac-ci-label">n8n workflow: openapi-breaking-change-airtable.json (Airtable REST API v0)</span>
+              <button type="button" class="btn-copy" data-copy-target="oac-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="oac-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-airtable.json" target="_blank" rel="noopener noreferrer">View n8n Airtable JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-breaking-change-airtable.yml" target="_blank" rel="noopener noreferrer">View Airtable CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-datadog-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Datadog Event &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>openapi-breaking-change-datadog.json</code> and <code>openapi-breaking-change-datadog.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI Datadog Event and CI presets">
+              <button type="button" class="tab-btn active" data-oddc-preset="datadog-petstore">Petstore -&gt; Datadog</button>
+              <button type="button" class="tab-btn" data-oddc-preset="datadog-prod">Prod API -&gt; Datadog (Schemas)</button>
+              <button type="button" class="tab-btn" data-oddc-preset="datadog-ci">GitHub Actions Datadog Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="oddc-mode">
+                <option value="openapi-datadog-n8n">OpenAPI Breaking Changes to Datadog Event (openapi-breaking-change-datadog.json)</option>
+                <option value="openapi-datadog-ci">GitHub Actions OpenAPI Datadog Event (openapi-breaking-change-datadog.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="oddc-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Baseline OpenAPI Spec URL (<code>baselineSpecUrl</code>, optional)</span>
+              <input id="oddc-baseline-url" type="url" spellcheck="false" value="" placeholder="https://api.example.com/v1/openapi.json">
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="oddc-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-datadog-snapshot" placeholder="openapi-petstore-datadog-snapshot">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="oddc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Datadog Priority (<code>priority</code>)</span>
+              <select id="oddc-priority">
+                <option value="normal">normal (Standard Datadog event priority)</option>
+                <option value="low">low (Low-noise Datadog event priority)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="oddc-alert-mode">
+                <option value="breaking-only">breaking-only (Post event on breaking changes)</option>
+                <option value="changes-only">changes-only (Post event on any OpenAPI change)</option>
+                <option value="always">always (Post summary event on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="oddc-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate &amp; Schemas</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="oddc-fail-breaking" checked>
+                  <span><code>fail_on_breaking=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="oddc-include-schemas">
+                  <span><code>includeSchemas=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="oddc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="oddc-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="oddc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="oddc-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="oddc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="oddc-ci-label">n8n workflow: openapi-breaking-change-datadog.json (Datadog Events API v1)</span>
+              <button type="button" class="btn-copy" data-copy-target="oddc-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="oddc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-datadog.json" target="_blank" rel="noopener noreferrer">View n8n Datadog JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-breaking-change-datadog.yml" target="_blank" rel="noopener noreferrer">View Datadog CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-opsgenie-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Opsgenie Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>openapi-breaking-change-opsgenie.json</code> and <code>openapi-breaking-change-opsgenie.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI Opsgenie Alert and CI presets">
+              <button type="button" class="tab-btn active" data-oogc-preset="opsgenie-petstore">Petstore -&gt; Opsgenie</button>
+              <button type="button" class="tab-btn" data-oogc-preset="opsgenie-prod">Prod API -&gt; Opsgenie (P1)</button>
+              <button type="button" class="tab-btn" data-oogc-preset="opsgenie-ci">GitHub Actions Opsgenie Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="oogc-mode">
+                <option value="openapi-opsgenie-n8n">OpenAPI Breaking Changes to Opsgenie Alert (openapi-breaking-change-opsgenie.json)</option>
+                <option value="openapi-opsgenie-ci">GitHub Actions OpenAPI Opsgenie Alert (openapi-breaking-change-opsgenie.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="oogc-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Baseline OpenAPI Spec URL (<code>baselineSpecUrl</code>, optional)</span>
+              <input id="oogc-baseline-url" type="url" spellcheck="false" value="" placeholder="https://api.example.com/v1/openapi.json">
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="oogc-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-opsgenie-snapshot" placeholder="openapi-petstore-opsgenie-snapshot">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="oogc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Opsgenie Priority (<code>priority</code>)</span>
+              <select id="oogc-priority">
+                <option value="P1">P1 (Critical)</option>
+                <option value="P2" selected>P2 (High)</option>
+                <option value="P3">P3 (Moderate)</option>
+                <option value="P4">P4 (Low)</option>
+                <option value="P5">P5 (Informational)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="oogc-alert-mode">
+                <option value="breaking-only">breaking-only (Create alert on breaking changes)</option>
+                <option value="changes-only">changes-only (Create alert on any OpenAPI change)</option>
+                <option value="always">always (Create summary alert on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="oogc-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate &amp; Schemas</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="oogc-fail-breaking" checked>
+                  <span><code>fail_on_breaking=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="oogc-include-schemas">
+                  <span><code>includeSchemas=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="oogc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="oogc-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="oogc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="oogc-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="oogc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="oogc-ci-label">n8n workflow: openapi-breaking-change-opsgenie.json (Opsgenie Alerts API v2)</span>
+              <button type="button" class="btn-copy" data-copy-target="oogc-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="oogc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-opsgenie.json" target="_blank" rel="noopener noreferrer">View n8n Opsgenie JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-breaking-change-opsgenie.yml" target="_blank" rel="noopener noreferrer">View Opsgenie CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-grafana-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Grafana Annotation &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>openapi-breaking-change-grafana.json</code> and <code>openapi-breaking-change-grafana.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI Grafana Annotation and CI presets">
+              <button type="button" class="tab-btn active" data-ogfc-preset="grafana-petstore">Petstore -&gt; Grafana</button>
+              <button type="button" class="tab-btn" data-ogfc-preset="grafana-prod">Prod API -&gt; Grafana (Changes)</button>
+              <button type="button" class="tab-btn" data-ogfc-preset="grafana-ci">GitHub Actions Grafana Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="ogfc-mode">
+                <option value="openapi-grafana-n8n">OpenAPI Breaking Changes to Grafana Annotation (openapi-breaking-change-grafana.json)</option>
+                <option value="openapi-grafana-ci">GitHub Actions OpenAPI Grafana Annotation (openapi-breaking-change-grafana.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="ogfc-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Baseline OpenAPI Spec URL (<code>baselineSpecUrl</code>, optional)</span>
+              <input id="ogfc-baseline-url" type="url" spellcheck="false" value="" placeholder="https://api.example.com/v1/openapi.json">
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="ogfc-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-grafana-snapshot" placeholder="openapi-petstore-grafana-snapshot">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="ogfc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Grafana Dashboard UID (<code>GRAFANA_DASHBOARD_UID</code>, optional)</span>
+              <input id="ogfc-dashboard-uid" type="text" spellcheck="false" value="" placeholder="api-contracts-uid">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Annotation Mode (<code>annotation_mode</code>)</span>
+              <select id="ogfc-annotation-mode">
+                <option value="breaking-only">breaking-only (Create annotation on breaking changes)</option>
+                <option value="changes-only">changes-only (Create annotation on any OpenAPI change)</option>
+                <option value="always">always (Create summary annotation on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="ogfc-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate &amp; Schemas</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="ogfc-fail-breaking" checked>
+                  <span><code>fail_on_breaking=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="ogfc-include-schemas">
+                  <span><code>includeSchemas=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="ogfc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="ogfc-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ogfc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="ogfc-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ogfc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="ogfc-ci-label">n8n workflow: openapi-breaking-change-grafana.json (Grafana Annotations API)</span>
+              <button type="button" class="btn-copy" data-copy-target="ogfc-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="ogfc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-grafana.json" target="_blank" rel="noopener noreferrer">View n8n Grafana JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-breaking-change-grafana.yml" target="_blank" rel="noopener noreferrer">View Grafana CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-gchat-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Google Chat Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>openapi-breaking-change-gchat.json</code> and <code>openapi-breaking-change-gchat.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI Google Chat Alert and CI presets">
+              <button type="button" class="tab-btn active" data-ogc-preset="gchat-petstore">Petstore -&gt; Google Chat</button>
+              <button type="button" class="tab-btn" data-ogc-preset="gchat-prod">Prod API -&gt; Google Chat</button>
+              <button type="button" class="tab-btn" data-ogc-preset="gchat-ci">GitHub Actions GChat Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="ogc-mode">
+                <option value="openapi-gchat-n8n">OpenAPI Breaking Changes to Google Chat (openapi-breaking-change-gchat.json)</option>
+                <option value="openapi-gchat-ci">GitHub Actions OpenAPI Google Chat Alert (openapi-breaking-change-gchat.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="ogc-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Baseline OpenAPI Spec URL (<code>baselineSpecUrl</code>, optional)</span>
+              <input id="ogc-baseline-url" type="url" spellcheck="false" value="" placeholder="https://api.example.com/v1/openapi.json">
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="ogc-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-gchat-snapshot" placeholder="openapi-petstore-gchat-snapshot">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="ogc-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="ogc-alert-mode">
+                <option value="breaking-only">breaking-only (Post to Google Chat on breaking changes)</option>
+                <option value="changes-only">changes-only (Post to Google Chat on any OpenAPI change)</option>
+                <option value="always">always (Post summary message on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="ogc-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate &amp; Schemas</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="ogc-fail-breaking" checked>
+                  <span><code>fail_on_breaking=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="ogc-include-schemas">
+                  <span><code>includeSchemas=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="ogc-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="ogc-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ogc-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="ogc-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ogc-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="ogc-ci-label">n8n workflow: openapi-breaking-change-gchat.json (Google Chat Webhook)</span>
+              <button type="button" class="btn-copy" data-copy-target="ogc-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="ogc-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-gchat.json" target="_blank" rel="noopener noreferrer">View n8n GChat JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-breaking-change-gchat.yml" target="_blank" rel="noopener noreferrer">View GChat CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-telegram-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Telegram Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>openapi-breaking-change-telegram.json</code> and <code>openapi-breaking-change-telegram.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI Telegram Alert and CI presets">
+              <button type="button" class="tab-btn active" data-otg-preset="telegram-petstore">Petstore -&gt; Telegram</button>
+              <button type="button" class="tab-btn" data-otg-preset="telegram-prod">Prod API -&gt; Telegram</button>
+              <button type="button" class="tab-btn" data-otg-preset="telegram-ci">GitHub Actions Telegram Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="otg-mode">
+                <option value="openapi-telegram-n8n">OpenAPI Breaking Changes to Telegram (openapi-breaking-change-telegram.json)</option>
+                <option value="openapi-telegram-ci">GitHub Actions OpenAPI Telegram Alert (openapi-breaking-change-telegram.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="otg-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Baseline OpenAPI Spec URL (<code>baselineSpecUrl</code>, optional)</span>
+              <input id="otg-baseline-url" type="url" spellcheck="false" value="" placeholder="https://api.example.com/v1/openapi.json">
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="otg-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-telegram-snapshot" placeholder="openapi-petstore-telegram-snapshot">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="otg-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="otg-alert-mode">
+                <option value="breaking-only">breaking-only (Send Telegram message on breaking changes)</option>
+                <option value="changes-only">changes-only (Send Telegram message on any OpenAPI change)</option>
+                <option value="always">always (Send Telegram summary on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="otg-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate &amp; Schemas</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="otg-fail-breaking" checked>
+                  <span><code>fail_on_breaking=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="otg-include-schemas">
+                  <span><code>includeSchemas=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="otg-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="otg-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="otg-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="otg-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="otg-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="otg-ci-label">n8n workflow: openapi-breaking-change-telegram.json (Telegram Bot API)</span>
+              <button type="button" class="btn-copy" data-copy-target="otg-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="otg-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-telegram.json" target="_blank" rel="noopener noreferrer">View n8n Telegram JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-breaking-change-telegram.yml" target="_blank" rel="noopener noreferrer">View Telegram CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-resend-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Resend Email Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>openapi-breaking-change-resend.json</code> and <code>openapi-breaking-change-resend.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI Resend Email Alert and CI presets">
+              <button type="button" class="tab-btn active" data-ors-preset="resend-petstore">Petstore -&gt; Resend Email</button>
+              <button type="button" class="tab-btn" data-ors-preset="resend-prod">Prod API -&gt; Resend Email</button>
+              <button type="button" class="tab-btn" data-ors-preset="resend-ci">GitHub Actions Resend Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="ors-mode">
+                <option value="openapi-resend-n8n">OpenAPI Breaking Changes to Resend Email (openapi-breaking-change-resend.json)</option>
+                <option value="openapi-resend-ci">GitHub Actions OpenAPI Resend Email Alert (openapi-breaking-change-resend.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="ors-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Baseline OpenAPI Spec URL (<code>baselineSpecUrl</code>, optional)</span>
+              <input id="ors-baseline-url" type="url" spellcheck="false" value="" placeholder="https://api.example.com/v1/openapi.json">
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="ors-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-resend-snapshot" placeholder="openapi-petstore-resend-snapshot">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="ors-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="ors-alert-mode">
+                <option value="breaking-only">breaking-only (Send Resend email on breaking changes)</option>
+                <option value="changes-only">changes-only (Send Resend email on any OpenAPI change)</option>
+                <option value="always">always (Send Resend summary email on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="ors-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate &amp; Schemas</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="ors-fail-breaking" checked>
+                  <span><code>fail_on_breaking=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="ors-include-schemas">
+                  <span><code>includeSchemas=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="ors-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="ors-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ors-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="ors-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ors-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="ors-ci-label">n8n workflow: openapi-breaking-change-resend.json (Resend Email API)</span>
+              <button type="button" class="btn-copy" data-copy-target="ors-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="ors-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-resend.json" target="_blank" rel="noopener noreferrer">View n8n Resend JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-breaking-change-resend.yml" target="_blank" rel="noopener noreferrer">View Resend CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-ntfy-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI ntfy.sh Push Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>openapi-breaking-change-ntfy.json</code> and <code>openapi-breaking-change-ntfy.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI ntfy.sh Push Alert and CI presets">
+              <button type="button" class="tab-btn active" data-ont-preset="ntfy-petstore">Petstore -&gt; ntfy.sh</button>
+              <button type="button" class="tab-btn" data-ont-preset="ntfy-prod">Prod API -&gt; ntfy.sh</button>
+              <button type="button" class="tab-btn" data-ont-preset="ntfy-ci">GitHub Actions ntfy Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="ont-mode">
+                <option value="openapi-ntfy-n8n">OpenAPI Breaking Changes to ntfy.sh Push (openapi-breaking-change-ntfy.json)</option>
+                <option value="openapi-ntfy-ci">GitHub Actions OpenAPI ntfy.sh Push Alert (openapi-breaking-change-ntfy.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="ont-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Baseline OpenAPI Spec URL (<code>baselineSpecUrl</code>, optional)</span>
+              <input id="ont-baseline-url" type="url" spellcheck="false" value="" placeholder="https://api.example.com/v1/openapi.json">
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="ont-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-ntfy-snapshot" placeholder="openapi-petstore-ntfy-snapshot">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="ont-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="ont-alert-mode">
+                <option value="breaking-only">breaking-only (Send ntfy.sh push on breaking changes)</option>
+                <option value="changes-only">changes-only (Send ntfy.sh push on any OpenAPI change)</option>
+                <option value="always">always (Send ntfy.sh summary push on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="ont-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate &amp; Schemas</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="ont-fail-breaking" checked>
+                  <span><code>fail_on_breaking=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="ont-include-schemas">
+                  <span><code>includeSchemas=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="ont-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="ont-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ont-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="ont-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ont-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="ont-ci-label">n8n workflow: openapi-breaking-change-ntfy.json (ntfy.sh Push)</span>
+              <button type="button" class="btn-copy" data-copy-target="ont-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="ont-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-ntfy.json" target="_blank" rel="noopener noreferrer">View n8n ntfy JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-breaking-change-ntfy.yml" target="_blank" rel="noopener noreferrer">View ntfy CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-mattermost-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Mattermost Push Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>openapi-breaking-change-mattermost.json</code> and <code>openapi-breaking-change-mattermost.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI Mattermost Alert and CI presets">
+              <button type="button" class="tab-btn active" data-omm-preset="mattermost-petstore">Petstore -&gt; Mattermost</button>
+              <button type="button" class="tab-btn" data-omm-preset="mattermost-prod">Prod API -&gt; Mattermost</button>
+              <button type="button" class="tab-btn" data-omm-preset="mattermost-ci">GitHub Actions Mattermost Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="omm-mode">
+                <option value="openapi-mattermost-n8n">OpenAPI Breaking Changes to Mattermost Webhook (openapi-breaking-change-mattermost.json)</option>
+                <option value="openapi-mattermost-ci">GitHub Actions OpenAPI Mattermost Alert (openapi-breaking-change-mattermost.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="omm-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Baseline OpenAPI Spec URL (<code>baselineSpecUrl</code>, optional)</span>
+              <input id="omm-baseline-url" type="url" spellcheck="false" value="" placeholder="https://api.example.com/v1/openapi.json">
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="omm-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-mattermost-snapshot" placeholder="openapi-petstore-mattermost-snapshot">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="omm-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="omm-alert-mode">
+                <option value="breaking-only">breaking-only (Post Mattermost webhook on breaking changes)</option>
+                <option value="changes-only">changes-only (Post Mattermost webhook on any OpenAPI change)</option>
+                <option value="always">always (Post Mattermost summary webhook on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="omm-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate &amp; Schemas</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="omm-fail-breaking" checked>
+                  <span><code>fail_on_breaking=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="omm-include-schemas">
+                  <span><code>includeSchemas=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="omm-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="omm-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="omm-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="omm-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="omm-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="omm-ci-label">n8n workflow: openapi-breaking-change-mattermost.json (Mattermost Webhook)</span>
+              <button type="button" class="btn-copy" data-copy-target="omm-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="omm-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-mattermost.json" target="_blank" rel="noopener noreferrer">View n8n Mattermost JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-breaking-change-mattermost.yml" target="_blank" rel="noopener noreferrer">View Mattermost CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-zulip-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Zulip Stream Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>openapi-breaking-change-zulip.json</code> and <code>openapi-breaking-change-zulip.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI Zulip Alert and CI presets">
+              <button type="button" class="tab-btn active" data-omz-preset="zulip-petstore">Petstore -&gt; Zulip</button>
+              <button type="button" class="tab-btn" data-omz-preset="zulip-prod">Prod API -&gt; Zulip</button>
+              <button type="button" class="tab-btn" data-omz-preset="zulip-ci">GitHub Actions Zulip Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="omz-mode">
+                <option value="openapi-zulip-n8n">OpenAPI Breaking Changes to Zulip Webhook (openapi-breaking-change-zulip.json)</option>
+                <option value="openapi-zulip-ci">GitHub Actions OpenAPI Zulip Alert (openapi-breaking-change-zulip.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="omz-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Baseline OpenAPI Spec URL (<code>baselineSpecUrl</code>, optional)</span>
+              <input id="omz-baseline-url" type="url" spellcheck="false" value="" placeholder="https://api.example.com/v1/openapi.json">
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="omz-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-zulip-snapshot" placeholder="openapi-petstore-zulip-snapshot">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="omz-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="omz-alert-mode">
+                <option value="breaking-only">breaking-only (Post Zulip webhook on breaking changes)</option>
+                <option value="changes-only">changes-only (Post Zulip webhook on any OpenAPI change)</option>
+                <option value="always">always (Post Zulip summary webhook on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="omz-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate &amp; Schemas</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="omz-fail-breaking" checked>
+                  <span><code>fail_on_breaking=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="omz-include-schemas">
+                  <span><code>includeSchemas=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="omz-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="omz-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="omz-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="omz-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="omz-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="omz-ci-label">n8n workflow: openapi-breaking-change-zulip.json (Zulip Webhook)</span>
+              <button type="button" class="btn-copy" data-copy-target="omz-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="omz-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-zulip.json" target="_blank" rel="noopener noreferrer">View n8n Zulip JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-breaking-change-zulip.yml" target="_blank" rel="noopener noreferrer">View Zulip CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-rocketchat-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Rocket.Chat Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>openapi-breaking-change-rocketchat.json</code> and <code>openapi-breaking-change-rocketchat.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI Rocket.Chat Alert and CI presets">
+              <button type="button" class="tab-btn active" data-omr-preset="rocketchat-petstore">Petstore -&gt; Rocket.Chat</button>
+              <button type="button" class="tab-btn" data-omr-preset="rocketchat-prod">Prod API -&gt; Rocket.Chat</button>
+              <button type="button" class="tab-btn" data-omr-preset="rocketchat-ci">GitHub Actions Rocket.Chat Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="omr-mode">
+                <option value="openapi-rocketchat-n8n">OpenAPI Breaking Changes to Rocket.Chat Webhook (openapi-breaking-change-rocketchat.json)</option>
+                <option value="openapi-rocketchat-ci">GitHub Actions OpenAPI Rocket.Chat Alert (openapi-breaking-change-rocketchat.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="omr-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Baseline OpenAPI Spec URL (<code>baselineSpecUrl</code>, optional)</span>
+              <input id="omr-baseline-url" type="url" spellcheck="false" value="" placeholder="https://api.example.com/v1/openapi.json">
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="omr-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-rocketchat-snapshot" placeholder="openapi-petstore-rocketchat-snapshot">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="omr-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="omr-alert-mode">
+                <option value="breaking-only">breaking-only (Post Rocket.Chat webhook on breaking changes)</option>
+                <option value="changes-only">changes-only (Post Rocket.Chat webhook on any OpenAPI change)</option>
+                <option value="always">always (Post Rocket.Chat summary webhook on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="omr-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate &amp; Schemas</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="omr-fail-breaking" checked>
+                  <span><code>fail_on_breaking=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="omr-include-schemas">
+                  <span><code>includeSchemas=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="omr-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="omr-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="omr-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="omr-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="omr-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="omr-ci-label">n8n workflow: openapi-breaking-change-rocketchat.json (Rocket.Chat Webhook)</span>
+              <button type="button" class="btn-copy" data-copy-target="omr-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="omr-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-rocketchat.json" target="_blank" rel="noopener noreferrer">View n8n Rocket.Chat JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-breaking-change-rocketchat.yml" target="_blank" rel="noopener noreferrer">View Rocket.Chat CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-gitlab-issue-ci" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI GitLab Issue Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>openapi-breaking-change-gitlab-issue.json</code> and <code>openapi-breaking-change-gitlab-issue.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI GitLab Issue Alert and CI presets">
+              <button type="button" class="tab-btn active" data-omgi-preset="gitlab-petstore">Petstore -&gt; GitLab Issue</button>
+              <button type="button" class="tab-btn" data-omgi-preset="gitlab-prod">Prod API -&gt; GitLab Issue</button>
+              <button type="button" class="tab-btn" data-omgi-preset="gitlab-ci">GitHub Actions GitLab Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="omgi-mode">
+                <option value="openapi-gitlab-n8n">OpenAPI Breaking Changes to GitLab Issue (openapi-breaking-change-gitlab-issue.json)</option>
+                <option value="openapi-gitlab-ci">GitHub Actions OpenAPI GitLab Issue Alert (openapi-breaking-change-gitlab-issue.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="omgi-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Baseline OpenAPI Spec URL (<code>baselineSpecUrl</code>, optional)</span>
+              <input id="omgi-baseline-url" type="url" spellcheck="false" value="" placeholder="https://api.example.com/v1/openapi.json">
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="omgi-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-gitlab-issue-snapshot" placeholder="openapi-petstore-gitlab-issue-snapshot">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="omgi-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="omgi-alert-mode">
+                <option value="breaking-only">breaking-only (Create GitLab Issue on breaking changes)</option>
+                <option value="changes-only">changes-only (Create GitLab Issue on any OpenAPI change)</option>
+                <option value="always">always (Create GitLab summary Issue on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitLab Issue Labels (<code>gitlab_labels</code>)</span>
+              <input id="omgi-gitlab-labels" type="text" spellcheck="false" value="openapi,breaking-change" placeholder="openapi,breaking-change">
+            </label>
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="omgi-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate &amp; Schemas</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="omgi-fail-breaking" checked>
+                  <span><code>fail_on_breaking=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="omgi-include-schemas">
+                  <span><code>includeSchemas=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="omgi-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="omgi-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="omgi-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="omgi-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="omgi-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="omgi-ci-label">n8n workflow: openapi-breaking-change-gitlab-issue.json (GitLab Issue)</span>
+              <button type="button" class="btn-copy" data-copy-target="omgi-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="omgi-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-gitlab-issue.json" target="_blank" rel="noopener noreferrer">View n8n GitLab JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-breaking-change-gitlab-issue.yml" target="_blank" rel="noopener noreferrer">View GitLab CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-matrix-alert-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Matrix Alert &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>openapi-breaking-change-matrix.json</code> and <code>openapi-breaking-change-matrix.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI Matrix Alert and CI presets">
+              <button type="button" class="tab-btn active" data-ommx-preset="matrix-petstore">Petstore -&gt; Matrix Room</button>
+              <button type="button" class="tab-btn" data-ommx-preset="matrix-prod">Prod API -&gt; Matrix Room</button>
+              <button type="button" class="tab-btn" data-ommx-preset="matrix-ci">GitHub Actions Matrix Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="ommx-mode">
+                <option value="openapi-matrix-n8n">OpenAPI Breaking Changes to Matrix Room (openapi-breaking-change-matrix.json)</option>
+                <option value="openapi-matrix-ci">GitHub Actions OpenAPI Matrix Room Alert (openapi-breaking-change-matrix.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="ommx-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Baseline OpenAPI Spec URL (<code>baselineSpecUrl</code>, optional)</span>
+              <input id="ommx-baseline-url" type="url" spellcheck="false" value="" placeholder="https://api.example.com/v1/openapi.json">
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="ommx-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-matrix-snapshot" placeholder="openapi-petstore-matrix-snapshot">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="ommx-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Alert Mode (<code>alert_mode</code>)</span>
+              <select id="ommx-alert-mode">
+                <option value="breaking-only">breaking-only (Post Matrix room message on breaking changes)</option>
+                <option value="changes-only">changes-only (Post Matrix room message on any OpenAPI change)</option>
+                <option value="always">always (Post Matrix summary message on every run)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="ommx-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate &amp; Schemas</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="ommx-fail-breaking" checked>
+                  <span><code>fail_on_breaking=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="ommx-include-schemas">
+                  <span><code>includeSchemas=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="ommx-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="ommx-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ommx-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="ommx-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="ommx-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="ommx-ci-label">n8n workflow: openapi-breaking-change-matrix.json (Matrix Room)</span>
+              <button type="button" class="btn-copy" data-copy-target="ommx-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="ommx-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-matrix.json" target="_blank" rel="noopener noreferrer">View n8n Matrix JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-breaking-change-matrix.yml" target="_blank" rel="noopener noreferrer">View Matrix CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="openapi-supabase-sync-ci" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>OpenAPI Supabase Sync &amp; CI Generator</h2>
+          <p>
+            Generate <code>memory=256</code> <code>Authorization: Bearer</code> Apify REST payloads, <code>curl</code> snippets, and <code>gh workflow run</code> / n8n setup commands for <code>openapi-breaking-change-supabase.json</code> and <code>openapi-breaking-change-supabase.yml</code>.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-left" role="group" aria-label="OpenAPI Supabase Sync and CI presets">
+              <button type="button" class="tab-btn active" data-omsb-preset="supabase-petstore">Petstore -&gt; Supabase</button>
+              <button type="button" class="tab-btn" data-omsb-preset="supabase-prod">Prod API -&gt; Supabase</button>
+              <button type="button" class="tab-btn" data-omsb-preset="supabase-ci">GitHub Actions Supabase Gate</button>
+            </div>
+            <div class="diff-toolbar-right">
+              <span class="badge">256 MB (0.25 CU)</span>
+            </div>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 1rem;">
+            <label class="field">
+              <span>Automation Target</span>
+              <select id="omsb-mode">
+                <option value="openapi-supabase-n8n">OpenAPI Breaking Changes to Supabase PostgREST (openapi-breaking-change-supabase.json)</option>
+                <option value="openapi-supabase-ci">GitHub Actions OpenAPI Supabase Sync (openapi-breaking-change-supabase.yml)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Public OpenAPI Spec URL (<code>specUrl</code>)</span>
+              <input id="omsb-spec-url" type="url" spellcheck="false" value="https://petstore3.swagger.io/api/v3/openapi.json" placeholder="https://petstore3.swagger.io/api/v3/openapi.json">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Baseline OpenAPI Spec URL (<code>baselineSpecUrl</code>, optional)</span>
+              <input id="omsb-baseline-url" type="url" spellcheck="false" value="" placeholder="https://api.example.com/v1/openapi.json">
+            </label>
+            <label class="field">
+              <span>KVS Snapshot Key (<code>snapshotKey</code>)</span>
+              <input id="omsb-snapshot-key" type="text" spellcheck="false" value="openapi-petstore-supabase-snapshot" placeholder="openapi-petstore-supabase-snapshot">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>GitHub Repository (<code>owner/repo</code>)</span>
+              <input id="omsb-repo" type="text" spellcheck="false" value="thienphucnt/apify-mcp-utilities" placeholder="owner/repo">
+            </label>
+            <label class="field">
+              <span>Supabase Table (<code>supabase_table</code>)</span>
+              <input id="omsb-supabase-table" type="text" spellcheck="false" value="openapi_breaking_changes" placeholder="openapi_breaking_changes">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field">
+              <span>Sync Mode (<code>sync_mode</code>)</span>
+              <select id="omsb-sync-mode">
+                <option value="breaking-only">breaking-only (Insert Supabase row on breaking changes)</option>
+                <option value="changes-only">changes-only (Insert Supabase row on any OpenAPI change)</option>
+                <option value="always">always (Insert Supabase summary row on every run)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Max Endpoints (<code>maxEndpoints</code>)</span>
+              <input id="omsb-max-endpoints" type="number" min="1" max="5000" value="200">
+            </label>
+          </div>
+
+          <div class="diff-editors" style="margin-top: 0.75rem;">
+            <label class="field" style="justify-content: flex-end;">
+              <span>CI Failure Gate &amp; Schemas</span>
+              <span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="omsb-fail-breaking" checked>
+                  <span><code>fail_on_breaking=true</code></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  <input type="checkbox" id="omsb-include-schemas">
+                  <span><code>includeSchemas=true</code></span>
+                </label>
+              </span>
+            </label>
+          </div>
+
+          <p id="omsb-summary" class="calc-note" style="margin-top: 0.75rem;"></p>
+
+          <div class="diff-results-grid" style="margin-top: 1rem; align-items: start;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-run-input.json</span>
+                <button type="button" class="btn-copy" data-copy-target="omsb-payload-code">Copy Input JSON</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="omsb-payload-code"></code></pre>
+            </div>
+
+            <div class="code-panel">
+              <div class="code-head">
+                <span>run-256mb-bearer.sh (<code>memory=256</code>)</span>
+                <button type="button" class="btn-copy" data-copy-target="omsb-curl-code">Copy 256 MB curl</button>
+              </div>
+              <pre style="max-height: 260px; overflow: auto;"><code id="omsb-curl-code"></code></pre>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 1rem;">
+            <div class="code-head">
+              <span id="omsb-ci-label">n8n workflow: openapi-breaking-change-supabase.json (Supabase PostgREST)</span>
+              <button type="button" class="btn-copy" data-copy-target="omsb-ci-code">Copy CI Command</button>
+            </div>
+            <pre style="max-height: 220px; overflow: auto;"><code id="omsb-ci-code"></code></pre>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 1rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Run OpenAPI Diff (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/n8n/openapi-breaking-change-supabase.json" target="_blank" rel="noopener noreferrer">View n8n Supabase JSON</a>
+            <a class="btn btn-ghost" href="https://github.com/thienphucnt/apify-mcp-utilities/blob/main/github-actions/openapi-breaking-change-supabase.yml" target="_blank" rel="noopener noreferrer">View Supabase CI YAML</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>MIT Licensed. 100% client-side OpenAPI JSON comparison. Zero personal PII.</p>
+      <p>
+        <a href="./index.html">Home</a>
+        <span>|</span>
+        <a href="https://apify.com/thienphucnt/openapi-docs-diff-mcp" target="_blank" rel="noopener noreferrer">openapi-docs-diff-mcp</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="./diff.js"></script>
+</body>
+</html>

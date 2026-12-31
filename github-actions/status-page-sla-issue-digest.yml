@@ -1,0 +1,215 @@
+name: Status Page SLA Issue Digest
+# Scheduled weekly digest via status-page-sla-monitor (memory=256, Authorization: Bearer header auth)
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      status_urls_json:
+        description: "JSON array of public status page or RSS/Atom feed URLs"
+        required: false
+        default: '["https://www.githubstatus.com/api/v2/summary.json"]'
+      include_resolved:
+        description: "Include resolved incidents in SLA metrics (true/false)"
+        required: false
+        default: "true"
+      snapshot_store_key:
+        description: "Key-Value Store key for baseline diffing"
+        required: false
+        default: "github-actions-issue-sla"
+      issue_mode:
+        description: "When to open or update a GitHub issue (always or changes-only)"
+        required: false
+        default: "always"
+      issue_label:
+        description: "Optional GitHub issue label"
+        required: false
+        default: "sla-watch"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  sla-issue-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch vendor SLA metrics and update GitHub issue digest
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          STATUS_URLS_JSON: ${{ github.event.inputs.status_urls_json }}
+          INCLUDE_RESOLVED: ${{ github.event.inputs.include_resolved }}
+          SNAPSHOT_STORE_KEY: ${{ github.event.inputs.snapshot_store_key }}
+          ISSUE_MODE: ${{ github.event.inputs.issue_mode || 'always' }}
+          ISSUE_LABEL: ${{ github.event.inputs.issue_label || 'sla-watch' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            const MARKER = "<!-- apify-status-page-sla-digest -->";
+
+            function buildDigest(rows) {
+              const lines = [
+                MARKER,
+                "## Weekly Status Page & SLA Digest",
+                "",
+                `Checked ${rows.length} status source(s) via \`status-page-sla-monitor\` (\`memory=256\`).`,
+                "",
+                "| Vendor | Status | Active | Resolved | MTTR (min) | Diff |",
+                "|---|---|---:|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              const incidentLines = [];
+
+              for (const item of rows) {
+                const name = item.pageName || item.sourceUrl || "unknown";
+                const indicator = item.overallIndicator || "unknown";
+                const sla = item.slaMetrics || {};
+                const active = typeof sla.activeIncidents === "number" ? sla.activeIncidents : 0;
+                const resolved = typeof sla.resolvedIncidents === "number" ? sla.resolvedIncidents : 0;
+                const mttr = typeof sla.mttrMinutes === "number" ? String(sla.mttrMinutes) : "n/a";
+                const changed = Boolean(item.diff && item.diff.hasChanges);
+                if (changed || active > 0) anyChanged = true;
+
+                lines.push(`| ${name} | ${indicator} | ${active} | ${resolved} | ${mttr} | ${changed ? "changed" : "steady"} |`);
+
+                const incidents = Array.isArray(item.incidents) ? item.incidents.slice(0, 5) : [];
+                for (const inc of incidents) {
+                  const title = inc.name || inc.title || "Incident";
+                  const status = inc.status || "unknown";
+                  const impact = inc.impact || "none";
+                  const link = inc.shortlink || inc.url || "";
+                  incidentLines.push(
+                    link
+                      ? `- **${name}**: ${title} (${status}, impact: ${impact}) - ${link}`
+                      : `- **${name}**: ${title} (${status}, impact: ${impact})`
+                  );
+                }
+              }
+
+              if (incidentLines.length > 0) {
+                lines.push("", "### Active & Recent Incidents", ...incidentLines.slice(0, 15));
+              }
+
+              return { body: lines.join("\n"), anyChanged };
+            }
+
+            async function upsertDigestIssue(body, label) {
+              const repo = process.env.GITHUB_REPOSITORY;
+              const ghToken = process.env.GITHUB_TOKEN;
+              if (!repo || !ghToken) return;
+
+              const headers = {
+                Authorization: `Bearer ${ghToken}`,
+                Accept: "application/vnd.github+json",
+                "Content-Type": "application/json",
+                "User-Agent": "apify-status-page-sla-issue-digest",
+              };
+
+              const listUrl = `https://api.github.com/repos/${repo}/issues?state=open&per_page=30`;
+              const listRes = await fetch(listUrl, { headers });
+              if (!listRes.ok) {
+                throw new Error(`GitHub list issues failed: HTTP ${listRes.status}`);
+              }
+              const issues = await listRes.json();
+              const existing = Array.isArray(issues)
+                ? issues.find((iss) => !iss.pull_request && typeof iss.body === "string" && iss.body.includes(MARKER))
+                : null;
+
+              const title = `Status Page & SLA Digest (${new Date().toISOString().slice(0, 10)})`;
+
+              if (existing) {
+                const patchRes = await fetch(`https://api.github.com/repos/${repo}/issues/${existing.number}`, {
+                  method: "PATCH",
+                  headers,
+                  body: JSON.stringify({ title, body }),
+                });
+                if (!patchRes.ok) {
+                  throw new Error(`GitHub update issue failed: HTTP ${patchRes.status}`);
+                }
+                console.log(`Updated existing digest issue #${existing.number}`);
+              } else {
+                const payload = label ? { title, body, labels: [label] } : { title, body };
+                const createRes = await fetch(`https://api.github.com/repos/${repo}/issues`, {
+                  method: "POST",
+                  headers,
+                  body: JSON.stringify(payload),
+                });
+                if (!createRes.ok) {
+                  throw new Error(`GitHub create issue failed: HTTP ${createRes.status}`);
+                }
+                const created = await createRes.json();
+                console.log(`Created digest issue #${created.number}`);
+              }
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const rawUrls = (process.env.STATUS_URLS_JSON || "").trim();
+              const statusUrls = rawUrls
+                ? JSON.parse(rawUrls)
+                : ["https://www.githubstatus.com/api/v2/summary.json"];
+
+              if (!Array.isArray(statusUrls) || statusUrls.length === 0) {
+                throw new Error("status_urls_json must be a non-empty JSON array.");
+              }
+
+              const includeResolved = (process.env.INCLUDE_RESOLVED || "true") !== "false";
+              const snapshotStoreKey = (process.env.SNAPSHOT_STORE_KEY || "").trim() || "github-actions-issue-sla";
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256";
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  statusUrls,
+                  computeDiff: true,
+                  includeResolved,
+                  snapshotStoreKey,
+                  maxIncidents: 20,
+                  requestDelayMs: 250,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`status-page-sla-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const rows = Array.isArray(raw) ? raw : [];
+              const { body, anyChanged } = buildDigest(rows);
+
+              console.log(body);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, body + "\n");
+              }
+
+              const mode = (process.env.ISSUE_MODE || "always").toLowerCase();
+              if (mode === "always" || anyChanged) {
+                await upsertDigestIssue(body, process.env.ISSUE_LABEL || "");
+              } else {
+                console.log("No SLA changes or active incidents detected; skipping GitHub issue creation.");
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

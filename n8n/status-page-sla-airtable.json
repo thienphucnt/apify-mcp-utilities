@@ -1,0 +1,172 @@
+{
+  "name": "Vendor Status Page & SLA Sync to Airtable",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-status-airtable-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Vendor Status Page & SLA Sync to Airtable\nPolls public vendor status pages (Statuspage.io, Instatus, or RSS/Atom) every 15 minutes against a persistent Apify Key-Value Store snapshot and logs a new record in Airtable only when an incident opens, changes, or degrades.\n\n1. Set environment variables `APIFY_TOKEN`, `AIRTABLE_TOKEN`, `AIRTABLE_BASE_ID`, and optional `AIRTABLE_TABLE_NAME` (defaults to `Vendor Status Incidents`).\n2. Edit `statusUrls` and `snapshotStoreKey` in **Fetch & Diff Vendor Status (Apify)** and run once manually to save your baseline snapshot."
+      }
+    },
+    {
+      "id": "sticky-status-airtable-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `Authorization: Bearer {{ $env.AIRTABLE_TOKEN }}` for Airtable REST API v0 (`https://api.airtable.com/v0/...`) with no secrets hardcoded.\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff.hasChanges` is `false` on run #1 when healthy).\n- **Docs:** https://apify.com/thienphucnt/status-page-sla-monitor"
+      }
+    },
+    {
+      "id": "schedule-status-airtable-trigger-1",
+      "name": "15-Min Status Page Poll Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-status-airtable-run-1",
+      "name": "Fetch & Diff Vendor Status (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"statusUrls\": [\n    \"https://www.githubstatus.com/api/v2/summary.json\"\n  ],\n  \"snapshotStoreKey\": \"STATUS_AIRTABLE_SNAPSHOTS\",\n  \"includeResolved\": false,\n  \"maxIncidents\": 20,\n  \"computeDiff\": true\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-status-airtable-changed-1",
+      "name": "IF Status Changed or Degraded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-status-airtable-changed",
+              "leftValue": "={{ Boolean(($json.diff && $json.diff.hasChanges) || ($json.overallIndicator && $json.overallIndicator !== 'none') || (Array.isArray($json.incidents) && $json.incidents.length > 0)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "airtable-status-record-1",
+      "name": "Create Airtable Record",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.airtable.com/v0/' + $env.AIRTABLE_BASE_ID + '/' + encodeURIComponent($env.AIRTABLE_TABLE_NAME || 'Vendor Status Incidents') }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.AIRTABLE_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: [{ fields: { Vendor: $json.pageName || 'Unknown Vendor', StatusUrl: $json.statusUrl || '', Indicator: $json.overallIndicator || 'none', Description: $json.overallDescription || '', ActiveIncidents: Array.isArray($json.incidents) ? $json.incidents.length : 0, SnapshotKey: $json.snapshotStoreKey || 'STATUS_AIRTABLE_SNAPSHOTS', Summary: (Array.isArray($json.incidents) ? $json.incidents.slice(0, 10).map((i) => '[' + (i.status || 'open') + '] ' + (i.name || i.id || 'Incident')) : []).join('\\n'), DetectedAt: new Date().toISOString() } }] }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "15-Min Status Page Poll Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch & Diff Vendor Status (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch & Diff Vendor Status (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Status Changed or Degraded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Status Changed or Degraded": {
+      "main": [
+        [
+          {
+            "node": "Create Airtable Record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  }
+}

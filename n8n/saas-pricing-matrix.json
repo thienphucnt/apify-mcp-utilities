@@ -1,0 +1,172 @@
+{
+  "name": "SaaS Pricing & Changelog Alert to Matrix Room",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-saas-matrix-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## SaaS Pricing & Changelog Alert to Matrix Room\nMonitors public B2B SaaS pricing pages and changelogs every 24 hours against a persistent Apify Key-Value Store snapshot and posts a Matrix room alert when pricing or changelog changes are detected.\n\n1. Set environment variables `APIFY_TOKEN`, `MATRIX_HOMESERVER_URL` (optional, defaults to `https://matrix.org`), `MATRIX_ROOM_ID`, and `MATRIX_ACCESS_TOKEN`.\n2. Edit the `targets` array in **Fetch & Diff SaaS Pricing (Apify)** with your competitors.\n3. Run once manually to seed the baseline snapshot before activating the daily schedule."
+      }
+    },
+    {
+      "id": "sticky-saas-matrix-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` and `Authorization: Bearer {{ $env.MATRIX_ACCESS_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff.hasChanged` is `false` on run #1).\n- **Docs:** https://apify.com/thienphucnt/saas-pricing-changelog-monitor"
+      }
+    },
+    {
+      "id": "schedule-saas-matrix-trigger-1",
+      "name": "Daily Pricing Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-saas-matrix-run-1",
+      "name": "Fetch & Diff SaaS Pricing (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"targets\": [\n    {\n      \"domain\": \"linear.app\",\n      \"pricingUrl\": \"https://linear.app/pricing\",\n      \"changelogUrl\": \"https://linear.app/changelog\"\n    }\n  ],\n  \"snapshotStoreKey\": \"saas-pricing-matrix-snapshots\",\n  \"computeDiff\": true,\n  \"maxEntriesPerChangelog\": 20\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-saas-matrix-diff-1",
+      "name": "IF Pricing or Changelog Changed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-saas-matrix-diff-changed",
+              "leftValue": "={{ Boolean($json.diff && ($json.diff.hasChanged || $json.diff.changed || $json.diff.hasChanges || (Array.isArray($json.diff.priceChanges) && $json.diff.priceChanges.length > 0) || (Array.isArray($json.diff.newChangelogEntries) && $json.diff.newChangelogEntries.length > 0))) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "matrix-saas-send-1",
+      "name": "Send Matrix Room Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.MATRIX_HOMESERVER_URL || 'https://matrix.org').replace(/\\/+$/, '') + '/_matrix/client/v3/rooms/' + encodeURIComponent($env.MATRIX_ROOM_ID) + '/send/m.room.message' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.MATRIX_ACCESS_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function () { var domain = $json.domain || 'unknown'; var prices = ($json.diff && Array.isArray($json.diff.priceChanges)) ? $json.diff.priceChanges : []; var entries = ($json.diff && Array.isArray($json.diff.newChangelogEntries)) ? $json.diff.newChangelogEntries : []; var priceLines = prices.slice(0, 5).map(function (p) { return '- ' + (p.plan || p.tier || 'Plan') + ': ' + (p.from || '?') + ' -> ' + (p.to || '?'); }).join('\\n'); var entryLines = entries.slice(0, 5).map(function (e) { return '- ' + (typeof e === 'string' ? e : (e.title || e.url || 'Update')); }).join('\\n'); var bodyText = '[SaaS Pricing/Changelog Update] ' + domain + '\\nPrice changes: ' + prices.length + ' | New changelog entries: ' + entries.length + (priceLines ? '\\n\\nPrice changes:\\n' + priceLines : '') + (entryLines ? '\\n\\nNew changelog entries:\\n' + entryLines : '') + '\\n\\nActor: https://apify.com/thienphucnt/saas-pricing-changelog-monitor'; return { msgtype: 'm.text', body: bodyText }; })()) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Pricing Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch & Diff SaaS Pricing (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch & Diff SaaS Pricing (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Pricing or Changelog Changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Pricing or Changelog Changed": {
+      "main": [
+        [
+          {
+            "node": "Send Matrix Room Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

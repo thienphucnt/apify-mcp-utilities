@@ -1,0 +1,176 @@
+{
+  "name": "SEC EDGAR & Federal Register Alerts to Opsgenie",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-reg-opsgenie-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## SEC EDGAR & Federal Register Alerts to Opsgenie\nPolls Federal Register rules and SEC EDGAR filings every 24 hours against a persistent Apify Key-Value Store snapshot and creates an Opsgenie Alerts API v2 alert (`/v2/alerts`) only when new regulatory alerts appear.\n\n1. Set environment variables `APIFY_TOKEN`, `OPSGENIE_API_KEY`, and optional `OPSGENIE_PRIORITY` (defaults to `P3`).\n2. Customize `agencies`, `ciks`, `forms`, and `secUserAgent` in **Fetch Regulatory Feed Diff (Apify)**, then run once manually to seed the baseline snapshot."
+      }
+    },
+    {
+      "id": "sticky-reg-opsgenie-setup-1",
+      "name": "Setup & Filtering Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `Authorization: GenieKey {{ $env.OPSGENIE_API_KEY }}` for Opsgenie Alerts API v2 (`https://api.opsgenie.com/v2/alerts`) with no secrets hardcoded.\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers only when `diff.hasChanges` with non-empty `diff.newAlerts` (or `diff.hasNewAlerts` / `diff.newAlertsCount > 0`) is present.\n- **Docs:** https://apify.com/thienphucnt/regulatory-feed-structurer"
+      }
+    },
+    {
+      "id": "schedule-reg-opsgenie-trigger-1",
+      "name": "Daily Regulatory Feed Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-reg-opsgenie-run-1",
+      "name": "Fetch Regulatory Feed Diff (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"source\": \"auto\",\n  \"agencies\": [\"securities-and-exchange-commission\"],\n  \"ciks\": [\"0000320193\"],\n  \"forms\": [\"10-K\", \"10-Q\", \"8-K\"],\n  \"secUserAgent\": \"ComplianceOpsgenieBot/1.0 (compliance@example.com)\",\n  \"maxItems\": 20,\n  \"snapshotKey\": \"REGULATORY_OPSGENIE_SNAPSHOTS\"\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-reg-opsgenie-alerts-1",
+      "name": "IF New Regulatory Alerts",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-reg-opsgenie-alerts",
+              "leftValue": "={{ Boolean($json.diff && (($json.diff.hasChanges && Array.isArray($json.diff.newAlerts) && $json.diff.newAlerts.length > 0) || $json.diff.hasNewAlerts || ($json.diff.newAlertsCount > 0))) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "opsgenie-reg-alert-1",
+      "name": "Create Opsgenie Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.opsgenie.com/v2/alerts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'GenieKey ' + $env.OPSGENIE_API_KEY }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message: 'Regulatory alert (' + ($json.source || 'feed') + ' / ' + ($json.target || 'default') + '): ' + (($json.diff && Array.isArray($json.diff.newAlerts)) ? $json.diff.newAlerts.length : (($json.diff && $json.diff.newAlertsCount) || 0)) + ' new items', alias: 'regulatory-feed-' + ($json.source || 'feed') + '-' + ($json.target || 'default'), description: 'Source: ' + ($json.source || 'n/a') + '\\nTarget: ' + ($json.target || 'n/a') + '\\nUnchanged items: ' + (($json.diff && $json.diff.unchangedCount) || 0) + '\\nNew alerts: ' + (($json.diff && Array.isArray($json.diff.newAlerts) && $json.diff.newAlerts.length > 0) ? $json.diff.newAlerts.slice(0, 10).map(a => '- [' + (a.category || 'ALERT') + '] ' + (a.title || 'Untitled') + ' (' + (a.publishedDate || 'n/a') + ') ' + (a.url || '')).join('\\n') : 'none'), priority: $env.OPSGENIE_PRIORITY || 'P3', source: $json.target || $json.source || 'regulatory-feed-structurer', entity: ($json.source || 'regulatory-feed') + ':' + ($json.target || 'default'), tags: ['source:apify', 'actor:regulatory-feed-structurer', 'regulatory-feed'], details: { source: $json.source || '', target: $json.target || '', unchangedCount: String(($json.diff && $json.diff.unchangedCount) || 0), newAlertCount: String(($json.diff && Array.isArray($json.diff.newAlerts)) ? $json.diff.newAlerts.length : (($json.diff && $json.diff.newAlertsCount) || 0)), latestUrl: ($json.diff && Array.isArray($json.diff.newAlerts) && $json.diff.newAlerts[0] && $json.diff.newAlerts[0].url) ? $json.diff.newAlerts[0].url : '' } }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Regulatory Feed Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Regulatory Feed Diff (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Regulatory Feed Diff (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF New Regulatory Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF New Regulatory Alerts": {
+      "main": [
+        [
+          {
+            "node": "Create Opsgenie Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

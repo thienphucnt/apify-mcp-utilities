@@ -1,0 +1,159 @@
+{
+  "name": "SaaS Pricing & Changelog Mattermost Alert",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-saas-pricing-mattermost-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## SaaS Pricing & Changelog Mattermost Alert\nMonitors public SaaS pricing pages and changelogs every 24 hours against a persistent Apify Key-Value Store snapshot and posts a Mattermost incoming webhook alert when pricing tiers or changelog entries change.\n\n1. Set environment variables `APIFY_TOKEN` and `MATTERMOST_WEBHOOK_URL`.\n2. Edit `targets` and `snapshotStoreKey` in **Monitor SaaS Pricing (Apify)**.\n3. Run once manually to seed the Key-Value Store snapshot before activating the schedule."
+      }
+    },
+    {
+      "id": "sticky-saas-pricing-mattermost-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth header:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers only when `diff`, `pricingDiff`, or `changelogDiff` reports changes.\n- **Docs:** https://apify.com/thienphucnt/saas-pricing-changelog-monitor"
+      }
+    },
+    {
+      "id": "schedule-saas-pricing-mattermost-trigger-1",
+      "name": "Daily SaaS Pricing Mattermost Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-saas-pricing-mattermost-run-1",
+      "name": "Monitor SaaS Pricing (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"targets\": [\n    {\n      \"domain\": \"linear.app\",\n      \"pricingUrl\": \"https://linear.app/pricing\",\n      \"changelogUrl\": \"https://linear.app/changelog\"\n    }\n  ],\n  \"snapshotStoreKey\": \"saas-pricing-mattermost-snapshots\",\n  \"computeDiff\": true,\n  \"maxEntriesPerChangelog\": 20\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-saas-pricing-mattermost-changed-1",
+      "name": "IF Pricing or Changelog Changed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-saas-pricing-mattermost-changed",
+              "leftValue": "={{ Boolean(($json.diff && ($json.diff.hasChanges || $json.diff.hasChanged || (Array.isArray($json.diff.pricingChanges) && $json.diff.pricingChanges.length > 0) || (Array.isArray($json.diff.priceChanges) && $json.diff.priceChanges.length > 0) || (Array.isArray($json.diff.addedTiers) && $json.diff.addedTiers.length > 0) || (Array.isArray($json.diff.removedTiers) && $json.diff.removedTiers.length > 0) || (Array.isArray($json.diff.changelogEntries) && $json.diff.changelogEntries.length > 0) || (Array.isArray($json.diff.newChangelogEntries) && $json.diff.newChangelogEntries.length > 0))) || ($json.pricingDiff && ($json.pricingDiff.hasChanges || (Array.isArray($json.pricingDiff.priceChanges) && $json.pricingDiff.priceChanges.length > 0) || (Array.isArray($json.pricingDiff.addedTiers) && $json.pricingDiff.addedTiers.length > 0) || (Array.isArray($json.pricingDiff.removedTiers) && $json.pricingDiff.removedTiers.length > 0))) || ($json.changelogDiff && ($json.changelogDiff.hasChanges || (Array.isArray($json.changelogDiff.newEntries) && $json.changelogDiff.newEntries.length > 0) || (Array.isArray($json.changelogDiff.entries) && $json.changelogDiff.entries.length > 0)))) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "mattermost-saas-pricing-send-1",
+      "name": "Post Pricing & Changelog Alert (Mattermost)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.MATTERMOST_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function () { var d = $json.diff || {}; var pd = $json.pricingDiff || {}; var cd = $json.changelogDiff || {}; var pc = Array.isArray(d.pricingChanges) ? d.pricingChanges : (Array.isArray(d.priceChanges) ? d.priceChanges : (Array.isArray(pd.priceChanges) ? pd.priceChanges : [])); var at = Array.isArray(d.addedTiers) ? d.addedTiers : (Array.isArray(pd.addedTiers) ? pd.addedTiers : []); var rt = Array.isArray(d.removedTiers) ? d.removedTiers : (Array.isArray(pd.removedTiers) ? pd.removedTiers : []); var cl = Array.isArray(d.changelogEntries) ? d.changelogEntries : (Array.isArray(d.newChangelogEntries) ? d.newChangelogEntries : (Array.isArray(cd.newEntries) ? cd.newEntries : (Array.isArray(cd.entries) ? cd.entries : []))); var target = $json.domain || $json.url || 'SaaS Target'; var priceLines = pc.slice(0, 5).map(function (p) { return '- ' + (typeof p === 'string' ? p : ((p.plan || p.tier || 'Plan') + ': ' + (p.from !== undefined ? p.from : '?') + ' -> ' + (p.to !== undefined ? p.to : '?'))); }).join('\\n'); var tierLines = (at.length > 0 ? '- Added tiers: ' + at.map(function (t) { return typeof t === 'string' ? t : (t.name || t.plan || 'Tier'); }).join(', ') : '') + (rt.length > 0 ? (at.length > 0 ? '\\n' : '') + '- Removed tiers: ' + rt.map(function (t) { return typeof t === 'string' ? t : (t.name || t.plan || 'Tier'); }).join(', ') : ''); var clLines = cl.slice(0, 5).map(function (e) { return '- ' + (typeof e === 'string' ? e : (e.title || e.summary || 'Entry')); }).join('\\n'); var details = (priceLines ? '**Price changes:**\\n' + priceLines : '') + (tierLines ? (priceLines ? '\\n\\n' : '') + tierLines : '') + (clLines ? ((priceLines || tierLines) ? '\\n\\n' : '') + '**New changelog entries:**\\n' + clLines : ''); var summary = '#### [Pricing/Changelog Update] ' + target + '\\nPrice changes: **' + pc.length + '** | Added tiers: **' + at.length + '** | Removed tiers: **' + rt.length + '** | Changelog entries: **' + cl.length + '**' + (details ? '\\n\\n' + details : ''); return { username: 'SaaS Pricing Monitor', text: summary, attachments: [{ fallback: '[Pricing/Changelog Update] ' + target + ' - ' + pc.length + ' price changes, ' + cl.length + ' changelog entries', color: '#2563EB', title: target + ' Pricing & Changelog Update', title_link: 'https://apify.com/thienphucnt/saas-pricing-changelog-monitor', text: details || 'Changes detected.', fields: [{ short: true, title: 'Price Changes', value: String(pc.length) }, { short: true, title: 'Added Tiers', value: String(at.length) }, { short: true, title: 'Removed Tiers', value: String(rt.length) }, { short: true, title: 'Changelog Entries', value: String(cl.length) }] }] }; })()) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily SaaS Pricing Mattermost Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Monitor SaaS Pricing (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monitor SaaS Pricing (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Pricing or Changelog Changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Pricing or Changelog Changed": {
+      "main": [
+        [
+          {
+            "node": "Post Pricing & Changelog Alert (Mattermost)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

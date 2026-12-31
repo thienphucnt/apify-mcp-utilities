@@ -1,0 +1,172 @@
+{
+  "name": "SaaS Pricing & Changelog Diff to Linear Issue",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-saas-linear-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## SaaS Pricing & Changelog Diff to Linear Issue\nMonitors public B2B SaaS pricing pages and changelogs once every 24 hours against a persistent Apify Key-Value Store snapshot and creates a Linear issue via GraphQL only when pricing or changelog changes are detected.\n\n1. Set environment variables `APIFY_TOKEN`, `LINEAR_API_KEY`, and `LINEAR_TEAM_ID`.\n2. Edit the `targets` array in **Fetch & Diff SaaS Pricing (Apify)** with your competitors and run once manually to save your baseline snapshot."
+      }
+    },
+    {
+      "id": "sticky-saas-linear-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `Authorization: {{ $env.LINEAR_API_KEY }}` for Linear GraphQL (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff.hasChanged` is `false` on run #1).\n- **Docs:** https://apify.com/thienphucnt/saas-pricing-changelog-monitor"
+      }
+    },
+    {
+      "id": "schedule-saas-linear-trigger-1",
+      "name": "Daily Pricing Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-saas-linear-run-1",
+      "name": "Fetch & Diff SaaS Pricing (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"targets\": [\n    {\n      \"domain\": \"linear.app\",\n      \"pricingUrl\": \"https://linear.app/pricing\",\n      \"changelogUrl\": \"https://linear.app/changelog\"\n    }\n  ],\n  \"snapshotStoreKey\": \"saas-pricing-linear-snapshots\",\n  \"computeDiff\": true,\n  \"maxEntriesPerChangelog\": 20\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-saas-linear-diff-1",
+      "name": "IF Pricing or Changelog Changed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-saas-linear-diff-changed",
+              "leftValue": "={{ Boolean($json.diff && ($json.diff.hasChanged || $json.diff.hasChanges)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "linear-saas-issue-1",
+      "name": "Create Linear Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linear.app/graphql",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $env.LINEAR_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'mutation IssueCreate($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { id identifier url title } } }', variables: { input: { teamId: $env.LINEAR_TEAM_ID, title: 'SaaS pricing/changelog update: ' + ($json.domain || 'unknown'), description: 'Automated pricing and changelog diff alert from saas-pricing-changelog-monitor for ' + ($json.domain || 'unknown') + '.\\n\\n- Price changes: ' + (($json.diff && Array.isArray($json.diff.priceChanges)) ? $json.diff.priceChanges.length : 0) + '\\n- New changelog entries: ' + (($json.diff && Array.isArray($json.diff.newChangelogEntries)) ? $json.diff.newChangelogEntries.length : 0) + (($json.diff && Array.isArray($json.diff.priceChanges) && $json.diff.priceChanges.length > 0) ? '\\n\\nPrice changes:\\n' + $json.diff.priceChanges.slice(0, 5).map(function(p) { return '- ' + (p.plan || 'Plan') + ': ' + (p.from || '?') + ' -> ' + (p.to || '?'); }).join('\\n') : '') + (($json.diff && Array.isArray($json.diff.newChangelogEntries) && $json.diff.newChangelogEntries.length > 0) ? '\\n\\nNew changelog entries:\\n' + $json.diff.newChangelogEntries.slice(0, 5).map(function(c) { return '- ' + (c.title || 'Update'); }).join('\\n') : ''), priority: 2 } } }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Pricing Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch & Diff SaaS Pricing (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch & Diff SaaS Pricing (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Pricing or Changelog Changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Pricing or Changelog Changed": {
+      "main": [
+        [
+          {
+            "node": "Create Linear Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,206 @@
+name: Status Page SLA JSON Snapshot Archive
+# Scheduled weekly SLA snapshot archive via status-page-sla-monitor (memory=256, Authorization: Bearer header auth)
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      status_urls_json:
+        description: "JSON array of public status page or RSS/Atom feed URLs"
+        required: false
+        default: '["https://www.githubstatus.com/api/v2/summary.json"]'
+      include_resolved:
+        description: "Include resolved incidents in SLA metrics (true/false)"
+        required: false
+        default: "true"
+      snapshot_store_key:
+        description: "Key-Value Store key for baseline diffing"
+        required: false
+        default: "github-actions-sla-archive"
+      snapshot_path:
+        description: "Repository path for the archived JSON snapshot"
+        required: false
+        default: "snapshots/status-page-sla-snapshot.json"
+      commit_mode:
+        description: "When to commit the snapshot JSON (changes-only or always)"
+        required: false
+        default: "changes-only"
+
+permissions:
+  contents: write
+
+jobs:
+  status-sla-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch vendor SLA snapshot and write step summary
+        id: fetch
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          STATUS_URLS_JSON: ${{ github.event.inputs.status_urls_json }}
+          INCLUDE_RESOLVED: ${{ github.event.inputs.include_resolved }}
+          SNAPSHOT_STORE_KEY: ${{ github.event.inputs.snapshot_store_key }}
+          SNAPSHOT_PATH: ${{ github.event.inputs.snapshot_path || 'snapshots/status-page-sla-snapshot.json' }}
+          COMMIT_MODE: ${{ github.event.inputs.commit_mode || 'changes-only' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function buildSummary(items, snapshotPath) {
+              const lines = [
+                "## Status Page SLA JSON Snapshot Archive",
+                "",
+                `Checked ${items.length} vendor status source(s) via \`status-page-sla-monitor\` (\`memory=256\`).`,
+                `Snapshot path: \`${snapshotPath}\``,
+                "",
+                "| Vendor | Status | Components | Degraded | Active | Resolved | MTTR (min) | Diff |",
+                "|---|---|---:|---:|---:|---:|---:|---|",
+              ];
+
+              const incidentRows = [];
+              let anyDiffChanges = false;
+
+              for (const item of items) {
+                const name = item.pageName || item.sourceUrl || "unknown";
+                const indicator = item.overallIndicator || "unknown";
+                const components = Array.isArray(item.components) ? item.components : [];
+                const degraded = components.filter((c) => c && c.status && c.status !== "operational").length;
+                const sla = item.slaMetrics || {};
+                const active = typeof sla.activeIncidents === "number" ? sla.activeIncidents : 0;
+                const resolved = typeof sla.resolvedIncidents === "number" ? sla.resolvedIncidents : 0;
+                const mttr = typeof sla.mttrMinutes === "number" ? String(sla.mttrMinutes) : "n/a";
+                const diff = item.diff || {};
+                const hasChanges = Boolean(diff.hasChanges);
+                if (hasChanges) anyDiffChanges = true;
+
+                lines.push(
+                  `| ${name} | ${indicator} | ${components.length} | ${degraded} | ${active} | ${resolved} | ${mttr} | ${hasChanges ? "changed" : "steady"} |`
+                );
+
+                const incidents = Array.isArray(item.incidents) ? item.incidents : [];
+                for (const inc of incidents.slice(0, 10)) {
+                  incidentRows.push(
+                    `| ${name} | ${inc.name || "Incident"} | ${inc.status || "unknown"} | ${inc.impact || "unknown"} | ${inc.updatedAt || inc.createdAt || "n/a"} |`
+                  );
+                }
+              }
+
+              if (incidentRows.length > 0) {
+                lines.push("", "### Recent Incidents");
+                lines.push("| Vendor | Incident | Status | Impact | Updated |");
+                lines.push("|---|---|---|---|---|");
+                lines.push(...incidentRows.slice(0, 20));
+              }
+
+              return {
+                markdown: lines.join("\n"),
+                anyDiffChanges,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const statusUrls = parseJsonEnv(
+                process.env.STATUS_URLS_JSON,
+                ["https://www.githubstatus.com/api/v2/summary.json"]
+              );
+              if (!Array.isArray(statusUrls) || statusUrls.length === 0) {
+                throw new Error("status_urls_json must be a non-empty JSON array.");
+              }
+
+              const includeResolved = (process.env.INCLUDE_RESOLVED || "true").trim() !== "false";
+              const snapshotStoreKey = (process.env.SNAPSHOT_STORE_KEY || "").trim() || "github-actions-sla-archive";
+              const snapshotPath = (process.env.SNAPSHOT_PATH || "snapshots/status-page-sla-snapshot.json").trim();
+              const commitMode = (process.env.COMMIT_MODE || "changes-only").trim().toLowerCase();
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256";
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  statusUrls,
+                  computeDiff: true,
+                  includeResolved,
+                  snapshotStoreKey,
+                  maxIncidents: 20,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`status-page-sla-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const items = Array.isArray(raw) ? raw : [];
+              const { markdown, anyDiffChanges } = buildSummary(items, snapshotPath);
+
+              console.log(markdown);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown + "\n");
+              }
+
+              const shouldCommit = commitMode === "always" || anyDiffChanges || !fs.existsSync(snapshotPath);
+
+              if (shouldCommit) {
+                fs.mkdirSync(path.dirname(snapshotPath), { recursive: true });
+                const payload = {
+                  generatedAt: new Date().toISOString(),
+                  actor: "thienphucnt/status-page-sla-monitor",
+                  sourcesCount: items.length,
+                  anyDiffChanges,
+                  items,
+                };
+                fs.writeFileSync(snapshotPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
+                console.log(`Wrote SLA snapshot to ${snapshotPath}`);
+              } else {
+                console.log("No status page changes detected for changes-only mode; skipping snapshot write.");
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `should_commit=${shouldCommit ? "true" : "false"}\n`);
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `snapshot_path=${snapshotPath}\n`);
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '
+
+      - name: Commit updated SLA snapshot
+        if: steps.fetch.outputs.should_commit == 'true'
+        env:
+          SNAPSHOT_PATH: ${{ steps.fetch.outputs.snapshot_path }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$SNAPSHOT_PATH"
+          if git diff --cached --quiet; then
+            echo "Snapshot file unchanged; nothing to commit."
+          else
+            git commit -m "chore(sla): archive status page SLA snapshot [skip ci]"
+            git push
+          fi

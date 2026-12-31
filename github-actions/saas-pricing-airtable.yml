@@ -1,0 +1,279 @@
+name: SaaS Pricing & Changelog Airtable Sync
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      targets_json:
+        description: "JSON array of public SaaS targets ({domain, pricingUrl, changelogUrl})"
+        required: false
+        default: '[{"domain":"linear.app","pricingUrl":"https://linear.app/pricing","changelogUrl":"https://linear.app/changelog"}]'
+      airtable_table_name:
+        description: "Airtable table name for pricing and changelog records"
+        required: false
+        default: "SaaS Pricing Changes"
+      sync_mode:
+        description: "When to create optional Airtable records: changes-only or always"
+        required: false
+        default: "changes-only"
+      max_entries_per_changelog:
+        description: "Maximum changelog entries to extract per target (1-100)"
+        required: false
+        default: "10"
+      fail_on_changes:
+        description: "Fail the workflow if pricing or changelog changes are detected (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  pricing-airtable-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch SaaS pricing diffs and sync optional Airtable records
+        id: pricing_airtable
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          AIRTABLE_TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
+          AIRTABLE_BASE_ID: ${{ secrets.AIRTABLE_BASE_ID }}
+          AIRTABLE_TABLE_NAME: ${{ github.event.inputs.airtable_table_name || 'SaaS Pricing Changes' }}
+          TARGETS_JSON: ${{ github.event.inputs.targets_json }}
+          SYNC_MODE: ${{ github.event.inputs.sync_mode || 'changes-only' }}
+          MAX_ENTRIES: ${{ github.event.inputs.max_entries_per_changelog || '10' }}
+          FAIL_ON_CHANGES: ${{ github.event.inputs.fail_on_changes || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function formatItemDetail(item) {
+              const diff = item && item.diff ? item.diff : null;
+              if (!diff) return "No diff payload";
+              const parts = [];
+              if (Array.isArray(diff.addedTiers) && diff.addedTiers.length > 0) {
+                parts.push(`Added tiers: ${diff.addedTiers.join(", ")}`);
+              }
+              if (Array.isArray(diff.removedTiers) && diff.removedTiers.length > 0) {
+                parts.push(`Removed tiers: ${diff.removedTiers.join(", ")}`);
+              }
+              if (Array.isArray(diff.priceChanges) && diff.priceChanges.length > 0) {
+                for (const pc of diff.priceChanges.slice(0, 10)) {
+                  parts.push(`Price (${pc.planName} ${pc.field}): ${pc.previousValue} -> ${pc.currentValue}`);
+                }
+              }
+              if (Array.isArray(diff.newChangelogEntries) && diff.newChangelogEntries.length > 0) {
+                for (const entry of diff.newChangelogEntries.slice(0, 5)) {
+                  parts.push(`Changelog: ${entry.title}${entry.publishedAt ? ` (${entry.publishedAt})` : ""}`);
+                }
+              }
+              return parts.join("\n") || "No changes";
+            }
+
+            function buildSummary(items) {
+              const lines = [
+                "## SaaS Pricing & Changelog Airtable Sync",
+                "",
+                `Checked ${items.length} target(s) via \`saas-pricing-changelog-monitor\` (\`memory=256\`).`,
+                "",
+                "| Domain | Tiers | Changelog Entries | Status |",
+                "|---|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              let changedCount = 0;
+              const detailLines = [];
+              const recordsToSync = [];
+
+              for (const item of items) {
+                const domain = item.domain || item.pricingUrl || "unknown";
+                const tiers = Array.isArray(item.pricingTiers) ? item.pricingTiers.length : 0;
+                const entries = Array.isArray(item.changelogEntries) ? item.changelogEntries.length : 0;
+                const diff = item.diff || null;
+                const changed = Boolean(diff && diff.hasChanged);
+                if (changed) {
+                  anyChanged = true;
+                  changedCount += 1;
+                }
+
+                lines.push(`| ${domain} | ${tiers} | ${entries} | ${changed ? "CHANGED" : "no change"} |`);
+
+                recordsToSync.push({
+                  domain,
+                  pricingUrl: item.pricingUrl || "",
+                  changelogUrl: item.changelogUrl || "",
+                  tiersCount: tiers,
+                  entriesCount: entries,
+                  changed,
+                  summary: formatItemDetail(item),
+                });
+
+                if (changed && diff) {
+                  detailLines.push(`### ${domain} Changes`);
+                  if (Array.isArray(diff.addedTiers) && diff.addedTiers.length > 0) {
+                    detailLines.push(`- Added tiers: ${diff.addedTiers.join(", ")}`);
+                  }
+                  if (Array.isArray(diff.removedTiers) && diff.removedTiers.length > 0) {
+                    detailLines.push(`- Removed tiers: ${diff.removedTiers.join(", ")}`);
+                  }
+                  if (Array.isArray(diff.priceChanges) && diff.priceChanges.length > 0) {
+                    for (const pc of diff.priceChanges.slice(0, 10)) {
+                      detailLines.push(`- Price change (${pc.planName} ${pc.field}): ${pc.previousValue} -> ${pc.currentValue}`);
+                    }
+                  }
+                  if (Array.isArray(diff.newChangelogEntries) && diff.newChangelogEntries.length > 0) {
+                    for (const entry of diff.newChangelogEntries.slice(0, 5)) {
+                      detailLines.push(`- New changelog: ${entry.title}${entry.publishedAt ? ` (${entry.publishedAt})` : ""}`);
+                    }
+                  }
+                  detailLines.push("");
+                }
+              }
+
+              if (detailLines.length > 0) {
+                lines.push("", ...detailLines);
+              }
+
+              return {
+                summary: lines.join("\n"),
+                anyChanged,
+                changedCount,
+                targetCount: items.length,
+                recordsToSync,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const targets = parseJsonEnv(process.env.TARGETS_JSON, [
+                {
+                  domain: "linear.app",
+                  pricingUrl: "https://linear.app/pricing",
+                  changelogUrl: "https://linear.app/changelog",
+                },
+              ]);
+              if (!Array.isArray(targets) || targets.length === 0) {
+                throw new Error("targets_json must be a non-empty JSON array.");
+              }
+
+              const maxEntriesPerChangelog = Math.max(1, Math.min(100, Number.parseInt(process.env.MAX_ENTRIES || "10", 10) || 10));
+              const syncMode = (process.env.SYNC_MODE || "changes-only").trim().toLowerCase();
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  targets,
+                  computeDiff: true,
+                  snapshotStoreKey: "github-actions-pricing-airtable",
+                  maxEntriesPerChangelog,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`saas-pricing-changelog-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const items = Array.isArray(raw) ? raw : [];
+              const result = buildSummary(items);
+
+              console.log(result.summary);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary + "\n");
+              }
+
+              const selected = syncMode === "always"
+                ? result.recordsToSync
+                : result.recordsToSync.filter((r) => r.changed);
+
+              let airtableSynced = false;
+              let airtableRecordsCreated = 0;
+              const airtableToken = (process.env.AIRTABLE_TOKEN || "").trim();
+              const airtableBaseId = (process.env.AIRTABLE_BASE_ID || "").trim();
+              const airtableTableName = (process.env.AIRTABLE_TABLE_NAME || "SaaS Pricing Changes").trim() || "SaaS Pricing Changes";
+
+              if (airtableToken && airtableBaseId && selected.length > 0) {
+                const airtableUrl = `https://api.airtable.com/v0/${encodeURIComponent(airtableBaseId)}/${encodeURIComponent(airtableTableName)}`;
+                const detectedAt = new Date().toISOString();
+
+                for (let i = 0; i < selected.length; i += 10) {
+                  const batch = selected.slice(i, i + 10);
+                  const airtablePayload = {
+                    records: batch.map((rec) => ({
+                      fields: {
+                        Domain: rec.domain,
+                        PricingUrl: rec.pricingUrl,
+                        ChangelogUrl: rec.changelogUrl,
+                        TiersCount: rec.tiersCount,
+                        ChangelogEntriesCount: rec.entriesCount,
+                        HasChanged: rec.changed,
+                        Summary: rec.summary,
+                        Repository: process.env.GITHUB_REPOSITORY || "",
+                        Ref: process.env.GITHUB_REF_NAME || "",
+                        DetectedAt: detectedAt,
+                      },
+                    })),
+                  };
+
+                  const atRes = await fetch(airtableUrl, {
+                    method: "POST",
+                    headers: {
+                      Accept: "application/json",
+                      "Content-Type": "application/json",
+                      Authorization: `Bearer ${airtableToken}`,
+                    },
+                    body: JSON.stringify(airtablePayload),
+                  });
+                  if (!atRes.ok) {
+                    throw new Error(`Airtable REST API v0 failed: HTTP ${atRes.status} ${await atRes.text()}`);
+                  }
+                  airtableRecordsCreated += batch.length;
+                }
+                airtableSynced = true;
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(
+                  process.env.GITHUB_OUTPUT,
+                  [
+                    `any_changed=${result.anyChanged}`,
+                    `changed_count=${result.changedCount}`,
+                    `target_count=${result.targetCount}`,
+                    `airtable_synced=${airtableSynced}`,
+                    `airtable_records_created=${airtableRecordsCreated}`,
+                  ].join("\n") + "\n"
+                );
+              }
+
+              const failOnChanges = (process.env.FAIL_ON_CHANGES || "false").trim().toLowerCase();
+              if (result.anyChanged && failOnChanges === "true") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

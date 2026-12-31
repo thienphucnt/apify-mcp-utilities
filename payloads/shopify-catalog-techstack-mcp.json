@@ -1,0 +1,9 @@
+{
+  "storeUrls": [
+    "https://allbirds.com"
+  ],
+  "maxProductsPerStore": 10,
+  "includeTechStack": true,
+  "includeCollections": true,
+  "requestDelayMs": 250
+}

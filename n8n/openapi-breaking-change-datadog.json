@@ -1,0 +1,176 @@
+{
+  "name": "OpenAPI Breaking-Change Alert to Datadog Event",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-openapi-datadog-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## OpenAPI Breaking-Change Alert to Datadog Event\nMonitors a public OpenAPI 2.0/3.0/3.1 spec once every 24 hours against a persistent Apify Key-Value Store snapshot and posts a Datadog Events API v1 event only when breaking changes are detected.\n\n1. Set environment variables `APIFY_TOKEN` and `DATADOG_API_KEY`.\n2. Edit `specUrl` and `snapshotKey` in **Diff OpenAPI Spec (Apify)** and run once manually to save your baseline snapshot."
+      }
+    },
+    {
+      "id": "sticky-openapi-datadog-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `DD-API-KEY: {{ $env.DATADOG_API_KEY }}` for Datadog (`https://api.datadoghq.com/api/v1/events`) with no secrets hardcoded.\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff` is `null` on run #1).\n- **Docs:** https://apify.com/thienphucnt/openapi-docs-diff-mcp"
+      }
+    },
+    {
+      "id": "schedule-openapi-datadog-trigger-1",
+      "name": "Daily OpenAPI Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-openapi-datadog-run-1",
+      "name": "Diff OpenAPI Spec (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"specUrl\": \"https://petstore3.swagger.io/api/v3/openapi.json\",\n  \"snapshotKey\": \"openapi-petstore-datadog-snapshot\",\n  \"includeSchemas\": false,\n  \"maxEndpoints\": 200\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-openapi-datadog-breaking-1",
+      "name": "IF Breaking Changes Detected",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-openapi-datadog-breaking",
+              "leftValue": "={{ Boolean($json.diff && $json.diff.hasBreakingChanges) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "datadog-openapi-event-1",
+      "name": "Post Datadog Event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.datadoghq.com/api/v1/events",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "DD-API-KEY",
+              "value": "={{ $env.DATADOG_API_KEY }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: 'OpenAPI Breaking Changes: ' + (($json.spec && $json.spec.title) ? $json.spec.title : ($json.source || 'API')) + ' v' + (($json.spec && $json.spec.version) ? $json.spec.version : 'unknown') + ' (' + (($json.diff && typeof $json.diff.breakingCount === 'number') ? $json.diff.breakingCount : 0) + ' breaking)', text: '%%%\\n**Spec:** ' + (($json.spec && $json.spec.title) ? $json.spec.title : 'API') + ' v' + (($json.spec && $json.spec.version) ? $json.spec.version : 'unknown') + '\\n**Source:** ' + ($json.source || 'n/a') + '\\n**Breaking changes:** ' + (($json.diff && typeof $json.diff.breakingCount === 'number') ? $json.diff.breakingCount : 0) + ' | **Non-breaking:** ' + (($json.diff && typeof $json.diff.nonBreakingCount === 'number') ? $json.diff.nonBreakingCount : 0) + '\\n\\n' + (($json.diff && Array.isArray($json.diff.breakingChanges)) ? $json.diff.breakingChanges.slice(0, 10).map(function (c) { return '- [' + (c.type || 'CHANGE') + '] ' + (c.method || '') + ' ' + (c.path || '') + ': ' + (c.detail || ''); }).join('\\n') : '') + '\\n%%%', alert_type: 'error', priority: 'normal', source_type_name: 'apify', aggregation_key: 'openapi-breaking-' + ($json.snapshotKey || ($json.spec && $json.spec.title) || $json.source || 'api'), tags: ['source:apify', 'actor:openapi-docs-diff-mcp', 'event:openapi-breaking-change', 'snapshot:' + ($json.snapshotKey || 'default')] }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily OpenAPI Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Diff OpenAPI Spec (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Diff OpenAPI Spec (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Breaking Changes Detected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Breaking Changes Detected": {
+      "main": [
+        [
+          {
+            "node": "Post Datadog Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,223 @@
+name: Status Page SLA Discord Alert
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      status_urls_json:
+        description: "JSON array of public status page or RSS/Atom feed URLs"
+        required: false
+        default: '["https://www.githubstatus.com/api/v2/summary.json"]'
+      include_resolved:
+        description: "Include resolved incidents in SLA metrics (true/false)"
+        required: false
+        default: "true"
+      snapshot_store_key:
+        description: "Key-Value Store key for baseline diffing"
+        required: false
+        default: "github-actions-sla-discord-alert"
+      alert_mode:
+        description: "When to send optional Discord webhook: changes-only or always"
+        required: false
+        default: "changes-only"
+
+permissions:
+  contents: read
+
+jobs:
+  sla-discord-alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch status page SLA diffs and post summary/Discord alert
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          STATUS_URLS_JSON: ${{ github.event.inputs.status_urls_json }}
+          INCLUDE_RESOLVED: ${{ github.event.inputs.include_resolved }}
+          SNAPSHOT_STORE_KEY: ${{ github.event.inputs.snapshot_store_key }}
+          ALERT_MODE: ${{ github.event.inputs.alert_mode }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function buildSummary(items) {
+              const lines = [
+                "## Vendor Status Page & SLA Summary",
+                "",
+                `Checked ${items.length} status feed(s) via \`status-page-sla-monitor\` (\`memory=256\`).`,
+                "",
+                "| Vendor | Status | Degraded Components | Active | Resolved | MTTR (min) | Diff |",
+                "|---|---|---:|---:|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              let totalActive = 0;
+              const detailLines = [];
+              const discordRows = [];
+              const highlights = [];
+
+              for (const item of items) {
+                const name = item.pageName || item.sourceUrl || "unknown";
+                const indicator = item.overallIndicator || "unknown";
+                const components = Array.isArray(item.components) ? item.components : [];
+                const degraded = components.filter((c) => c && c.status && c.status !== "operational").length;
+                const sla = item.slaMetrics || {};
+                const active = typeof sla.activeIncidents === "number" ? sla.activeIncidents : 0;
+                const resolved = typeof sla.resolvedIncidents === "number" ? sla.resolvedIncidents : 0;
+                const mttr = typeof sla.mttrMinutes === "number" ? String(sla.mttrMinutes) : "n/a";
+                const diff = item.diff || null;
+                const changed = Boolean(diff && diff.hasChanges);
+                if (changed) anyChanged = true;
+                totalActive += active;
+
+                lines.push(`| ${name} | ${indicator} | ${degraded} | ${active} | ${resolved} | ${mttr} | ${changed ? "CHANGED" : "steady"} |`);
+                discordRows.push(`**${name}**: ${indicator} | degraded: ${degraded} | active: ${active} | MTTR: ${mttr}m | ${changed ? "CHANGED" : "steady"}`);
+
+                if (changed && diff) {
+                  detailLines.push(`### ${name} Changes`);
+                  if (diff.previousIndicator && diff.currentIndicator && diff.previousIndicator !== diff.currentIndicator) {
+                    const msg = `Indicator: ${diff.previousIndicator} -> ${diff.currentIndicator}`;
+                    detailLines.push(`- ${msg}`);
+                    highlights.push(`- ${name}: ${msg}`);
+                  }
+                  if (Array.isArray(diff.newIncidents) && diff.newIncidents.length > 0) {
+                    for (const inc of diff.newIncidents.slice(0, 5)) {
+                      const msg = `New incident: ${inc.name || inc.id} (${inc.impact || "unknown"}, ${inc.status || "open"})`;
+                      detailLines.push(`- ${msg}`);
+                      highlights.push(`- ${name}: ${msg}`);
+                    }
+                  }
+                  if (Array.isArray(diff.resolvedIncidents) && diff.resolvedIncidents.length > 0) {
+                    for (const inc of diff.resolvedIncidents.slice(0, 5)) {
+                      const msg = `Resolved incident: ${inc.name || inc.id}`;
+                      detailLines.push(`- ${msg}`);
+                      highlights.push(`- ${name}: ${msg}`);
+                    }
+                  }
+                  detailLines.push("");
+                }
+              }
+
+              if (detailLines.length > 0) {
+                lines.push("", ...detailLines);
+              }
+
+              return {
+                summary: lines.join("\n"),
+                discordRows,
+                highlights,
+                feedCount: items.length,
+                anyChanged,
+                totalActive,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const statusUrls = parseJsonEnv(process.env.STATUS_URLS_JSON, [
+                "https://www.githubstatus.com/api/v2/summary.json",
+              ]);
+              if (!Array.isArray(statusUrls) || statusUrls.length === 0) {
+                throw new Error("status_urls_json must be a non-empty JSON array.");
+              }
+
+              const includeResolved = (process.env.INCLUDE_RESOLVED || "true") !== "false";
+              const snapshotStoreKey = (process.env.SNAPSHOT_STORE_KEY || "").trim() || "github-actions-sla-discord-alert";
+              const alertMode = (process.env.ALERT_MODE || "changes-only").trim().toLowerCase();
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  statusUrls,
+                  computeDiff: true,
+                  includeResolved,
+                  snapshotStoreKey,
+                  maxIncidents: 20,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`status-page-sla-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const items = Array.isArray(raw) ? raw : [];
+              const {
+                summary,
+                discordRows,
+                highlights,
+                feedCount,
+                anyChanged,
+                totalActive,
+              } = buildSummary(items);
+
+              console.log(summary);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
+              }
+
+              const discordUrl = process.env.DISCORD_WEBHOOK_URL;
+              if (discordUrl && (alertMode === "always" || anyChanged)) {
+                const title = anyChanged
+                  ? "Status Page SLA Changes Detected"
+                  : "Status Page SLA Weekly Check";
+                const color = anyChanged ? 15105570 : 3447003;
+                const vendorSummaryText = (discordRows.slice(0, 6).join("\n") || "No status feeds returned.").slice(0, 500);
+                const highlightText = (highlights.slice(0, 5).join("\n") || "No status changes since baseline.").slice(0, 500);
+
+                const embedPayload = {
+                  embeds: [
+                    {
+                      title,
+                      color,
+                      fields: [
+                        { name: "Feeds", value: String(feedCount), inline: true },
+                        { name: "Active Incidents", value: String(totalActive), inline: true },
+                        { name: "Diff Status", value: anyChanged ? "changed" : "steady", inline: true },
+                        { name: "Vendor Summary", value: vendorSummaryText, inline: false },
+                        { name: "Highlights", value: highlightText, inline: false },
+                      ],
+                      footer: {
+                        text: "Source: status-page-sla-monitor (memory=256)",
+                      },
+                    },
+                  ],
+                };
+
+                const discordRes = await fetch(discordUrl, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(embedPayload),
+                });
+                if (!discordRes.ok) {
+                  throw new Error(`Discord webhook failed: HTTP ${discordRes.status}`);
+                }
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

@@ -1,0 +1,18 @@
+name = "apify-mcp-edge-cron"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+
+[triggers]
+# 1) Every 15 minutes: check vendor status pages (status-page-sla-monitor)
+# 2) Daily at 09:00 UTC: check SaaS pricing & changelogs (saas-pricing-changelog-monitor)
+crons = ["*/15 * * * *", "0 9 * * *"]
+
+[vars]
+MEMORY_MB = "256"
+WEBHOOK_TYPE = "slack"
+SAAS_TARGETS_JSON = '[{"domain":"linear.app","pricingUrl":"https://linear.app/pricing","changelogUrl":"https://linear.app/changelog"}]'
+STATUS_URLS_JSON = '["https://www.githubstatus.com/api/v2/summary.json"]'
+
+# Set secrets via Wrangler CLI (never commit tokens):
+#   npx wrangler secret put APIFY_TOKEN
+#   npx wrangler secret put ALERT_WEBHOOK_URL

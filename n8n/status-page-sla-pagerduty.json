@@ -1,0 +1,172 @@
+{
+  "name": "Vendor Status Page & SLA Incident to PagerDuty",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-status-sla-pagerduty-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Vendor Status Page & SLA Incident to PagerDuty\nMonitors public vendor status pages (Statuspage.io, Instatus, RSS/Atom) every 15 minutes against a persistent Apify Key-Value Store snapshot and triggers a PagerDuty Events API v2 incident only when degraded components, active incidents, or status changes are detected.\n\n1. Set environment variables `APIFY_TOKEN`, `PAGERDUTY_ROUTING_KEY`, and optional `PAGERDUTY_SEVERITY` (defaults to `error` or `critical`).\n2. Edit `statusUrls` in **Fetch Vendor Status (Apify)** and run once manually to save your baseline snapshot."
+      }
+    },
+    {
+      "id": "sticky-status-sla-pagerduty-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `$env.PAGERDUTY_ROUTING_KEY` for PagerDuty Events API v2 (`https://events.pagerduty.com/v2/enqueue`) with no secrets hardcoded.\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff.hasChanges` is `false` on run #1).\n- **Docs:** https://apify.com/thienphucnt/status-page-sla-monitor"
+      }
+    },
+    {
+      "id": "schedule-status-sla-pagerduty-trigger-1",
+      "name": "15-Min Status Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-status-sla-pagerduty-run-1",
+      "name": "Fetch Vendor Status (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"statusUrls\": [\n    \"https://www.githubstatus.com/api/v2/summary.json\"\n  ],\n  \"snapshotStoreKey\": \"STATUS_PAGERDUTY_SNAPSHOTS\",\n  \"includeResolved\": false,\n  \"maxIncidents\": 20,\n  \"computeDiff\": true\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-status-sla-pagerduty-alert-1",
+      "name": "IF Status Degraded or Changed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-status-sla-pagerduty-alert",
+              "leftValue": "={{ Boolean(($json.diff && $json.diff.hasChanges) || ($json.overallIndicator && $json.overallIndicator !== 'none') || (Array.isArray($json.incidents) && $json.incidents.length > 0)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "pagerduty-status-sla-incident-1",
+      "name": "Trigger PagerDuty Incident",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "https://events.pagerduty.com/v2/enqueue",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ routing_key: $env.PAGERDUTY_ROUTING_KEY, event_action: 'trigger', dedup_key: 'status-page-sla-' + ($json.pageName || 'vendor') + '-' + ($json.overallIndicator || 'degraded'), payload: { summary: 'Vendor status alert: ' + ($json.pageName || 'Vendor') + ' (' + ($json.overallIndicator || 'unknown') + ') - ' + ($json.overallDescription || 'Status degraded') + ' | active incidents: ' + (Array.isArray($json.incidents) ? $json.incidents.length : 0), source: $json.statusUrl || $json.pageName || 'status-page-sla-monitor', severity: $env.PAGERDUTY_SEVERITY || ($json.overallIndicator === 'critical' ? 'critical' : 'error'), component: $json.pageName || 'vendor-status', group: 'vendor-sla', class: 'status-page-sla-incident', custom_details: { pageName: $json.pageName || null, overallIndicator: $json.overallIndicator || null, overallDescription: $json.overallDescription || null, activeIncidentsCount: Array.isArray($json.incidents) ? $json.incidents.length : 0, incidents: Array.isArray($json.incidents) ? $json.incidents.slice(0, 10) : [], diff: $json.diff || null } }, links: $json.statusUrl ? [{ href: $json.statusUrl, text: 'Status Page' }] : [] }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "15-Min Status Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Vendor Status (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Vendor Status (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Status Degraded or Changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Status Degraded or Changed": {
+      "main": [
+        [
+          {
+            "node": "Trigger PagerDuty Incident",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

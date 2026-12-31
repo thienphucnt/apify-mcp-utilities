@@ -1,0 +1,388 @@
+{
+  "name": "OpenAPI Breaking-Change Alert (Async Webhook)",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-openapi-async-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-340, 60],
+      "parameters": {
+        "width": 460,
+        "height": 580,
+        "content": "## Catch OpenAPI breaking changes asynchronously\n\n### How it works\nHolding an HTTP node open while parsing large OpenAPI specs can time out on busy CI pipelines. This workflow splits the job into two safe parts. First, a daily schedule starts an Apify Actor run asynchronously and returns immediately. When the run finishes, Apify calls back your n8n webhook URL. The second branch verifies the shared webhook secret and dataset ID format, fetches the normalized diff, formats a compact summary, and posts to Slack only when actual breaking changes appear.\n\n### Setup\n1. Set four n8n environment variables: `APIFY_TOKEN`, `N8N_WEBHOOK_URL`, `APIFY_WEBHOOK_SECRET`, and `SLACK_WEBHOOK_URL`.\n2. Open **Apify Run Webhook** and copy its production Webhook URL into `N8N_WEBHOOK_URL`.\n3. Open **Start Apify Run (Async)** and update `specUrl` (and optional `baselineSpecUrl` or `snapshotKey`) to point at your public OpenAPI 2.0, 3.0, or 3.1 spec.\n4. Run once manually to save your baseline snapshot, then activate the workflow.\n\n### Customization tips\n- Swap **Post Breaking-Change Alert to Slack** for Discord, Microsoft Teams, or GitHub Issue creation if your team triages alerts elsewhere.\n- Runs at `memory=256` (0.25 CU) to keep Apify compute costs low."
+      }
+    },
+    {
+      "id": "sticky-openapi-section-1",
+      "name": "Section 1 - Trigger Async Scan",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 60],
+      "parameters": {
+        "color": 7,
+        "width": 560,
+        "height": 300,
+        "content": "## 1. Trigger async OpenAPI diff\nStarts the Apify Actor every 24 hours at 256 MB memory and attaches a base64-encoded callback webhook without holding an HTTP connection open."
+      }
+    },
+    {
+      "id": "sticky-openapi-section-2",
+      "name": "Section 2 - Verify Callback",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 410],
+      "parameters": {
+        "color": 7,
+        "width": 820,
+        "height": 360,
+        "content": "## 2. Verify webhook secret & fetch results\nChecks the `x-apify-webhook-secret` header, `ACTOR.RUN.SUCCEEDED` event type, and `defaultDatasetId` format before calling the Apify Dataset API. Invalid requests exit quietly."
+      }
+    },
+    {
+      "id": "sticky-openapi-section-3",
+      "name": "Section 3 - Format and Notify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1040, 410],
+      "parameters": {
+        "color": 7,
+        "width": 820,
+        "height": 360,
+        "content": "## 3. Format summary & route alerts\nNormalizes key diff fields for readability, routes clean runs to a safe stop, and posts to Slack only when `diff.hasBreakingChanges` is true."
+      }
+    },
+    {
+      "id": "schedule-openapi-async-1",
+      "name": "Daily OpenAPI Scan Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 210],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-start-openapi-async-1",
+      "name": "Start Apify Run (Async)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 210],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/runs?memory=256",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "webhooks",
+              "value": "={{ JSON.stringify([{ eventTypes: ['ACTOR.RUN.SUCCEEDED'], requestUrl: $env.N8N_WEBHOOK_URL, headersTemplate: JSON.stringify({ 'x-apify-webhook-secret': $env.APIFY_WEBHOOK_SECRET }) }]).base64Encode() }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"specUrl\": \"https://petstore3.swagger.io/api/v3/openapi.json\",\n  \"snapshotKey\": \"openapi-petstore-snapshot\",\n  \"includeSchemas\": false,\n  \"maxEndpoints\": 200\n}",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "apify-webhook-openapi-async-1",
+      "name": "Apify Run Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 560],
+      "webhookId": "apify-openapi-breaking-diff",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "apify-openapi-breaking-diff",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "if-valid-openapi-webhook-1",
+      "name": "IF Valid Webhook Secret & Dataset ID",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [500, 560],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-openapi-webhook-secret",
+              "leftValue": "={{ Boolean($env.APIFY_WEBHOOK_SECRET && $json.headers && $json.headers['x-apify-webhook-secret'] === $env.APIFY_WEBHOOK_SECRET) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-openapi-event-type",
+              "leftValue": "={{ Boolean($json.body && $json.body.eventType === 'ACTOR.RUN.SUCCEEDED') }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-openapi-dataset-id",
+              "leftValue": "={{ /^[A-Za-z0-9_-]{8,64}$/.test(String(($json.body && $json.body.resource && $json.body.resource.defaultDatasetId) || '')) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "apify-fetch-openapi-dataset-1",
+      "name": "Fetch Dataset Items",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [780, 520],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.apify.com/v2/datasets/' + $json.body.resource.defaultDatasetId + '/items' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "noop-invalid-openapi-webhook-1",
+      "name": "Ignore Invalid Webhook",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [780, 660],
+      "parameters": {}
+    },
+    {
+      "id": "set-format-openapi-summary-1",
+      "name": "Format Diff Summary",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1100, 520],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "field-api-title",
+              "name": "apiTitle",
+              "value": "={{ ($json.spec && $json.spec.title) ? $json.spec.title : ($json.source || 'API') }}",
+              "type": "string"
+            },
+            {
+              "id": "field-api-version",
+              "name": "apiVersion",
+              "value": "={{ ($json.spec && $json.spec.version) ? $json.spec.version : 'unknown' }}",
+              "type": "string"
+            },
+            {
+              "id": "field-breaking-count",
+              "name": "breakingCount",
+              "value": "={{ ($json.diff && typeof $json.diff.breakingCount === 'number') ? $json.diff.breakingCount : 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "field-nonbreaking-count",
+              "name": "nonBreakingCount",
+              "value": "={{ ($json.diff && typeof $json.diff.nonBreakingCount === 'number') ? $json.diff.nonBreakingCount : 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "field-breaking-preview",
+              "name": "breakingPreview",
+              "value": "={{ ($json.diff && Array.isArray($json.diff.breakingChanges)) ? $json.diff.breakingChanges.slice(0, 3).map((c) => (c.type || 'CHANGE') + ' ' + (c.path || '')).join(', ') : 'none' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "if-openapi-breaking-async-1",
+      "name": "IF Breaking Changes Detected",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1360, 520],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-openapi-breaking-async",
+              "leftValue": "={{ Boolean($json.diff && $json.diff.hasBreakingChanges) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "slack-openapi-async-1",
+      "name": "Post Breaking-Change Alert to Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1640, 480],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: 'OpenAPI breaking changes detected for ' + (($json.spec && $json.spec.title) ? $json.spec.title : ($json.source || 'API')) + ' (v' + (($json.spec && $json.spec.version) ? $json.spec.version : 'unknown') + ') | breaking: ' + (($json.diff && typeof $json.diff.breakingCount === 'number') ? $json.diff.breakingCount : 0) + ' | nonBreaking: ' + (($json.diff && typeof $json.diff.nonBreakingCount === 'number') ? $json.diff.nonBreakingCount : 0) }) }}"
+      }
+    },
+    {
+      "id": "noop-skip-clean-openapi-1",
+      "name": "Skip Clean Run",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1640, 640],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Daily OpenAPI Scan Trigger": {
+      "main": [
+        [
+          {
+            "node": "Start Apify Run (Async)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify Run Webhook": {
+      "main": [
+        [
+          {
+            "node": "IF Valid Webhook Secret & Dataset ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Valid Webhook Secret & Dataset ID": {
+      "main": [
+        [
+          {
+            "node": "Fetch Dataset Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ignore Invalid Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Dataset Items": {
+      "main": [
+        [
+          {
+            "node": "Format Diff Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Diff Summary": {
+      "main": [
+        [
+          {
+            "node": "IF Breaking Changes Detected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Breaking Changes Detected": {
+      "main": [
+        [
+          {
+            "node": "Post Breaking-Change Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip Clean Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

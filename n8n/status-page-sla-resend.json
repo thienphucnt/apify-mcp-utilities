@@ -1,0 +1,168 @@
+{
+  "name": "Status Page & SLA Resend Email Alert",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-status-sla-resend-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Status Page & SLA Resend Email Alert\nMonitors public Statuspage.io, Instatus, or RSS/Atom vendor status pages every 15 minutes against a persistent Apify Key-Value Store snapshot and sends a Resend email alert when vendor health degrades or incidents change.\n\n1. Set environment variables `APIFY_TOKEN`, `RESEND_API_KEY`, `RESEND_TO_EMAIL`, and optional `RESEND_FROM_EMAIL`.\n2. Edit `statusUrls` and `snapshotStoreKey` in **Monitor Status Pages (Apify)**.\n3. Run once manually to seed the Key-Value Store baseline before activating the schedule."
+      }
+    },
+    {
+      "id": "sticky-status-sla-resend-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` and `Authorization: Bearer {{ $env.RESEND_API_KEY }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers only when `diff.hasChanges` (or diff arrays) is true or `overallIndicator` is not `none`.\n- **Docs:** https://apify.com/thienphucnt/status-page-sla-monitor"
+      }
+    },
+    {
+      "id": "schedule-status-sla-resend-trigger-1",
+      "name": "Vendor Status Resend Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-status-sla-resend-run-1",
+      "name": "Monitor Status Pages (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"statusUrls\": [\n    \"https://www.githubstatus.com/api/v2/summary.json\"\n  ],\n  \"snapshotStoreKey\": \"status-page-resend-snapshots\",\n  \"includeResolved\": false,\n  \"maxIncidents\": 20,\n  \"computeDiff\": true\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-status-sla-resend-changed-1",
+      "name": "IF Status Changed or Degraded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-status-sla-resend-changed",
+              "leftValue": "={{ Boolean(($json.diff && ($json.diff.hasChanges || (Array.isArray($json.diff.newIncidents) && $json.diff.newIncidents.length > 0) || (Array.isArray($json.diff.updatedIncidents) && $json.diff.updatedIncidents.length > 0) || (Array.isArray($json.diff.resolvedIncidents) && $json.diff.resolvedIncidents.length > 0) || (Array.isArray($json.diff.componentChanges) && $json.diff.componentChanges.length > 0))) || ($json.overallIndicator && $json.overallIndicator !== 'none')) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "resend-status-sla-send-1",
+      "name": "Send Status Alert Email (Resend)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.RESEND_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ from: $env.RESEND_FROM_EMAIL || 'Status Page Alerts <onboarding@resend.dev>', to: [$env.RESEND_TO_EMAIL], subject: '[Status Alert] ' + ($json.pageName || $json.url || 'Vendor Status') + ' (' + ($json.overallIndicator || 'unknown') + ')', text: (function () { var d = $json.diff || {}; var ni = Array.isArray(d.newIncidents) ? d.newIncidents : []; var ui = Array.isArray(d.updatedIncidents) ? d.updatedIncidents : []; var ri = Array.isArray(d.resolvedIncidents) ? d.resolvedIncidents : []; var cc = Array.isArray(d.componentChanges) ? d.componentChanges : []; var incs = Array.isArray($json.incidents) ? $json.incidents : []; var vendor = $json.pageName || $json.url || 'unknown'; return 'Vendor Status Alert: ' + vendor + ' (' + ($json.overallIndicator || 'unknown') + ')\\nDescription: ' + ($json.overallDescription || 'n/a') + '\\nActive incidents: ' + incs.length + ' | New: ' + ni.length + ' | Updated: ' + ui.length + ' | Resolved: ' + ri.length + ' | Component changes: ' + cc.length + (ni.length > 0 ? '\\n\\nNew incidents:\\n' + ni.slice(0, 5).map(function (i) { return '- ' + (typeof i === 'string' ? i : ((i.name || 'Incident') + ' [' + (i.impact || i.status || 'unknown') + ']')); }).join('\\n') : '') + (cc.length > 0 ? '\\n\\nComponent changes:\\n' + cc.slice(0, 5).map(function (c) { return '- ' + (c.name || 'Component') + ': ' + (c.previousStatus || '?') + ' -> ' + (c.currentStatus || '?'); }).join('\\n') : ''); })() }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Vendor Status Resend Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Monitor Status Pages (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monitor Status Pages (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Status Changed or Degraded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Status Changed or Degraded": {
+      "main": [
+        [
+          {
+            "node": "Send Status Alert Email (Resend)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

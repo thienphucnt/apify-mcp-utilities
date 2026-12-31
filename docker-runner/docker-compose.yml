@@ -1,0 +1,14 @@
+services:
+  apify-mcp-smoke:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      APIFY_TOKEN: ${APIFY_TOKEN:-}
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Default to offline plan verification; override with `--mode mcp` or `--mode both` when APIFY_TOKEN is set.
+    command: ["--offline"]

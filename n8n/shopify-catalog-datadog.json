@@ -1,0 +1,176 @@
+{
+  "name": "Shopify Catalog & Tech-Stack Signal to Datadog Event",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-shopify-datadog-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Shopify Catalog & Tech-Stack Signal to Datadog Event\nScans public Shopify storefronts every 24 hours without headless browsers and posts a Datadog Events API v1 event only when discounted products, out-of-stock SKUs, or detected public apps/pixels are found.\n\n1. Set environment variables `APIFY_TOKEN` and `DATADOG_API_KEY`.\n2. Replace `https://allbirds.com` in **Scan Public Shopify Store (Apify)** with your target stores and run once manually to verify the Datadog event."
+      }
+    },
+    {
+      "id": "sticky-shopify-datadog-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `DD-API-KEY: {{ $env.DATADOG_API_KEY }}` for Datadog (`https://api.datadoghq.com/api/v1/events`) with no secrets hardcoded.\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers on `store-summary` records with discounts/apps or `product` records with `discountPercent > 0`, `inStock === false`, or `available === false`.\n- **Docs:** https://apify.com/thienphucnt/shopify-catalog-techstack-mcp"
+      }
+    },
+    {
+      "id": "schedule-shopify-datadog-trigger-1",
+      "name": "Daily Storefront Scan Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-shopify-datadog-run-1",
+      "name": "Scan Public Shopify Store (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~shopify-catalog-techstack-mcp/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"storeUrls\": [\n    \"https://allbirds.com\"\n  ],\n  \"maxProductsPerStore\": 50,\n  \"includeTechStack\": true,\n  \"includeCollections\": true,\n  \"requestDelayMs\": 250\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-shopify-datadog-signal-1",
+      "name": "IF Catalog, OOS, or Tech-Stack Signal",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-shopify-datadog-signal",
+              "leftValue": "={{ Boolean(($json.recordType === 'store-summary' && ($json.discountedCount > 0 || ($json.detectedApps && $json.detectedApps.length > 0))) || ($json.recordType === 'product' && ($json.discountPercent > 0 || $json.inStock === false || $json.available === false))) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "datadog-shopify-event-1",
+      "name": "Post Datadog Event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.datadoghq.com/api/v1/events",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "DD-API-KEY",
+              "value": "={{ $env.DATADOG_API_KEY }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: $json.recordType === 'store-summary' ? 'Shopify Store Signal: ' + ($json.storeName || $json.storeUrl || 'store') + ' (' + ($json.discountedCount || 0) + ' discounted, ' + (Array.isArray($json.detectedApps) ? $json.detectedApps.length : 0) + ' apps)' : ($json.inStock === false || $json.available === false ? 'Shopify OOS Alert: ' + ($json.title || 'product') : 'Shopify Price Drop: ' + ($json.title || 'product') + ' (' + ($json.discountPercent || 0) + '% off)'), text: '%%%\\n**Store:** ' + ($json.storeName ? $json.storeName + ' (' + ($json.storeUrl || 'n/a') + ')' : ($json.storeUrl || $json.url || 'n/a')) + '\\n**Record Type:** ' + ($json.recordType || 'unknown') + '\\n' + ($json.recordType === 'store-summary' ? '**Theme:** ' + ($json.themeName || 'n/a') + '\\n**Discounted SKUs:** ' + ($json.discountedCount || 0) + '\\n**Avg Discount:** ' + ($json.avgDiscountPercent || 0) + '%\\n**Detected Apps:** ' + (Array.isArray($json.detectedApps) && $json.detectedApps.length ? $json.detectedApps.slice(0, 15).join(', ') : 'none') : '**Product:** ' + ($json.title || 'n/a') + '\\n**Price:** ' + ($json.minPrice ?? 'n/a') + ' (compare-at: ' + ($json.compareAtMaxPrice ?? 'n/a') + ')\\n**Discount:** ' + ($json.discountPercent || 0) + '%\\n**In Stock:** ' + ($json.inStock ?? $json.available ?? 'n/a') + '\\n**URL:** ' + ($json.url || 'n/a')) + '\\n%%%', alert_type: ($json.recordType === 'product' && ($json.inStock === false || $json.available === false || ($json.discountPercent || 0) >= 20)) || ($json.recordType === 'store-summary' && ($json.discountedCount || 0) > 0) ? 'warning' : 'info', priority: 'low', source_type_name: 'apify', aggregation_key: 'shopify-catalog-' + ($json.recordType === 'store-summary' ? ($json.storeName || $json.storeUrl || 'store') : ($json.handle || $json.title || 'product')).toLowerCase().replace(/[^a-z0-9]+/g, '-'), tags: ['source:apify', 'actor:shopify-catalog-techstack-mcp', 'event:shopify-catalog', 'record:' + ($json.recordType || 'unknown')] }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Storefront Scan Trigger": {
+      "main": [
+        [
+          {
+            "node": "Scan Public Shopify Store (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan Public Shopify Store (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Catalog, OOS, or Tech-Stack Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Catalog, OOS, or Tech-Stack Signal": {
+      "main": [
+        [
+          {
+            "node": "Post Datadog Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

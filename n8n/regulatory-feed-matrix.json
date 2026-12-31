@@ -1,0 +1,172 @@
+{
+  "name": "Regulatory Feed & SEC EDGAR Alert to Matrix Room",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-regulatory-matrix-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Regulatory Feed & SEC EDGAR Alert to Matrix Room\nMonitors Federal Register rules and SEC EDGAR filings every 24 hours against a persistent Apify Key-Value Store snapshot and posts a Matrix room alert when new regulatory alerts appear.\n\n1. Set environment variables `APIFY_TOKEN`, `MATRIX_HOMESERVER_URL` (optional, defaults to `https://matrix.org`), `MATRIX_ROOM_ID`, and `MATRIX_ACCESS_TOKEN`.\n2. Update `agencies`, `ciks`, `forms`, and `secUserAgent` in **Fetch Regulatory Feed (Apify)**.\n3. Run once manually to seed the baseline snapshot before activating the 24-hour schedule."
+      }
+    },
+    {
+      "id": "sticky-regulatory-matrix-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` and `Authorization: Bearer {{ $env.MATRIX_ACCESS_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers only when `diff.hasChanges`, `diff.newAlerts`, `newAlerts`, `totalAlerts`, or `alertsCount > 0` signals new filings or rules.\n- **Docs:** https://apify.com/thienphucnt/regulatory-feed-structurer"
+      }
+    },
+    {
+      "id": "schedule-regulatory-matrix-trigger-1",
+      "name": "Daily Regulatory Feed Matrix Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-regulatory-matrix-run-1",
+      "name": "Fetch Regulatory Feed (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"source\": \"auto\",\n  \"agencies\": [\"securities-and-exchange-commission\"],\n  \"ciks\": [\"0000320193\"],\n  \"forms\": [\"10-K\", \"10-Q\", \"8-K\"],\n  \"secUserAgent\": \"ComplianceDigestBot/1.0 (compliance@example.com)\",\n  \"maxItems\": 20,\n  \"snapshotKey\": \"REGULATORY_MATRIX_SNAPSHOTS\"\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-regulatory-matrix-changed-1",
+      "name": "IF New Regulatory Alerts",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-regulatory-matrix-alerts",
+              "leftValue": "={{ Boolean(($json.diff && ($json.diff.hasChanges || (Array.isArray($json.diff.newAlerts) && $json.diff.newAlerts.length > 0))) || Number($json.alertsCount || $json.totalAlerts || 0) > 0 || (Array.isArray($json.newAlerts) && $json.newAlerts.length > 0)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "matrix-regulatory-send-1",
+      "name": "Send Matrix Room Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.MATRIX_HOMESERVER_URL || 'https://matrix.org').replace(/\\/+$/, '') + '/_matrix/client/v3/rooms/' + encodeURIComponent($env.MATRIX_ROOM_ID) + '/send/m.room.message' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.MATRIX_ACCESS_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function () { var source = $json.source || 'regulatory-feed'; var target = $json.target || 'default'; var d = $json.diff || {}; var alerts = Array.isArray(d.newAlerts) ? d.newAlerts : (Array.isArray($json.newAlerts) ? $json.newAlerts : (Array.isArray($json.alerts) ? $json.alerts : [])); var newCount = Array.isArray(d.newAlerts) ? d.newAlerts.length : Number($json.alertsCount ?? $json.totalAlerts ?? alerts.length ?? 0); var unchanged = d.unchangedCount !== undefined ? d.unchangedCount : 0; var alertLines = alerts.slice(0, 6).map(function (a) { var cat = a.category ? '[' + a.category + '] ' : ''; var dt = a.publishedDate ? ' (' + a.publishedDate + ')' : ''; return '- ' + cat + (a.title || 'Regulatory Alert') + dt + (a.url ? ' - ' + a.url : ''); }).join('\\n'); var bodyText = '[Regulatory Feed Alert] ' + source + ' / ' + target + '\\nNew alerts: ' + newCount + ' | Unchanged: ' + unchanged + (alertLines ? '\\n\\nNew alerts:\\n' + alertLines : '') + '\\n\\nActor: https://apify.com/thienphucnt/regulatory-feed-structurer'; return { msgtype: 'm.text', body: bodyText }; })()) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Regulatory Feed Matrix Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Regulatory Feed (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Regulatory Feed (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF New Regulatory Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF New Regulatory Alerts": {
+      "main": [
+        [
+          {
+            "node": "Send Matrix Room Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

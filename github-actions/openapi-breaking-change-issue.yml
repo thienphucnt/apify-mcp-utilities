@@ -1,0 +1,235 @@
+name: OpenAPI Breaking Change Issue Alert
+
+on:
+  push:
+    branches:
+      - "main"
+      - "master"
+    paths:
+      - "openapi.json"
+      - "openapi.yaml"
+      - "openapi.yml"
+      - "**/openapi*.json"
+      - "**/openapi*.yaml"
+  workflow_dispatch:
+    inputs:
+      spec_url:
+        description: "Optional public target OpenAPI spec URL (leave blank to read repo file)"
+        required: false
+        default: ""
+      baseline_spec_url:
+        description: "Optional public baseline OpenAPI spec URL (leave blank to diff against HEAD~1)"
+        required: false
+        default: ""
+      issue_mode:
+        description: "When to open or update a GitHub issue: breaking-only, changes-only, or always"
+        required: false
+        default: "breaking-only"
+      issue_label:
+        description: "Optional GitHub issue label"
+        required: false
+        default: "breaking-change"
+      fail_on_breaking:
+        description: "Fail the workflow if breaking changes are detected (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  openapi-breaking-issue-alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Diff OpenAPI spec and upsert GitHub issue
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SPEC_URL: ${{ github.event.inputs.spec_url }}
+          BASELINE_SPEC_URL: ${{ github.event.inputs.baseline_spec_url }}
+          ISSUE_MODE: ${{ github.event.inputs.issue_mode || 'breaking-only' }}
+          ISSUE_LABEL: ${{ github.event.inputs.issue_label || 'breaking-change' }}
+          FAIL_ON_BREAKING: ${{ github.event.inputs.fail_on_breaking || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const { execSync } = require("node:child_process");
+
+            const MARKER = "<!-- apify-openapi-breaking-issue -->";
+
+            function buildPayload() {
+              const specUrl = (process.env.SPEC_URL || "").trim();
+              const baselineUrl = (process.env.BASELINE_SPEC_URL || "").trim();
+              if (specUrl && baselineUrl) {
+                return { specUrl, baselineSpecUrl: baselineUrl };
+              }
+              const candidate = ["openapi.json", "openapi.yaml", "openapi.yml"].find((f) => fs.existsSync(f));
+              if (!candidate) {
+                throw new Error("No openapi.json/yaml file found in repo root and no spec_url/baseline_spec_url provided.");
+              }
+              const specContent = fs.readFileSync(candidate, "utf8");
+              const baseRef = process.env.GITHUB_BASE_REF ? "origin/" + process.env.GITHUB_BASE_REF : "HEAD~1";
+              const baselineSpecContent = execSync("git show " + baseRef + ":" + candidate, { encoding: "utf8" });
+              return { specContent, baselineSpecContent };
+            }
+
+            function buildSummary(first) {
+              const summary = first && first.summary ? first.summary : {};
+              const diff = first && first.diff ? first.diff : null;
+              const breaking = diff && Array.isArray(diff.breakingChanges) ? diff.breakingChanges : [];
+              const nonBreaking = diff && Array.isArray(diff.nonBreakingChanges) ? diff.nonBreakingChanges : [];
+              const breakingCount = diff ? Number(diff.breakingCount ?? breaking.length) : 0;
+              const nonBreakingCount = diff ? Number(diff.nonBreakingCount ?? nonBreaking.length) : 0;
+              const hasBreaking = Boolean(diff && diff.hasBreakingChanges) || breakingCount > 0;
+              const hasAnyChange = hasBreaking || nonBreakingCount > 0;
+              const titleName = summary.title || "OpenAPI Spec";
+
+              const lines = [
+                MARKER,
+                "## OpenAPI Breaking-Change Issue Alert",
+                "",
+                `Checked \`${titleName}\` via \`openapi-docs-diff-mcp\` (\`memory=256\`).`,
+                "",
+                "| Metric | Value |",
+                "|---|---:|",
+                `| Endpoints | ${Number(summary.endpointCount ?? summary.totalEndpoints ?? 0)} |`,
+                `| Breaking changes | ${breakingCount} |`,
+                `| Non-breaking changes | ${nonBreakingCount} |`,
+                "",
+              ];
+
+              if (breaking.length > 0) {
+                lines.push("### Breaking Changes");
+                for (const item of breaking.slice(0, 15)) {
+                  const loc = [item.method, item.path].filter(Boolean).join(" ");
+                  lines.push(`- **${item.type || "BREAKING"}**${loc ? ` \`${loc}\`` : ""}: ${item.detail || ""}`);
+                }
+                lines.push("");
+              }
+
+              if (nonBreaking.length > 0) {
+                lines.push("### Non-Breaking Changes");
+                for (const item of nonBreaking.slice(0, 10)) {
+                  const loc = [item.method, item.path].filter(Boolean).join(" ");
+                  lines.push(`- **${item.type || "CHANGE"}**${loc ? ` \`${loc}\`` : ""}: ${item.detail || ""}`);
+                }
+                lines.push("");
+              }
+
+              return { markdown: lines.join("\n"), titleName, breakingCount, hasBreaking, hasAnyChange };
+            }
+
+            async function upsertIssue(title, body, label) {
+              const repo = process.env.GITHUB_REPOSITORY;
+              const ghToken = process.env.GITHUB_TOKEN;
+              if (!repo || !ghToken) return;
+
+              const headers = {
+                Authorization: `Bearer ${ghToken}`,
+                Accept: "application/vnd.github+json",
+                "Content-Type": "application/json",
+                "User-Agent": "apify-openapi-breaking-issue-alert",
+              };
+
+              const listRes = await fetch(`https://api.github.com/repos/${repo}/issues?state=open&per_page=30`, { headers });
+              if (!listRes.ok) {
+                throw new Error(`GitHub list issues failed: HTTP ${listRes.status}`);
+              }
+              const issues = await listRes.json();
+              const existing = Array.isArray(issues)
+                ? issues.find((iss) => !iss.pull_request && typeof iss.body === "string" && iss.body.includes(MARKER))
+                : null;
+
+              if (existing) {
+                const patchRes = await fetch(`https://api.github.com/repos/${repo}/issues/${existing.number}`, {
+                  method: "PATCH",
+                  headers,
+                  body: JSON.stringify({ title, body }),
+                });
+                if (!patchRes.ok) {
+                  throw new Error(`GitHub update issue failed: HTTP ${patchRes.status}`);
+                }
+                console.log(`Updated existing OpenAPI issue #${existing.number}`);
+              } else {
+                const payload = label ? { title, body, labels: [label] } : { title, body };
+                const createRes = await fetch(`https://api.github.com/repos/${repo}/issues`, {
+                  method: "POST",
+                  headers,
+                  body: JSON.stringify(payload),
+                });
+                if (!createRes.ok) {
+                  throw new Error(`GitHub create issue failed: HTTP ${createRes.status}`);
+                }
+                const created = await createRes.json();
+                console.log(`Created OpenAPI issue #${created.number}`);
+              }
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const payload = buildPayload();
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+              });
+
+              if (!res.ok) {
+                throw new Error(`openapi-docs-diff-mcp failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const first = Array.isArray(raw) ? raw[0] : null;
+              const { markdown, titleName, breakingCount, hasBreaking, hasAnyChange } = buildSummary(first);
+
+              console.log(markdown);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown + "\n");
+              }
+
+              const mode = (process.env.ISSUE_MODE || "breaking-only").trim().toLowerCase();
+              const shouldUpsert =
+                mode === "always" ||
+                (mode === "changes-only" && hasAnyChange) ||
+                (mode === "breaking-only" && hasBreaking);
+
+              if (shouldUpsert) {
+                const date = new Date().toISOString().slice(0, 10);
+                const title = `OpenAPI Breaking Changes (${titleName}: ${breakingCount} breaking, ${date})`;
+                await upsertIssue(title, markdown, (process.env.ISSUE_LABEL || "").trim());
+              } else {
+                console.log("No matching OpenAPI changes detected; skipping GitHub issue creation.");
+              }
+
+              const failOnBreaking = (process.env.FAIL_ON_BREAKING || "false").trim().toLowerCase();
+              if (hasBreaking && failOnBreaking === "true") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

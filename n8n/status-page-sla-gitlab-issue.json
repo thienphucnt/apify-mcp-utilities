@@ -1,0 +1,172 @@
+{
+  "name": "Status Page SLA Incident to GitLab Issue",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-sla-gl-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Status Page SLA Incident to GitLab Issue\nMonitors public vendor status pages every 15 minutes against an Apify Key-Value Store snapshot and opens a GitLab Issue when status degrades or new incidents appear.\n\n1. Set environment variables `APIFY_TOKEN`, `GITLAB_PROJECT_ID`, and `GITLAB_TOKEN` (plus optional `GITLAB_BASE_URL` for self-hosted GitLab).\n2. Edit `statusUrls` in **Fetch & Diff Status Page (Apify)** with your critical vendor status feeds.\n3. Run once manually to save your baseline snapshot before activating the 15-minute schedule."
+      }
+    },
+    {
+      "id": "sticky-sla-gl-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` and `PRIVATE-TOKEN: {{ $env.GITLAB_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff.hasChanges` is `false` on run #1).\n- **Docs:** https://apify.com/thienphucnt/status-page-sla-monitor"
+      }
+    },
+    {
+      "id": "schedule-sla-gl-trigger-1",
+      "name": "15-Minute Status Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-sla-gl-run-1",
+      "name": "Fetch & Diff Status Page (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"statusUrls\": [\n    \"https://www.githubstatus.com/api/v2/summary.json\"\n  ],\n  \"snapshotStoreKey\": \"status-page-sla-gitlab-snapshots\",\n  \"includeResolved\": false,\n  \"maxIncidents\": 20,\n  \"computeDiff\": true\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-sla-gl-diff-1",
+      "name": "IF Status Changed or Degraded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-sla-gl-status-alert",
+              "leftValue": "={{ Boolean(($json.diff && ($json.diff.hasChanges || $json.diff.hasChanged || $json.diff.changed)) || ($json.overallIndicator && $json.overallIndicator !== 'none')) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "gitlab-sla-issue-1",
+      "name": "Create GitLab Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.GITLAB_BASE_URL || 'https://gitlab.com') + '/api/v4/projects/' + encodeURIComponent($env.GITLAB_PROJECT_ID) + '/issues' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "PRIVATE-TOKEN",
+              "value": "={{ $env.GITLAB_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: 'Vendor status alert: ' + ($json.pageName || 'unknown') + ' (' + ($json.overallIndicator || 'unknown') + ')', description: 'Automated status page and SLA diff alert from status-page-sla-monitor.\\n\\n- Page: ' + ($json.pageName || 'unknown') + '\\n- Indicator: ' + ($json.overallIndicator || 'unknown') + '\\n- Summary: ' + ($json.overallDescription || 'n/a') + '\\n- Active incidents: ' + (($json.incidents || []).length), labels: 'status-page,sla-incident' }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "15-Minute Status Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch & Diff Status Page (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch & Diff Status Page (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Status Changed or Degraded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Status Changed or Degraded": {
+      "main": [
+        [
+          {
+            "node": "Create GitLab Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

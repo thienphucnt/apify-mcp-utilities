@@ -1,0 +1,176 @@
+{
+  "name": "SEC EDGAR & Federal Register Alerts to Airtable",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-reg-airtable-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## SEC EDGAR & Federal Register Alerts to Airtable\nPolls Federal Register rules and SEC EDGAR filings every 24 hours against a persistent Apify Key-Value Store snapshot and logs a new record in Airtable only when new regulatory alerts appear.\n\n1. Set environment variables `APIFY_TOKEN`, `AIRTABLE_TOKEN`, `AIRTABLE_BASE_ID`, and optional `AIRTABLE_TABLE_NAME` (defaults to `Regulatory Feed Alerts`).\n2. Customize `agencies`, `ciks`, `forms`, and `secUserAgent` in **Fetch Regulatory Feed Diff (Apify)**, then run once manually to seed the baseline snapshot."
+      }
+    },
+    {
+      "id": "sticky-reg-airtable-setup-1",
+      "name": "Setup & Filtering Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `Authorization: Bearer {{ $env.AIRTABLE_TOKEN }}` for Airtable REST API v0 (`https://api.airtable.com/v0/...`) with no secrets hardcoded.\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers only when `diff.hasChanges` is true and `diff.newAlerts` is non-empty.\n- **Docs:** https://apify.com/thienphucnt/regulatory-feed-structurer"
+      }
+    },
+    {
+      "id": "schedule-reg-airtable-trigger-1",
+      "name": "Daily Regulatory Feed Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-reg-airtable-run-1",
+      "name": "Fetch Regulatory Feed Diff (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"source\": \"auto\",\n  \"agencies\": [\"securities-and-exchange-commission\"],\n  \"ciks\": [\"0000320193\"],\n  \"forms\": [\"10-K\", \"10-Q\", \"8-K\"],\n  \"secUserAgent\": \"ComplianceAirtableBot/1.0 (compliance@example.com)\",\n  \"maxItems\": 20,\n  \"snapshotKey\": \"REGULATORY_AIRTABLE_SNAPSHOTS\"\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-reg-airtable-alerts-1",
+      "name": "IF New Regulatory Alerts",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-reg-airtable-alerts",
+              "leftValue": "={{ Boolean($json.diff && $json.diff.hasChanges && $json.diff.newAlerts && $json.diff.newAlerts.length > 0) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "airtable-reg-record-1",
+      "name": "Create Airtable Record",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.airtable.com/v0/' + $env.AIRTABLE_BASE_ID + '/' + encodeURIComponent($env.AIRTABLE_TABLE_NAME || 'Regulatory Feed Alerts') }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.AIRTABLE_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ records: [{ fields: { Title: ($json.source || 'regulatory-feed') + ' / ' + ($json.target || 'default'), Source: $json.source || '', Target: $json.target || '', SnapshotKey: $json.snapshotKey || 'REGULATORY_AIRTABLE_SNAPSHOTS', NewAlertCount: ($json.diff && $json.diff.newAlerts) ? $json.diff.newAlerts.length : 0, UnchangedCount: ($json.diff && $json.diff.unchangedCount) || 0, Summary: ($json.diff && Array.isArray($json.diff.newAlerts)) ? $json.diff.newAlerts.slice(0, 10).map(a => '[' + (a.category || 'Alert') + '] ' + (a.title || '') + (a.publishedDate ? ' (' + a.publishedDate + ')' : '')).join('\\n') : '', LatestUrl: ($json.diff && Array.isArray($json.diff.newAlerts) && $json.diff.newAlerts[0] && $json.diff.newAlerts[0].url) ? $json.diff.newAlerts[0].url : '', DetectedAt: new Date().toISOString() } }] }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Regulatory Feed Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Regulatory Feed Diff (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Regulatory Feed Diff (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF New Regulatory Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF New Regulatory Alerts": {
+      "main": [
+        [
+          {
+            "node": "Create Airtable Record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "name": "Shopify Catalog & Tech-Stack Matrix Room Alert",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-shopify-matrix-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Shopify Catalog & Tech-Stack Matrix Room Alert\nScans public Shopify storefronts every 24 hours without headless browsers to detect product price drops, new launches, and installed public apps/pixels, then posts a Matrix room alert.\n\n1. Set environment variables `APIFY_TOKEN`, `MATRIX_HOMESERVER_URL` (optional, defaults to `https://matrix.org`), `MATRIX_ROOM_ID`, and `MATRIX_ACCESS_TOKEN`.\n2. Replace `https://allbirds.com` in **Scan Public Shopify Store (Apify)** with your target stores.\n3. Run once manually to verify output before activating the 24-hour schedule."
+      }
+    },
+    {
+      "id": "sticky-shopify-matrix-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` and `Authorization: Bearer {{ $env.MATRIX_ACCESS_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers only on product/price/tech-stack changes, `store-summary` records with discounts or detected apps, or `product` records with `discountPercent > 0`.\n- **Docs:** https://apify.com/thienphucnt/shopify-catalog-techstack-mcp"
+      }
+    },
+    {
+      "id": "schedule-shopify-matrix-trigger-1",
+      "name": "Daily Shopify Catalog Matrix Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-shopify-matrix-run-1",
+      "name": "Scan Public Shopify Store (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~shopify-catalog-techstack-mcp/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"storeUrls\": [\n    \"https://allbirds.com\"\n  ],\n  \"maxProductsPerStore\": 50,\n  \"includeTechStack\": true,\n  \"includeCollections\": true,\n  \"requestDelayMs\": 250\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-shopify-matrix-changed-1",
+      "name": "IF Catalog, Price, or Tech-Stack Signal",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-shopify-matrix-signal",
+              "leftValue": "={{ Boolean(($json.diff && ($json.diff.hasChanges || (Array.isArray($json.diff.priceDrops) && $json.diff.priceDrops.length > 0) || (Array.isArray($json.diff.newProducts) && $json.diff.newProducts.length > 0) || (Array.isArray($json.diff.appsAdded) && $json.diff.appsAdded.length > 0) || (Array.isArray($json.diff.appsRemoved) && $json.diff.appsRemoved.length > 0))) || (Array.isArray($json.priceDrops) && $json.priceDrops.length > 0) || (Array.isArray($json.newProducts) && $json.newProducts.length > 0) || (Array.isArray($json.appsAdded) && $json.appsAdded.length > 0) || (Array.isArray($json.appsRemoved) && $json.appsRemoved.length > 0) || ($json.recordType === 'store-summary' && ($json.discountedCount > 0 || (Array.isArray($json.detectedApps) && $json.detectedApps.length > 0))) || ($json.recordType === 'product' && Number($json.discountPercent || 0) > 0)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "matrix-shopify-send-1",
+      "name": "Send Matrix Room Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.MATRIX_HOMESERVER_URL || 'https://matrix.org').replace(/\\/+$/, '') + '/_matrix/client/v3/rooms/' + encodeURIComponent($env.MATRIX_ROOM_ID) + '/send/m.room.message' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.MATRIX_ACCESS_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function () { var store = $json.storeName || $json.storeUrl || 'Shopify Store'; if ($json.recordType === 'product') { var title = $json.title || 'Product'; var disc = Number($json.discountPercent || 0); var prodText = '[Shopify Discount] ' + title + ' (' + disc + '% off)\\nStore: ' + ($json.storeUrl || store) + '\\nPrice: ' + ($json.minPrice ?? 'n/a') + ' | Compare at: ' + ($json.compareAtMaxPrice ?? 'n/a') + '\\nURL: ' + ($json.url || 'n/a') + '\\nActor: https://apify.com/thienphucnt/shopify-catalog-techstack-mcp'; return { msgtype: 'm.text', body: prodText }; } if ($json.recordType === 'store-summary') { var apps = Array.isArray($json.detectedApps) ? $json.detectedApps : []; var summaryText = '[Shopify Store Summary] ' + store + '\\nProducts: ' + ($json.productsExtracted ?? 0) + ' | Discounted: ' + ($json.discountedCount || 0) + ' (avg ' + ($json.avgDiscountPercent || 0) + '%) | Theme: ' + ($json.themeName || 'unknown') + '\\nDetected apps (' + apps.length + '): ' + (apps.length ? apps.slice(0, 10).join(', ') : 'none') + '\\nActor: https://apify.com/thienphucnt/shopify-catalog-techstack-mcp'; return { msgtype: 'm.text', body: summaryText }; } var d = $json.diff || $json; var drops = Array.isArray(d.priceDrops) ? d.priceDrops : []; var added = Array.isArray(d.newProducts) ? d.newProducts : []; var appsAdd = Array.isArray(d.appsAdded) ? d.appsAdded : []; var appsRem = Array.isArray(d.appsRemoved) ? d.appsRemoved : []; var dropLines = drops.slice(0, 5).map(function (p) { return '- ' + (p.title || 'Product') + ': ' + (p.from ?? '?') + ' -> ' + (p.to ?? '?'); }).join('\\n'); var addedLines = added.slice(0, 5).map(function (p) { return '- ' + (p.title || 'Product'); }).join('\\n'); var bodyText = '[Shopify Catalog Alert] ' + store + '\\nProducts: ' + ($json.productCount ?? 'n/a') + ' | Price drops: ' + drops.length + ' | New products: ' + added.length + ' | Apps added: ' + appsAdd.length + ' | Apps removed: ' + appsRem.length + (dropLines ? '\\n\\nPrice drops:\\n' + dropLines : '') + (addedLines ? '\\n\\nNew products:\\n' + addedLines : '') + (appsAdd.length > 0 ? '\\n\\nApps added: ' + appsAdd.slice(0, 8).join(', ') : '') + (appsRem.length > 0 ? '\\nApps removed: ' + appsRem.slice(0, 8).join(', ') : '') + '\\n\\nActor: https://apify.com/thienphucnt/shopify-catalog-techstack-mcp'; return { msgtype: 'm.text', body: bodyText }; })()) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Shopify Catalog Matrix Trigger": {
+      "main": [
+        [
+          {
+            "node": "Scan Public Shopify Store (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan Public Shopify Store (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Catalog, Price, or Tech-Stack Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Catalog, Price, or Tech-Stack Signal": {
+      "main": [
+        [
+          {
+            "node": "Send Matrix Room Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "name": "Regulatory Feed (Federal Register & SEC EDGAR) Alert to Slack",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-reg-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Regulatory Feed Slack Alert\nMonitors Federal Register rules/notices and SEC EDGAR filings (10-K, 10-Q, 8-K) on a daily schedule and posts a Slack Block Kit alert only when new items appear.\n\n1. Set environment variables `APIFY_TOKEN` and `SLACK_WEBHOOK_URL`.\n2. Customize `agencies`, `ciks`, `forms`, and `secUserAgent` in **Fetch Regulatory Feed (Apify)**.\n3. Run once manually to save the initial Key-Value Store baseline before enabling the schedule."
+      }
+    },
+    {
+      "id": "sticky-reg-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth header:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **SEC Fair Access:** Set a descriptive `secUserAgent` with your app name and contact email.\n- **Docs:** https://apify.com/thienphucnt/regulatory-feed-structurer"
+      }
+    },
+    {
+      "id": "schedule-reg-trigger-1",
+      "name": "Daily Regulatory Feed Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-reg-run-1",
+      "name": "Fetch Regulatory Feed (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"source\": \"auto\",\n  \"agencies\": [\"securities-and-exchange-commission\"],\n  \"ciks\": [\"0000320193\"],\n  \"forms\": [\"10-K\", \"10-Q\", \"8-K\"],\n  \"secUserAgent\": \"RegulatorySlackBot/1.0 (compliance@example.com)\",\n  \"maxItems\": 20,\n  \"snapshotKey\": \"REGULATORY_ALERT_SNAPSHOTS\"\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-reg-new-alerts-1",
+      "name": "IF New Regulatory Alerts",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-reg-new-alerts",
+              "leftValue": "={{ Boolean($json.diff && $json.diff.hasChanges && Array.isArray($json.diff.newAlerts) && $json.diff.newAlerts.length > 0) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "slack-reg-webhook-1",
+      "name": "Post Regulatory Alert to Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: 'Regulatory feed alert (' + ($json.source || 'unknown') + ' / ' + ($json.target || 'default') + '): ' + ($json.diff && $json.diff.newAlerts ? $json.diff.newAlerts.length : 0) + ' new alerts', blocks: [ { type: 'header', text: { type: 'plain_text', text: 'New Regulatory Alerts: ' + ($json.source || 'feed') + ' (' + ($json.target || 'default') + ')' } }, { type: 'section', fields: [ { type: 'mrkdwn', text: '*New Alerts:*\\n' + ($json.diff && $json.diff.newAlerts ? $json.diff.newAlerts.length : 0) }, { type: 'mrkdwn', text: '*Unchanged:*\\n' + ($json.diff && typeof $json.diff.unchangedCount === 'number' ? $json.diff.unchangedCount : 0) } ] }, { type: 'section', text: { type: 'mrkdwn', text: ($json.diff && Array.isArray($json.diff.newAlerts) ? $json.diff.newAlerts.slice(0, 3).map(function(a) { return '• *[' + (a.category || 'ITEM') + ']* <' + (a.url || 'https://apify.com/thienphucnt/regulatory-feed-structurer') + '|' + (a.title || 'Untitled') + '> (' + (a.publishedDate || 'n/a') + ')'; }).join('\\n') : 'No alert details available') } }, { type: 'context', elements: [ { type: 'mrkdwn', text: 'Powered by <https://apify.com/thienphucnt/regulatory-feed-structurer|Regulatory Feed Structurer> (memory=256)' } ] } ] }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Regulatory Feed Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Regulatory Feed (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Regulatory Feed (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF New Regulatory Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF New Regulatory Alerts": {
+      "main": [
+        [
+          {
+            "node": "Post Regulatory Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

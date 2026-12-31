@@ -1,0 +1,232 @@
+name: OpenAPI Breaking-Change SARIF Code Scanning
+# Generates SARIF 2.1.0 report via openapi-docs-diff-mcp (memory=256, Authorization: Bearer header auth)
+
+on:
+  pull_request:
+    paths:
+      - "openapi.json"
+      - "openapi.yaml"
+      - "openapi.yml"
+      - "**/openapi*.json"
+      - "**/openapi*.yaml"
+      - "**/openapi*.yml"
+  workflow_dispatch:
+    inputs:
+      spec_url:
+        description: "Optional public target OpenAPI spec URL (overrides local file)"
+        required: false
+        default: ""
+      baseline_spec_url:
+        description: "Optional public baseline OpenAPI spec URL"
+        required: false
+        default: ""
+      spec_path:
+        description: "Optional path to local OpenAPI spec file"
+        required: false
+        default: ""
+      sarif_file:
+        description: "Output SARIF 2.1.0 file path"
+        required: false
+        default: "openapi-diff.sarif"
+      fail_on_breaking:
+        description: "Fail workflow when breaking changes are detected (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+jobs:
+  openapi-sarif-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run OpenAPI diff and generate SARIF 2.1.0 report
+        id: openapi_sarif
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          SPEC_URL: ${{ github.event.inputs.spec_url }}
+          BASELINE_SPEC_URL: ${{ github.event.inputs.baseline_spec_url }}
+          SPEC_PATH: ${{ github.event.inputs.spec_path }}
+          SARIF_FILE: ${{ github.event.inputs.sarif_file || 'openapi-diff.sarif' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const { execFileSync } = require("node:child_process");
+
+            function buildSarif(first, artifactUri) {
+              const diff = first && first.diff ? first.diff : {};
+              const breaking = Array.isArray(diff.breakingChanges) ? diff.breakingChanges : [];
+              const nonBreaking = Array.isArray(diff.nonBreakingChanges) ? diff.nonBreakingChanges : [];
+              const rulesMap = new Map();
+              const results = [];
+
+              function pushItems(items, level, defaultRuleId) {
+                for (const item of items) {
+                  const ruleId = (typeof item === "object" && item && item.type) ? String(item.type) : defaultRuleId;
+                  const target = (typeof item === "object" && item)
+                    ? (`${item.method || ""} ${item.path || item.schema || ""}`.trim() || artifactUri)
+                    : artifactUri;
+                  const detail = (typeof item === "object" && item)
+                    ? (item.detail || item.message || ruleId)
+                    : String(item);
+
+                  if (!rulesMap.has(ruleId)) {
+                    rulesMap.set(ruleId, {
+                      id: ruleId,
+                      name: ruleId,
+                      shortDescription: { text: `OpenAPI ${level === "error" ? "breaking" : "non-breaking"} change: ${ruleId}` },
+                      defaultConfiguration: { level },
+                    });
+                  }
+
+                  results.push({
+                    ruleId,
+                    level,
+                    message: { text: `${target}: ${detail}` },
+                    locations: [
+                      {
+                        physicalLocation: {
+                          artifactLocation: { uri: artifactUri },
+                          region: { startLine: 1 },
+                        },
+                      },
+                    ],
+                  });
+                }
+              }
+
+              pushItems(breaking, "error", "OPENAPI_BREAKING_CHANGE");
+              pushItems(nonBreaking, "note", "OPENAPI_NON_BREAKING_CHANGE");
+
+              return {
+                $schema: "https://json.schemastore.org/sarif-2.1.0.json",
+                version: "2.1.0",
+                runs: [
+                  {
+                    tool: {
+                      driver: {
+                        name: "openapi-docs-diff-mcp",
+                        informationUri: "https://apify.com/thienphucnt/openapi-docs-diff-mcp",
+                        rules: Array.from(rulesMap.values()),
+                      },
+                    },
+                    results,
+                  },
+                ],
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const payload = { includeSchemas: true };
+              const specUrl = (process.env.SPEC_URL || "").trim();
+              const baselineUrl = (process.env.BASELINE_SPEC_URL || "").trim();
+              let artifactUri = "openapi.yaml";
+
+              if (specUrl && baselineUrl) {
+                payload.specUrl = specUrl;
+                payload.baselineSpecUrl = baselineUrl;
+                artifactUri = specUrl;
+              } else if (specUrl) {
+                payload.specUrl = specUrl;
+                artifactUri = specUrl;
+              } else {
+                const explicitPath = (process.env.SPEC_PATH || "").trim();
+                const candidate = explicitPath || ["openapi.json", "openapi.yaml", "openapi.yml"].find((f) => fs.existsSync(f));
+                if (!candidate || !fs.existsSync(candidate)) {
+                  throw new Error("No OpenAPI spec file found and no spec_url provided.");
+                }
+                artifactUri = candidate;
+                payload.specContent = fs.readFileSync(candidate, "utf8");
+                const baseRef = process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : "HEAD~1";
+                try {
+                  payload.baselineSpecContent = execFileSync("git", ["show", `${baseRef}:${candidate}`], { encoding: "utf8" });
+                } catch {
+                  console.log(`No baseline spec found at ${baseRef}:${candidate}; running parse-only summary.`);
+                }
+              }
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=256";
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: "Bearer " + token,
+                },
+                body: JSON.stringify(payload),
+              });
+
+              if (!res.ok) {
+                throw new Error(`openapi-docs-diff-mcp failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const first = Array.isArray(raw) ? raw[0] : null;
+              const summary = first && first.summary ? first.summary : {};
+              const diff = first && first.diff ? first.diff : {};
+              const breakingCount = Number(diff.breakingCount ?? (Array.isArray(diff.breakingChanges) ? diff.breakingChanges.length : 0));
+              const nonBreakingCount = Number(diff.nonBreakingCount ?? (Array.isArray(diff.nonBreakingChanges) ? diff.nonBreakingChanges.length : 0));
+              const hasBreaking = Boolean(diff.hasBreakingChanges) || breakingCount > 0;
+
+              const sarif = buildSarif(first, artifactUri);
+              const sarifFile = (process.env.SARIF_FILE || "openapi-diff.sarif").trim();
+              fs.writeFileSync(sarifFile, JSON.stringify(sarif, null, 2));
+              console.log(`Wrote SARIF 2.1.0 report to ${sarifFile} (${sarif.runs[0].results.length} findings).`);
+
+              const md = [
+                "## OpenAPI Breaking-Change SARIF Scan",
+                "",
+                "| Metric | Value |",
+                "|---|---:|",
+                `| API | ${summary.title || "Unknown"} (${summary.version || "n/a"}) |`,
+                `| Target | \`${artifactUri}\` |`,
+                `| Breaking Changes (error) | ${breakingCount} |`,
+                `| Non-Breaking Changes (note) | ${nonBreakingCount} |`,
+                `| SARIF File | \`${sarifFile}\` |`,
+              ].join("\n");
+
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + "\n");
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `has_breaking=${hasBreaking}\n`);
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `breaking_count=${breakingCount}\n`);
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `sarif_file=${sarifFile}\n`);
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '
+
+      - name: Upload SARIF report to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ steps.openapi_sarif.outputs.sarif_file || 'openapi-diff.sarif' }}
+          category: openapi-docs-diff-mcp
+
+      - name: Fail on breaking changes
+        if: steps.openapi_sarif.outputs.has_breaking == 'true' && github.event.inputs.fail_on_breaking == 'true'
+        run: |
+          echo "Breaking OpenAPI changes detected (${{ steps.openapi_sarif.outputs.breaking_count }})."
+          exit 1

@@ -1,0 +1,272 @@
+name: Status Page SLA Supabase PostgREST Sync
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      status_urls_json:
+        description: "JSON array of public Statuspage.io, Instatus, or RSS/Atom status URLs"
+        required: false
+        default: '["https://www.githubstatus.com/api/v2/summary.json"]'
+      supabase_table:
+        description: "Supabase table name for vendor SLA and incident rows"
+        required: false
+        default: "status_page_sla_events"
+      sync_mode:
+        description: "When to insert optional Supabase rows: degraded-only or always"
+        required: false
+        default: "degraded-only"
+      include_resolved:
+        description: "Include resolved incidents in SLA metrics (true/false)"
+        required: false
+        default: "true"
+      max_incidents:
+        description: "Maximum incidents to inspect per status page (1-100)"
+        required: false
+        default: "20"
+      fail_on_degraded:
+        description: "Fail the workflow if any vendor reports degraded components, active incidents, or minor/major/critical status (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  status-page-sla-supabase-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check vendor SLA status and sync optional Supabase PostgREST rows
+        id: sla_supabase
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_TABLE: ${{ github.event.inputs.supabase_table || vars.SUPABASE_TABLE || 'status_page_sla_events' }}
+          STATUS_URLS_JSON: ${{ github.event.inputs.status_urls_json }}
+          SYNC_MODE: ${{ github.event.inputs.sync_mode || 'degraded-only' }}
+          INCLUDE_RESOLVED: ${{ github.event.inputs.include_resolved || 'true' }}
+          MAX_INCIDENTS: ${{ github.event.inputs.max_incidents || '20' }}
+          FAIL_ON_DEGRADED: ${{ github.event.inputs.fail_on_degraded || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function formatVendorDetail(degradedComps, incidents) {
+              const parts = [];
+              for (const comp of degradedComps.slice(0, 15)) {
+                parts.push(`Component ${comp.name || "component"}: ${comp.status}`);
+              }
+              for (const inc of incidents.filter((i) => i && i.status !== "resolved").slice(0, 5)) {
+                parts.push(`Incident: ${inc.name || inc.title || "incident"} (${inc.impact || inc.status || "active"})`);
+              }
+              return parts.join("\n") || "All components operational";
+            }
+
+            function buildSummary(items) {
+              const degradedStatuses = new Set(["degraded_performance", "partial_outage", "major_outage"]);
+              const degradedIndicators = new Set(["minor", "major", "critical"]);
+
+              const lines = [
+                "## Status Page SLA Supabase PostgREST Sync",
+                "",
+                `Checked ${items.length} status page(s) via \`status-page-sla-monitor\` (\`memory=256\`).`,
+                "",
+                "| Vendor | Overall Status | Active Incidents | Degraded Components | MTTR (min) | Status |",
+                "|---|---|---:|---:|---:|---|",
+              ];
+
+              let anyDegraded = false;
+              let degradedCount = 0;
+              let totalActiveIncidents = 0;
+              let totalDegradedComponents = 0;
+              const detailLines = [];
+              const rowsToSync = [];
+              const detectedAt = new Date().toISOString();
+
+              for (const item of items) {
+                const name = item.pageName || item.sourceUrl || "unknown";
+                const indicator = item.overallIndicator || "unknown";
+                const sla = item.slaMetrics || {};
+                const active = typeof sla.activeIncidents === "number" ? sla.activeIncidents : 0;
+                const mttr = typeof sla.mttrMinutes === "number" ? sla.mttrMinutes : null;
+                const mttrLabel = mttr !== null ? String(mttr) : "n/a";
+                const components = Array.isArray(item.components) ? item.components : [];
+                const degradedComps = components.filter((c) => c && degradedStatuses.has(c.status));
+                const incidents = Array.isArray(item.incidents) ? item.incidents : [];
+
+                totalActiveIncidents += active;
+                totalDegradedComponents += degradedComps.length;
+
+                const isDegraded =
+                  degradedIndicators.has(indicator) ||
+                  active > 0 ||
+                  degradedComps.length > 0;
+
+                if (isDegraded) {
+                  anyDegraded = true;
+                  degradedCount += 1;
+                }
+
+                lines.push(
+                  `| ${name} | ${indicator} | ${active} | ${degradedComps.length} | ${mttrLabel} | ${isDegraded ? "DEGRADED" : "operational"} |`
+                );
+
+                rowsToSync.push({
+                  vendor: name,
+                  source_url: item.sourceUrl || "",
+                  overall_indicator: indicator,
+                  active_incidents: active,
+                  degraded_components: degradedComps.length,
+                  mttr_minutes: mttr,
+                  is_degraded: isDegraded,
+                  degraded_list: degradedComps.slice(0, 20).map((c) => ({ name: c.name || "component", status: c.status })),
+                  active_incident_list: incidents
+                    .filter((i) => i && i.status !== "resolved")
+                    .slice(0, 10)
+                    .map((i) => ({ name: i.name || i.title || "incident", impact: i.impact || i.status || "active" })),
+                  summary: formatVendorDetail(degradedComps, incidents),
+                  repository: process.env.GITHUB_REPOSITORY || "",
+                  ref: process.env.GITHUB_REF_NAME || "",
+                  detected_at: detectedAt,
+                });
+
+                if (isDegraded) {
+                  detailLines.push(`### ${name} (${indicator})`);
+                  for (const comp of degradedComps.slice(0, 15)) {
+                    detailLines.push(`- Component \`${comp.name || "component"}\`: ${comp.status}`);
+                  }
+                  for (const inc of incidents.filter((i) => i && i.status !== "resolved").slice(0, 5)) {
+                    detailLines.push(`- Active incident: ${inc.name || inc.title || "incident"} (${inc.impact || inc.status || "active"})`);
+                  }
+                  detailLines.push("");
+                }
+              }
+
+              if (detailLines.length > 0) {
+                lines.push("", ...detailLines);
+              }
+
+              return {
+                summary: lines.join("\n"),
+                anyDegraded,
+                degradedCount,
+                totalActiveIncidents,
+                totalDegradedComponents,
+                targetCount: items.length,
+                rowsToSync,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const statusUrls = parseJsonEnv(process.env.STATUS_URLS_JSON, [
+                "https://www.githubstatus.com/api/v2/summary.json",
+              ]);
+              if (!Array.isArray(statusUrls) || statusUrls.length === 0) {
+                throw new Error("status_urls_json must be a non-empty JSON array.");
+              }
+
+              const maxIncidents = Math.max(1, Math.min(100, Number.parseInt(process.env.MAX_INCIDENTS || "20", 10) || 20));
+              const includeResolved = (process.env.INCLUDE_RESOLVED || "true") !== "false";
+              const syncMode = (process.env.SYNC_MODE || "degraded-only").trim().toLowerCase();
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  statusUrls,
+                  computeDiff: true,
+                  includeResolved,
+                  snapshotStoreKey: "github-actions-status-supabase",
+                  maxIncidents,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`status-page-sla-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const items = Array.isArray(raw) ? raw : [];
+              const result = buildSummary(items);
+
+              console.log(result.summary);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary + "\n");
+              }
+
+              let supabaseSynced = false;
+              let supabaseRowsInserted = 0;
+              const supabaseUrl = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+              const supabaseServiceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+              const supabaseTable = (process.env.SUPABASE_TABLE || "status_page_sla_events").trim() || "status_page_sla_events";
+              const rows = syncMode === "always"
+                ? result.rowsToSync
+                : result.rowsToSync.filter((r) => r.is_degraded);
+
+              if (supabaseUrl && supabaseServiceRoleKey && rows.length > 0) {
+                const postgrestUrl = `${supabaseUrl}/rest/v1/${encodeURIComponent(supabaseTable)}`;
+                const sbRes = await fetch(postgrestUrl, {
+                  method: "POST",
+                  headers: {
+                    apikey: supabaseServiceRoleKey,
+                    Authorization: `Bearer ${supabaseServiceRoleKey}`,
+                    "Content-Type": "application/json",
+                    Prefer: "return=representation",
+                  },
+                  body: JSON.stringify(rows),
+                });
+                if (!sbRes.ok) {
+                  throw new Error(`Supabase PostgREST API failed: HTTP ${sbRes.status} ${await sbRes.text()}`);
+                }
+                supabaseSynced = true;
+                supabaseRowsInserted = rows.length;
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(
+                  process.env.GITHUB_OUTPUT,
+                  [
+                    `any_degraded=${result.anyDegraded}`,
+                    `degraded_count=${result.degradedCount}`,
+                    `active_incidents=${result.totalActiveIncidents}`,
+                    `degraded_components=${result.totalDegradedComponents}`,
+                    `target_count=${result.targetCount}`,
+                    `supabase_synced=${supabaseSynced}`,
+                    `supabase_rows_inserted=${supabaseRowsInserted}`,
+                  ].join("\n") + "\n"
+                );
+              }
+
+              const failOnDegraded = (process.env.FAIL_ON_DEGRADED || "false").trim().toLowerCase();
+              if (result.anyDegraded && failOnDegraded === "true") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

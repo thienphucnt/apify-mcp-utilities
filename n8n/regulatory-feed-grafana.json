@@ -1,0 +1,176 @@
+{
+  "name": "Regulatory Feed & SEC EDGAR Diff to Grafana Annotation",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-regulatory-grafana-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Regulatory Feed & SEC EDGAR Diff to Grafana Annotation\nPolls public Federal Register rules/notices and SEC EDGAR filings (`10-K`, `10-Q`, `8-K`) once every 24 hours against a persistent Apify Key-Value Store snapshot, then posts a Grafana Annotation (`/api/annotations`) when new alerts appear.\n\n1. Set environment variables `APIFY_TOKEN`, `GRAFANA_URL`, `GRAFANA_API_TOKEN`, and optional `GRAFANA_DASHBOARD_UID`.\n2. Replace `agencies`, `ciks`, and `secUserAgent` in **Poll Regulatory Feeds (Apify)** with your own targets and contact email."
+      }
+    },
+    {
+      "id": "sticky-regulatory-grafana-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `Authorization: Bearer {{ $env.GRAFANA_API_TOKEN }}` for Grafana Annotations API (`{{ $env.GRAFANA_URL }}/api/annotations`) with no secrets hardcoded.\n- **Memory:** Pinned to `memory=256` (0.25 CU) for fast, low-cost runs.\n- **Filtering:** Triggers only when `diff.hasChanges` is true or `diff.newAlerts.length > 0`.\n- **Docs:** https://apify.com/thienphucnt/regulatory-feed-structurer"
+      }
+    },
+    {
+      "id": "schedule-regulatory-grafana-trigger-1",
+      "name": "Daily Regulatory Feed Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-regulatory-grafana-run-1",
+      "name": "Poll Regulatory Feeds (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"source\": \"auto\",\n  \"agencies\": [\"securities-and-exchange-commission\"],\n  \"ciks\": [\"0000320193\"],\n  \"forms\": [\"10-K\", \"10-Q\", \"8-K\"],\n  \"secUserAgent\": \"ComplianceGrafanaBot/1.0 (compliance@example.com)\",\n  \"maxItems\": 20,\n  \"snapshotKey\": \"regulatory-grafana-snapshots\"\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-regulatory-grafana-signal-1",
+      "name": "IF New Regulatory Alerts",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-regulatory-grafana-signal",
+              "leftValue": "={{ Boolean(($json.diff && $json.diff.hasChanges) || ($json.diff && Array.isArray($json.diff.newAlerts) && $json.diff.newAlerts.length > 0)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "grafana-regulatory-annotation-1",
+      "name": "Create Grafana Annotation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.GRAFANA_URL || '').replace(/\\/+$/, '') + '/api/annotations' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.GRAFANA_API_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({ time: Date.now(), tags: ['source:apify', 'actor:regulatory-feed-structurer', 'regulatory-feed', 'feed:' + ($json.source || 'unknown')], text: 'Regulatory feed update (' + ($json.source || 'feed') + ' / ' + ($json.target || 'target') + '): ' + (($json.diff && Array.isArray($json.diff.newAlerts)) ? $json.diff.newAlerts.length : 0) + ' new alerts (total: ' + ($json.alertCount || 0) + ')\\nLatest: ' + (($json.diff && Array.isArray($json.diff.newAlerts) && $json.diff.newAlerts[0]) ? (($json.diff.newAlerts[0].category || 'ALERT') + ' - ' + ($json.diff.newAlerts[0].title || 'Untitled') + ' (' + ($json.diff.newAlerts[0].url || $json.sourceUrl || 'n/a') + ')') : ($json.sourceUrl || 'n/a')) }, $env.GRAFANA_DASHBOARD_UID ? { dashboardUID: $env.GRAFANA_DASHBOARD_UID } : {})) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Regulatory Feed Trigger": {
+      "main": [
+        [
+          {
+            "node": "Poll Regulatory Feeds (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Regulatory Feeds (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF New Regulatory Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF New Regulatory Alerts": {
+      "main": [
+        [
+          {
+            "node": "Create Grafana Annotation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

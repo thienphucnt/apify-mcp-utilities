@@ -1,0 +1,176 @@
+{
+  "name": "Shopify Catalog Price-Drop & App-Stack to Grafana Annotation",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-shopify-grafana-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Shopify Price-Drop & App-Stack to Grafana Annotation\nScans public Shopify storefronts once every 24 hours without headless browsers to detect discounted products, theme metadata, and installed public apps/pixels, then posts a Grafana Annotation (`/api/annotations`) when signals appear.\n\n1. Set environment variables `APIFY_TOKEN`, `GRAFANA_URL`, `GRAFANA_API_TOKEN`, and optional `GRAFANA_DASHBOARD_UID`.\n2. Replace `https://allbirds.com` in **Scan Public Shopify Store (Apify)** with your target stores."
+      }
+    },
+    {
+      "id": "sticky-shopify-grafana-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `Authorization: Bearer {{ $env.GRAFANA_API_TOKEN }}` for Grafana Annotations API (`{{ $env.GRAFANA_URL }}/api/annotations`) with no secrets hardcoded.\n- **Memory:** Pinned to `memory=256` (0.25 CU) for fast, low-cost runs.\n- **Filtering:** Triggers on `store-summary` records with discounts/apps or `product` records with `discountPercent > 0`.\n- **Docs:** https://apify.com/thienphucnt/shopify-catalog-techstack-mcp"
+      }
+    },
+    {
+      "id": "schedule-shopify-grafana-trigger-1",
+      "name": "Daily Storefront Scan Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-shopify-grafana-run-1",
+      "name": "Scan Public Shopify Store (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~shopify-catalog-techstack-mcp/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"storeUrls\": [\n    \"https://allbirds.com\"\n  ],\n  \"maxProductsPerStore\": 50,\n  \"includeTechStack\": true,\n  \"includeCollections\": true,\n  \"requestDelayMs\": 250\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-shopify-grafana-signal-1",
+      "name": "IF Discount or App-Stack Signal",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-shopify-grafana-signal",
+              "leftValue": "={{ Boolean(($json.recordType === 'store-summary' && ($json.discountedCount > 0 || (Array.isArray($json.detectedApps) && $json.detectedApps.length > 0))) || ($json.recordType === 'product' && $json.discountPercent > 0)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "grafana-shopify-annotation-1",
+      "name": "Create Grafana Annotation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.GRAFANA_URL || '').replace(/\\/+$/, '') + '/api/annotations' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.GRAFANA_API_TOKEN }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({ time: Date.now(), tags: ['source:apify', 'actor:shopify-catalog-techstack-mcp', 'shopify-catalog', 'record:' + ($json.recordType || 'unknown')], text: $json.recordType === 'store-summary' ? ('Shopify catalog signal: ' + ($json.storeName || $json.storeUrl || 'Store') + ' (discounted: ' + ($json.discountedCount || 0) + ', avg ' + ($json.avgDiscountPercent || 0) + '%, apps: ' + (Array.isArray($json.detectedApps) ? $json.detectedApps.length : 0) + ')\\nStore URL: ' + ($json.storeUrl || 'n/a') + '\\nTheme: ' + ($json.themeName || 'unknown') + '\\nApps: ' + ((Array.isArray($json.detectedApps) && $json.detectedApps.length > 0) ? $json.detectedApps.join(', ') : 'none')) : ('Shopify price drop: ' + ($json.title || 'Product') + ' (' + ($json.discountPercent || 0) + '% off at ' + ($json.storeUrl || 'store') + ')\\nPrice: ' + ($json.minPrice || 'n/a') + ' (compare at ' + ($json.compareAtMaxPrice || 'n/a') + ')\\nURL: ' + ($json.url || 'n/a')) }, $env.GRAFANA_DASHBOARD_UID ? { dashboardUID: $env.GRAFANA_DASHBOARD_UID } : {})) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Storefront Scan Trigger": {
+      "main": [
+        [
+          {
+            "node": "Scan Public Shopify Store (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan Public Shopify Store (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Discount or App-Stack Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Discount or App-Stack Signal": {
+      "main": [
+        [
+          {
+            "node": "Create Grafana Annotation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

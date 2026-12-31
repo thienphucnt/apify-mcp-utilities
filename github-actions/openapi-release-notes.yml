@@ -1,0 +1,243 @@
+name: OpenAPI Release Notes Generator
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      spec_path:
+        description: "Path to OpenAPI spec in repo (used when spec_url is empty)"
+        required: false
+        default: "openapi.yaml"
+      baseline_ref:
+        description: "Git tag or ref for baseline spec (defaults to previous tag or HEAD~1)"
+        required: false
+        default: ""
+      spec_url:
+        description: "Optional public target OpenAPI spec URL"
+        required: false
+        default: ""
+      baseline_spec_url:
+        description: "Optional public baseline OpenAPI spec URL"
+        required: false
+        default: ""
+      include_schemas:
+        description: "Include component schema diffs (true/false)"
+        required: false
+        default: "true"
+      append_to_release:
+        description: "Append generated API changelog to GitHub Release body (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+jobs:
+  openapi-release-notes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Generate OpenAPI release notes via Apify
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SPEC_PATH: ${{ github.event.inputs.spec_path }}
+          BASELINE_REF: ${{ github.event.inputs.baseline_ref }}
+          SPEC_URL: ${{ github.event.inputs.spec_url }}
+          BASELINE_SPEC_URL: ${{ github.event.inputs.baseline_spec_url }}
+          INCLUDE_SCHEMAS: ${{ github.event.inputs.include_schemas }}
+          APPEND_TO_RELEASE: ${{ github.event.inputs.append_to_release }}
+          RELEASE_ID: ${{ github.event.release.id }}
+          REPO: ${{ github.repository }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const { execFileSync } = require("node:child_process");
+
+            function resolveSpecCandidate(explicitPath) {
+              if (explicitPath && fs.existsSync(explicitPath)) return explicitPath;
+              return ["openapi.json", "openapi.yaml", "openapi.yml"].find((f) => fs.existsSync(f)) || null;
+            }
+
+            function resolveBaselineRef(explicitRef) {
+              if (explicitRef && explicitRef.trim()) return explicitRef.trim();
+              try {
+                const prevTag = execFileSync("git", ["describe", "--tags", "--abbrev=0", "HEAD^"], {
+                  encoding: "utf8",
+                  stdio: ["ignore", "pipe", "ignore"],
+                }).trim();
+                if (prevTag) return prevTag;
+              } catch {
+                // Fall back to HEAD~1 when no prior tag exists.
+              }
+              return "HEAD~1";
+            }
+
+            function formatChange(item) {
+              if (typeof item === "string") return item;
+              const prefix = [item.type, item.method, item.path].filter(Boolean).join(" ");
+              const detail = item.detail || item.message || "";
+              return `${prefix}${detail ? " - " + detail : ""}`.trim();
+            }
+
+            function buildReleaseNotes(first) {
+              const summary = first && first.summary ? first.summary : {};
+              const diff = first && first.diff ? first.diff : null;
+              const title = summary.title || "API";
+              const currentVersion = (diff && diff.currentVersion) || summary.version || "n/a";
+              const baselineVersion = (diff && diff.baselineVersion) || "n/a";
+              const endpoints = summary.totalEndpoints ?? summary.endpointCount ?? "n/a";
+
+              const lines = [
+                `## API Changelog: ${title} (${baselineVersion} -> ${currentVersion})`,
+                "",
+                `- **Total endpoints:** ${endpoints}`,
+              ];
+
+              if (!diff) {
+                lines.push("- **Status:** No baseline spec found for comparison.");
+                return lines.join("\n");
+              }
+
+              const breaking = Array.isArray(diff.breakingChanges) ? diff.breakingChanges : [];
+              const nonBreaking = Array.isArray(diff.nonBreakingChanges) ? diff.nonBreakingChanges : [];
+
+              lines.push(`- **Breaking changes:** ${diff.breakingCount ?? breaking.length}`);
+              lines.push(`- **Non-breaking changes:** ${diff.nonBreakingCount ?? nonBreaking.length}`);
+              lines.push("");
+
+              if (breaking.length > 0) {
+                lines.push("### Breaking Changes", "");
+                for (const item of breaking.slice(0, 50)) {
+                  lines.push(`- \`${formatChange(item)}\``);
+                }
+                if (breaking.length > 50) {
+                  lines.push(`- ...and ${breaking.length - 50} more breaking changes.`);
+                }
+                lines.push("");
+              }
+
+              if (nonBreaking.length > 0) {
+                lines.push("### New & Non-Breaking Changes", "");
+                for (const item of nonBreaking.slice(0, 50)) {
+                  lines.push(`- \`${formatChange(item)}\``);
+                }
+                if (nonBreaking.length > 50) {
+                  lines.push(`- ...and ${nonBreaking.length - 50} more non-breaking changes.`);
+                }
+                lines.push("");
+              }
+
+              if (breaking.length === 0 && nonBreaking.length === 0) {
+                lines.push("No OpenAPI contract changes detected since the baseline release.");
+              }
+
+              return lines.join("\n");
+            }
+
+            async function appendToReleaseBody(markdown) {
+              const releaseId = process.env.RELEASE_ID;
+              const repo = process.env.REPO;
+              const ghToken = process.env.GITHUB_TOKEN;
+              if (!releaseId || !repo || !ghToken) return;
+
+              const headers = {
+                Authorization: "Bearer " + ghToken,
+                Accept: "application/vnd.github+json",
+                "User-Agent": "apify-openapi-release-notes",
+                "Content-Type": "application/json",
+              };
+
+              const releaseUrl = `https://api.github.com/repos/${repo}/releases/${releaseId}`;
+              const getRes = await fetch(releaseUrl, { headers });
+              if (!getRes.ok) {
+                throw new Error(`Failed to read GitHub release: HTTP ${getRes.status}`);
+              }
+              const rel = await getRes.json();
+              const existingBody = typeof rel.body === "string" ? rel.body.trim() : "";
+              const nextBody = existingBody ? `${existingBody}\n\n---\n\n${markdown}` : markdown;
+
+              const patchRes = await fetch(releaseUrl, {
+                method: "PATCH",
+                headers,
+                body: JSON.stringify({ body: nextBody }),
+              });
+              if (!patchRes.ok) {
+                throw new Error(`Failed to update GitHub release: HTTP ${patchRes.status}`);
+              }
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const includeSchemas = (process.env.INCLUDE_SCHEMAS || "true").trim() !== "false";
+              const payload = { includeSchemas };
+
+              if (process.env.SPEC_URL && process.env.BASELINE_SPEC_URL) {
+                payload.specUrl = process.env.SPEC_URL.trim();
+                payload.baselineSpecUrl = process.env.BASELINE_SPEC_URL.trim();
+              } else {
+                const candidate = resolveSpecCandidate(process.env.SPEC_PATH);
+                if (!candidate) {
+                  throw new Error("No OpenAPI spec file found and no spec_url input provided.");
+                }
+                payload.specContent = fs.readFileSync(candidate, "utf8");
+                const baseRef = resolveBaselineRef(process.env.BASELINE_REF);
+                try {
+                  payload.baselineSpecContent = execFileSync("git", ["show", `${baseRef}:${candidate}`], {
+                    encoding: "utf8",
+                    stdio: ["ignore", "pipe", "ignore"],
+                  });
+                } catch {
+                  console.log(`Baseline ${baseRef}:${candidate} not found; summarizing current spec only.`);
+                }
+              }
+
+              const url = "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(url, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "Authorization": "Bearer " + token,
+                },
+                body: JSON.stringify(payload),
+              });
+              if (!res.ok) {
+                throw new Error(`openapi-docs-diff-mcp failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const items = await res.json();
+              const first = Array.isArray(items) ? items[0] : null;
+              const markdown = buildReleaseNotes(first);
+
+              fs.writeFileSync("openapi-release-notes.md", markdown + "\n", "utf8");
+              console.log(markdown);
+
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown + "\n");
+              }
+
+              if ((process.env.APPEND_TO_RELEASE || "false").trim() === "true") {
+                await appendToReleaseBody(markdown);
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

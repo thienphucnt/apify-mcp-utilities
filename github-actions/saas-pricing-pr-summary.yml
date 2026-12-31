@@ -1,0 +1,219 @@
+name: SaaS Pricing & Changelog PR Summary
+# PR summary table and comment upsert via saas-pricing-changelog-monitor (memory=256, Authorization: Bearer header auth)
+
+on:
+  pull_request:
+    paths:
+      - "pricing-targets.json"
+      - ".github/pricing-targets.json"
+      - "saas-targets.json"
+  workflow_dispatch:
+    inputs:
+      targets_json:
+        description: "JSON array of public SaaS targets ({domain, pricingUrl, changelogUrl})"
+        required: false
+        default: ""
+      snapshot_store_key:
+        description: "Apify Key-Value Store record key for baseline snapshots"
+        required: false
+        default: "saas-pricing-changelog-snapshots"
+      comment_mode:
+        description: "When to upsert PR comment (always or changes-only)"
+        required: false
+        default: "always"
+      fail_on_changes:
+        description: "Fail workflow when pricing or changelog changes are detected (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  saas-pricing-pr-summary:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run SaaS pricing monitor and summarize PR
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          TARGETS_JSON: ${{ github.event.inputs.targets_json }}
+          SNAPSHOT_STORE_KEY: ${{ github.event.inputs.snapshot_store_key || 'saas-pricing-changelog-snapshots' }}
+          COMMENT_MODE: ${{ github.event.inputs.comment_mode || 'always' }}
+          FAIL_ON_CHANGES: ${{ github.event.inputs.fail_on_changes || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            const MARKER = "<!-- apify-saas-pricing-pr-summary -->";
+
+            function loadTargets() {
+              const raw = (process.env.TARGETS_JSON || "").trim();
+              if (raw) {
+                return JSON.parse(raw);
+              }
+              for (const candidate of ["pricing-targets.json", ".github/pricing-targets.json", "saas-targets.json"]) {
+                if (fs.existsSync(candidate)) {
+                  return JSON.parse(fs.readFileSync(candidate, "utf8"));
+                }
+              }
+              return [
+                {
+                  domain: "linear.app",
+                  pricingUrl: "https://linear.app/pricing",
+                  changelogUrl: "https://linear.app/changelog",
+                },
+              ];
+            }
+
+            function buildSummary(items) {
+              const rows = Array.isArray(items) ? items : [];
+              let anyChanged = false;
+
+              const lines = [
+                MARKER,
+                "## SaaS Pricing & Changelog PR Summary",
+                "",
+                "| Target | Pricing Tiers | Changelog Entries | Status |",
+                "|---|---:|---:|---|",
+              ];
+
+              const details = [];
+
+              for (const item of rows) {
+                const domain = item.domain || item.pricingUrl || "unknown";
+                const tiers = Array.isArray(item.pricingTiers) ? item.pricingTiers.length : 0;
+                const entries = Array.isArray(item.changelogEntries) ? item.changelogEntries.length : 0;
+                const diff = item.diff || null;
+                const changed = Boolean(diff && (diff.hasChanged || diff.hasChanges));
+                if (changed) anyChanged = true;
+
+                lines.push(`| ${domain} | ${tiers} | ${entries} | ${changed ? "CHANGED" : "NO_CHANGES"} |`);
+
+                if (changed && diff) {
+                  details.push("", `### ${domain}`);
+                  if (Array.isArray(diff.addedTiers) && diff.addedTiers.length > 0) {
+                    details.push(`- **Added tiers:** ${diff.addedTiers.join(", ")}`);
+                  }
+                  if (Array.isArray(diff.removedTiers) && diff.removedTiers.length > 0) {
+                    details.push(`- **Removed tiers:** ${diff.removedTiers.join(", ")}`);
+                  }
+                  if (Array.isArray(diff.priceChanges) && diff.priceChanges.length > 0) {
+                    for (const pc of diff.priceChanges.slice(0, 10)) {
+                      details.push(`- **Price change (${pc.planName} ${pc.field}):** ${pc.previousValue} -> ${pc.currentValue}`);
+                    }
+                  }
+                  if (Array.isArray(diff.newChangelogEntries) && diff.newChangelogEntries.length > 0) {
+                    details.push(`- **New changelog entries (${diff.newChangelogEntries.length}):**`);
+                    for (const entry of diff.newChangelogEntries.slice(0, 5)) {
+                      details.push(`  - ${entry.title}${entry.publishedAt ? ` (${entry.publishedAt})` : ""}`);
+                    }
+                  }
+                }
+              }
+
+              return { body: lines.concat(details).join("\n"), anyChanged };
+            }
+
+            async function upsertPrComment(body) {
+              const pr = process.env.PR_NUMBER;
+              const repo = process.env.GITHUB_REPOSITORY;
+              const ghToken = process.env.GITHUB_TOKEN;
+              if (!pr || !repo || !ghToken) return;
+
+              const headers = {
+                Authorization: `Bearer ${ghToken}`,
+                Accept: "application/vnd.github+json",
+                "User-Agent": "apify-saas-pricing-pr-summary",
+                "Content-Type": "application/json",
+              };
+
+              const listUrl = `https://api.github.com/repos/${repo}/issues/${pr}/comments?per_page=100`;
+              const listRes = await fetch(listUrl, { headers });
+              if (!listRes.ok) {
+                throw new Error(`GitHub list PR comments failed: HTTP ${listRes.status}`);
+              }
+              const comments = await listRes.json();
+              const existing = Array.isArray(comments)
+                ? comments.find((c) => typeof c.body === "string" && c.body.includes(MARKER))
+                : null;
+
+              const targetUrl = existing
+                ? `https://api.github.com/repos/${repo}/issues/comments/${existing.id}`
+                : `https://api.github.com/repos/${repo}/issues/${pr}/comments`;
+              const method = existing ? "PATCH" : "POST";
+
+              const writeRes = await fetch(targetUrl, {
+                method,
+                headers,
+                body: JSON.stringify({ body }),
+              });
+              if (!writeRes.ok) {
+                throw new Error(`GitHub PR comment upsert failed: HTTP ${writeRes.status}`);
+              }
+              console.log(existing ? `Updated PR comment #${existing.id}` : "Created PR comment");
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const targets = loadTargets();
+              const snapshotStoreKey = process.env.SNAPSHOT_STORE_KEY || "saas-pricing-changelog-snapshots";
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256";
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  targets,
+                  snapshotStoreKey,
+                  computeDiff: true,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`saas-pricing-changelog-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const items = await res.json();
+              const { body, anyChanged } = buildSummary(items);
+
+              console.log(body);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, body + "\n");
+              }
+
+              const commentMode = (process.env.COMMENT_MODE || "always").toLowerCase();
+              if (commentMode === "always" || anyChanged) {
+                await upsertPrComment(body);
+              } else {
+                console.log("No pricing or changelog changes detected; skipping PR comment.");
+              }
+
+              if (anyChanged && process.env.FAIL_ON_CHANGES === "true") {
+                console.error("SaaS pricing or changelog changes detected.");
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

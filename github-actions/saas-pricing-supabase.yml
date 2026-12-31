@@ -1,0 +1,248 @@
+name: SaaS Pricing & Changelog Supabase PostgREST Sync
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      targets_json:
+        description: "JSON array of public SaaS targets ({domain, pricingUrl, changelogUrl})"
+        required: false
+        default: '[{"domain":"linear.app","pricingUrl":"https://linear.app/pricing","changelogUrl":"https://linear.app/changelog"}]'
+      supabase_table:
+        description: "Supabase table name for SaaS pricing and changelog rows"
+        required: false
+        default: "saas_pricing_changes"
+      sync_mode:
+        description: "When to insert optional Supabase rows: changes-only or always"
+        required: false
+        default: "changes-only"
+      max_entries_per_changelog:
+        description: "Maximum changelog entries to extract per target (1-100)"
+        required: false
+        default: "10"
+      fail_on_changes:
+        description: "Fail the workflow if pricing or changelog changes are detected (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  pricing-supabase-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch SaaS pricing diffs and sync optional Supabase PostgREST rows
+        id: pricing_supabase
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_TABLE: ${{ github.event.inputs.supabase_table || vars.SUPABASE_TABLE || 'saas_pricing_changes' }}
+          TARGETS_JSON: ${{ github.event.inputs.targets_json }}
+          SYNC_MODE: ${{ github.event.inputs.sync_mode || 'changes-only' }}
+          MAX_ENTRIES: ${{ github.event.inputs.max_entries_per_changelog || '10' }}
+          FAIL_ON_CHANGES: ${{ github.event.inputs.fail_on_changes || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function buildSummary(items) {
+              const lines = [
+                "## SaaS Pricing & Changelog Supabase PostgREST Sync",
+                "",
+                `Checked ${items.length} target(s) via \`saas-pricing-changelog-monitor\` (\`memory=256\`).`,
+                "",
+                "| Domain | Tiers | Changelog Entries | Status |",
+                "|---|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              let changedCount = 0;
+              const changedDomains = [];
+              const detailLines = [];
+              const rowsToSync = [];
+
+              for (const item of items) {
+                const domain = item.domain || item.pricingUrl || "unknown";
+                const tiers = Array.isArray(item.pricingTiers) ? item.pricingTiers : [];
+                const entries = Array.isArray(item.changelogEntries) ? item.changelogEntries : [];
+                const diff = item.diff || null;
+                const changed = Boolean(diff && (diff.hasChanged || diff.hasChanges));
+                if (changed) {
+                  anyChanged = true;
+                  changedCount += 1;
+                  changedDomains.push(domain);
+                }
+
+                lines.push(`| ${domain} | ${tiers.length} | ${entries.length} | ${changed ? "CHANGED" : "no change"} |`);
+
+                const bullets = [];
+                if (changed && diff) {
+                  detailLines.push(`### ${domain} Changes`);
+                  if (Array.isArray(diff.addedTiers) && diff.addedTiers.length > 0) {
+                    const msg = `Added tiers: ${diff.addedTiers.join(", ")}`;
+                    detailLines.push(`- ${msg}`);
+                    bullets.push(msg);
+                  }
+                  if (Array.isArray(diff.removedTiers) && diff.removedTiers.length > 0) {
+                    const msg = `Removed tiers: ${diff.removedTiers.join(", ")}`;
+                    detailLines.push(`- ${msg}`);
+                    bullets.push(msg);
+                  }
+                  if (Array.isArray(diff.priceChanges) && diff.priceChanges.length > 0) {
+                    for (const pc of diff.priceChanges.slice(0, 10)) {
+                      const msg = `Price change (${pc.planName} ${pc.field}): ${pc.previousValue} -> ${pc.currentValue}`;
+                      detailLines.push(`- ${msg}`);
+                      bullets.push(msg);
+                    }
+                  }
+                  if (Array.isArray(diff.newChangelogEntries) && diff.newChangelogEntries.length > 0) {
+                    for (const entry of diff.newChangelogEntries.slice(0, 5)) {
+                      const msg = `New changelog: ${entry.title}${entry.publishedAt ? ` (${entry.publishedAt})` : ""}`;
+                      detailLines.push(`- ${msg}`);
+                      bullets.push(msg);
+                    }
+                  }
+                  detailLines.push("");
+                }
+
+                rowsToSync.push({
+                  domain,
+                  pricing_url: item.pricingUrl || "",
+                  changelog_url: item.changelogUrl || "",
+                  tier_count: tiers.length,
+                  changelog_count: entries.length,
+                  has_changed: changed,
+                  price_changes: diff && Array.isArray(diff.priceChanges) ? diff.priceChanges.slice(0, 20) : [],
+                  new_changelog_entries: diff && Array.isArray(diff.newChangelogEntries) ? diff.newChangelogEntries.slice(0, 20) : [],
+                  summary: bullets.join("\n") || (diff && diff.summary ? String(diff.summary) : "No changes detected"),
+                  repository: process.env.GITHUB_REPOSITORY || "",
+                  ref: process.env.GITHUB_REF_NAME || "",
+                  detected_at: new Date().toISOString(),
+                });
+              }
+
+              if (detailLines.length > 0) {
+                lines.push("", ...detailLines);
+              }
+
+              return {
+                summary: lines.join("\n"),
+                anyChanged,
+                changedCount,
+                targetCount: items.length,
+                changedDomains,
+                rowsToSync,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const targets = parseJsonEnv(process.env.TARGETS_JSON, [
+                {
+                  domain: "linear.app",
+                  pricingUrl: "https://linear.app/pricing",
+                  changelogUrl: "https://linear.app/changelog",
+                },
+              ]);
+              if (!Array.isArray(targets) || targets.length === 0) {
+                throw new Error("targets_json must be a non-empty JSON array.");
+              }
+
+              const maxEntriesPerChangelog = Math.max(1, Math.min(100, Number.parseInt(process.env.MAX_ENTRIES || "10", 10) || 10));
+              const syncMode = (process.env.SYNC_MODE || "changes-only").trim().toLowerCase();
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  targets,
+                  computeDiff: true,
+                  snapshotStoreKey: "github-actions-pricing-supabase",
+                  maxEntriesPerChangelog,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`saas-pricing-changelog-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const items = Array.isArray(raw) ? raw : [];
+              const result = buildSummary(items);
+
+              console.log(result.summary);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary + "\n");
+              }
+
+              let supabaseSynced = false;
+              const supabaseUrl = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+              const supabaseServiceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+              const supabaseTable = (process.env.SUPABASE_TABLE || "saas_pricing_changes").trim() || "saas_pricing_changes";
+              const rows = syncMode === "always"
+                ? result.rowsToSync
+                : result.rowsToSync.filter((r) => r.has_changed);
+
+              if (supabaseUrl && supabaseServiceRoleKey && rows.length > 0) {
+                const postgrestUrl = `${supabaseUrl}/rest/v1/${encodeURIComponent(supabaseTable)}`;
+                const sbRes = await fetch(postgrestUrl, {
+                  method: "POST",
+                  headers: {
+                    apikey: supabaseServiceRoleKey,
+                    Authorization: `Bearer ${supabaseServiceRoleKey}`,
+                    "Content-Type": "application/json",
+                    Prefer: "return=representation",
+                  },
+                  body: JSON.stringify(rows),
+                });
+                if (!sbRes.ok) {
+                  throw new Error(`Supabase PostgREST API failed: HTTP ${sbRes.status} ${await sbRes.text()}`);
+                }
+                supabaseSynced = true;
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(
+                  process.env.GITHUB_OUTPUT,
+                  [
+                    `any_changed=${result.anyChanged}`,
+                    `changed_count=${result.changedCount}`,
+                    `target_count=${result.targetCount}`,
+                    `supabase_synced=${supabaseSynced}`,
+                  ].join("\n") + "\n"
+                );
+              }
+
+              const failOnChanges = (process.env.FAIL_ON_CHANGES || "false").trim().toLowerCase();
+              if (result.anyChanged && failOnChanges === "true") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

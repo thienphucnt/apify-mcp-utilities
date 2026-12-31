@@ -1,0 +1,257 @@
+name: SaaS Pricing & Changelog Opsgenie Alert
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      targets_json:
+        description: "JSON array of public SaaS targets ({domain, pricingUrl, changelogUrl})"
+        required: false
+        default: '[{"domain":"linear.app","pricingUrl":"https://linear.app/pricing","changelogUrl":"https://linear.app/changelog"}]'
+      alert_mode:
+        description: "When to create optional Opsgenie alert: changes-only or always"
+        required: false
+        default: "changes-only"
+      priority:
+        description: "Opsgenie alert priority: P1, P2, P3, P4, or P5"
+        required: false
+        default: "P3"
+      max_entries_per_changelog:
+        description: "Maximum changelog entries to extract per target (1-100)"
+        required: false
+        default: "10"
+      fail_on_changes:
+        description: "Fail the workflow if pricing or changelog changes are detected (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  pricing-opsgenie-alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch SaaS pricing diffs and create optional Opsgenie alert
+        id: pricing_opsgenie
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          OPSGENIE_API_KEY: ${{ secrets.OPSGENIE_API_KEY }}
+          OPSGENIE_API_URL: ${{ vars.OPSGENIE_API_URL || 'https://api.opsgenie.com/v2/alerts' }}
+          TARGETS_JSON: ${{ github.event.inputs.targets_json }}
+          ALERT_MODE: ${{ github.event.inputs.alert_mode || 'changes-only' }}
+          OPSGENIE_PRIORITY: ${{ github.event.inputs.priority || 'P3' }}
+          MAX_ENTRIES: ${{ github.event.inputs.max_entries_per_changelog || '10' }}
+          FAIL_ON_CHANGES: ${{ github.event.inputs.fail_on_changes || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function buildSummary(items) {
+              const lines = [
+                "## SaaS Pricing & Changelog Opsgenie Alert",
+                "",
+                `Checked ${items.length} target(s) via \`saas-pricing-changelog-monitor\` (\`memory=256\`).`,
+                "",
+                "| Domain | Tiers | Changelog Entries | Status |",
+                "|---|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              let changedCount = 0;
+              const changedDomains = [];
+              const detailLines = [];
+              const alertBullets = [];
+
+              for (const item of items) {
+                const domain = item.domain || item.pricingUrl || "unknown";
+                const tiers = Array.isArray(item.pricingTiers) ? item.pricingTiers.length : 0;
+                const entries = Array.isArray(item.changelogEntries) ? item.changelogEntries.length : 0;
+                const diff = item.diff || null;
+                const changed = Boolean(diff && diff.hasChanged);
+                if (changed) {
+                  anyChanged = true;
+                  changedCount += 1;
+                  changedDomains.push(domain);
+                }
+
+                lines.push(`| ${domain} | ${tiers} | ${entries} | ${changed ? "CHANGED" : "no change"} |`);
+
+                if (changed && diff) {
+                  detailLines.push(`### ${domain} Changes`);
+                  if (Array.isArray(diff.addedTiers) && diff.addedTiers.length > 0) {
+                    const msg = `Added tiers: ${diff.addedTiers.join(", ")}`;
+                    detailLines.push(`- ${msg}`);
+                    alertBullets.push(`- ${domain}: ${msg}`);
+                  }
+                  if (Array.isArray(diff.removedTiers) && diff.removedTiers.length > 0) {
+                    const msg = `Removed tiers: ${diff.removedTiers.join(", ")}`;
+                    detailLines.push(`- ${msg}`);
+                    alertBullets.push(`- ${domain}: ${msg}`);
+                  }
+                  if (Array.isArray(diff.priceChanges) && diff.priceChanges.length > 0) {
+                    for (const pc of diff.priceChanges.slice(0, 10)) {
+                      const msg = `Price change (${pc.planName} ${pc.field}): ${pc.previousValue} -> ${pc.currentValue}`;
+                      detailLines.push(`- ${msg}`);
+                      alertBullets.push(`- ${domain}: ${msg}`);
+                    }
+                  }
+                  if (Array.isArray(diff.newChangelogEntries) && diff.newChangelogEntries.length > 0) {
+                    for (const entry of diff.newChangelogEntries.slice(0, 5)) {
+                      const msg = `New changelog: ${entry.title}${entry.publishedAt ? ` (${entry.publishedAt})` : ""}`;
+                      detailLines.push(`- ${msg}`);
+                      alertBullets.push(`- ${domain}: ${msg}`);
+                    }
+                  }
+                  detailLines.push("");
+                }
+              }
+
+              if (detailLines.length > 0) {
+                lines.push("", ...detailLines);
+              }
+
+              return {
+                summary: lines.join("\n"),
+                anyChanged,
+                changedCount,
+                changedDomains,
+                alertBullets,
+                targetCount: items.length,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const targets = parseJsonEnv(process.env.TARGETS_JSON, [
+                {
+                  domain: "linear.app",
+                  pricingUrl: "https://linear.app/pricing",
+                  changelogUrl: "https://linear.app/changelog",
+                },
+              ]);
+              if (!Array.isArray(targets) || targets.length === 0) {
+                throw new Error("targets_json must be a non-empty JSON array.");
+              }
+
+              const maxEntriesPerChangelog = Math.max(1, Math.min(100, Number.parseInt(process.env.MAX_ENTRIES || "10", 10) || 10));
+              const alertMode = (process.env.ALERT_MODE || "changes-only").trim().toLowerCase();
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  targets,
+                  computeDiff: true,
+                  snapshotStoreKey: "github-actions-pricing-opsgenie",
+                  maxEntriesPerChangelog,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`saas-pricing-changelog-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const items = Array.isArray(raw) ? raw : [];
+              const result = buildSummary(items);
+
+              console.log(result.summary);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary + "\n");
+              }
+
+              let opsgenieAlertCreated = false;
+              const opsgenieApiKey = (process.env.OPSGENIE_API_KEY || "").trim();
+              if (opsgenieApiKey && (alertMode === "always" || result.anyChanged)) {
+                const opsgenieUrl = (process.env.OPSGENIE_API_URL || "https://api.opsgenie.com/v2/alerts").trim() || "https://api.opsgenie.com/v2/alerts";
+                const rawPriority = (process.env.OPSGENIE_PRIORITY || "P3").trim().toUpperCase();
+                const priority = /^P[1-5]$/.test(rawPriority) ? rawPriority : "P3";
+                const domainSummary = result.changedDomains.length > 0 ? result.changedDomains.join(", ") : "no diffs";
+                const slug = (result.changedDomains[0] || "all").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "all";
+                const bulletText = result.alertBullets.slice(0, 12).join("\n");
+
+                const opsgeniePayload = {
+                  message: `SaaS Pricing & Changelog Update: ${result.changedCount}/${result.targetCount} target(s) changed (${domainSummary})`,
+                  alias: `saas-pricing-changelog-${slug}`,
+                  description: [
+                    `Targets checked: ${result.targetCount} | Changed: ${result.changedCount}`,
+                    `Domains: ${domainSummary}`,
+                    `Repository: ${process.env.GITHUB_REPOSITORY || "n/a"}`,
+                    `Ref: ${process.env.GITHUB_REF_NAME || "n/a"}`,
+                    bulletText ? "\n" + bulletText : "",
+                  ].join("\n"),
+                  priority,
+                  source: process.env.GITHUB_REPOSITORY || "saas-pricing-changelog-monitor",
+                  entity: domainSummary,
+                  tags: [
+                    "source:apify",
+                    "actor:saas-pricing-changelog-monitor",
+                    "event:saas-pricing-changelog",
+                  ],
+                  details: {
+                    targetCount: String(result.targetCount),
+                    changedCount: String(result.changedCount),
+                    changedDomains: domainSummary,
+                    repository: process.env.GITHUB_REPOSITORY || "unknown",
+                  },
+                };
+
+                const ogRes = await fetch(opsgenieUrl, {
+                  method: "POST",
+                  headers: {
+                    Accept: "application/json",
+                    "Content-Type": "application/json",
+                    Authorization: `GenieKey ${opsgenieApiKey}`,
+                  },
+                  body: JSON.stringify(opsgeniePayload),
+                });
+                if (!ogRes.ok) {
+                  throw new Error(`Opsgenie Alerts API v2 failed: HTTP ${ogRes.status} ${await ogRes.text()}`);
+                }
+                opsgenieAlertCreated = true;
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(
+                  process.env.GITHUB_OUTPUT,
+                  [
+                    `any_changed=${result.anyChanged}`,
+                    `changed_count=${result.changedCount}`,
+                    `target_count=${result.targetCount}`,
+                    `opsgenie_alert_created=${opsgenieAlertCreated}`,
+                  ].join("\n") + "\n"
+                );
+              }
+
+              const failOnChanges = (process.env.FAIL_ON_CHANGES || "false").trim().toLowerCase();
+              if (result.anyChanged && failOnChanges === "true") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

@@ -1,0 +1,173 @@
+{
+  "name": "SaaS Pricing & Changelog Diff Slack Alert",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-320, 80],
+      "parameters": {
+        "width": 440,
+        "height": 520,
+        "content": "## Track SaaS pricing & changelog changes\n\n### How it works\nChecking competitor pricing pages by hand is easy to forget, and plain HTML diff tools fire constantly whenever CSS classes change. This workflow runs once a day, asks an Apify Actor to parse the actual pricing tiers and changelog entries into structured JSON, and compares them against the last saved snapshot. If nothing moved, it stays quiet. If a price, plan name, or release note changed, it sends a short summary to Slack.\n\n### Setup\n1. Add `APIFY_TOKEN` and `SLACK_WEBHOOK_URL` to your n8n environment variables (or swap in an n8n Header Auth credential for the Apify HTTP node).\n2. Open **Fetch & Diff SaaS Pricing (Apify)** and replace the `linear.app` example inside `targets` with the SaaS pages you want to watch.\n3. Run the workflow once manually to save your first baseline snapshot in Apify Key-Value Store (`diff.hasChanged` will be `false` on run #1).\n4. Turn the workflow on to run daily.\n\n### Customization tips\n- Add multiple competitors inside the `targets` array in a single run.\n- Swap the final HTTP node for the native Slack, Discord, or Microsoft Teams node if you prefer managed credentials.\n- Runs at `memory=256` (0.25 CU) to keep Apify compute costs low."
+      }
+    },
+    {
+      "id": "sticky-section-poll-1",
+      "name": "Section 1 - Poll and Diff",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 80],
+      "parameters": {
+        "color": 7,
+        "width": 520,
+        "height": 360,
+        "content": "## 1. Poll & diff pricing snapshots\nRuns every 24 hours and calls the Apify Actor at 256 MB memory. The Actor saves a normalized baseline in Key-Value Store so CSS or layout tweaks do not trigger false alerts."
+      }
+    },
+    {
+      "id": "sticky-section-alert-1",
+      "name": "Section 2 - Filter and Notify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 80],
+      "parameters": {
+        "color": 7,
+        "width": 520,
+        "height": 360,
+        "content": "## 2. Filter changes & notify Slack\nSkips quiet runs where `diff.hasChanged` is false. When a tier price, plan name, or changelog entry actually changes, posts a short summary to your Slack channel."
+      }
+    },
+    {
+      "id": "schedule-trigger-1",
+      "name": "Daily Pricing Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 260],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-run-1",
+      "name": "Fetch & Diff SaaS Pricing (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 260],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"targets\": [\n    {\n      \"domain\": \"linear.app\",\n      \"pricingUrl\": \"https://linear.app/pricing\",\n      \"changelogUrl\": \"https://linear.app/changelog\"\n    }\n  ],\n  \"snapshotStoreKey\": \"saas-pricing-changelog-snapshots\",\n  \"computeDiff\": true,\n  \"maxEntriesPerChangelog\": 20\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-diff-1",
+      "name": "IF Pricing or Changelog Changed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [800, 260],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-diff-changed",
+              "leftValue": "={{ Boolean($json.diff && $json.diff.hasChanged) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "slack-webhook-1",
+      "name": "Post Pricing Diff to Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1060, 260],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: 'SaaS pricing/changelog update for ' + $json.domain + ' | priceChanges: ' + (($json.diff && $json.diff.priceChanges) ? $json.diff.priceChanges.length : 0) + ' | newChangelogEntries: ' + (($json.diff && $json.diff.newChangelogEntries) ? $json.diff.newChangelogEntries.length : 0) }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Pricing Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch & Diff SaaS Pricing (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch & Diff SaaS Pricing (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Pricing or Changelog Changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Pricing or Changelog Changed": {
+      "main": [
+        [
+          {
+            "node": "Post Pricing Diff to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

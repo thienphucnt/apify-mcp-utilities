@@ -1,0 +1,14 @@
+{
+  "targets": [
+    {
+      "domain": "linear.app",
+      "pricingUrl": "https://linear.app/pricing",
+      "changelogUrl": "https://linear.app/changelog"
+    }
+  ],
+  "snapshotStoreKey": "saas-pricing-changelog-snapshots",
+  "computeDiff": true,
+  "maxEntriesPerChangelog": 10,
+  "requestDelayMs": 300,
+  "requestTimeoutMs": 15000
+}

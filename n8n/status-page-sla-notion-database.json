@@ -1,0 +1,176 @@
+{
+  "name": "Vendor Status Page & SLA Diff to Notion Database",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-status-notion-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Vendor Status Page & SLA Diff to Notion Database\nMonitors public vendor status pages (Statuspage.io, Instatus, RSS/Atom) every 15 minutes against an Apify Key-Value Store snapshot and creates a Notion database page when incidents or status changes are detected.\n\n1. Set environment variables `APIFY_TOKEN`, `NOTION_TOKEN`, and `NOTION_DATABASE_ID`.\n2. Share your Notion database with your internal integration and ensure columns `Name` (Title), `Vendor` (Text), `Status` (Text), and `Incidents` (Number) exist.\n3. Edit `statusUrls` in **Fetch & Diff Vendor Status (Apify)** with your critical SaaS vendors and run once manually to seed the baseline."
+      }
+    },
+    {
+      "id": "sticky-status-notion-setup-1",
+      "name": "Setup & Filtering Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` and `Authorization: Bearer {{ $env.NOTION_TOKEN }}` with `Notion-Version: 2022-06-28` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers only when `diff.hasChanges` is true, `overallIndicator !== 'none'`, or active incidents are present.\n- **Docs:** https://apify.com/thienphucnt/status-page-sla-monitor"
+      }
+    },
+    {
+      "id": "schedule-status-notion-trigger-1",
+      "name": "Vendor Status Check Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-status-notion-run-1",
+      "name": "Fetch & Diff Vendor Status (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"statusUrls\": [\n    \"https://www.githubstatus.com/api/v2/summary.json\"\n  ],\n  \"snapshotStoreKey\": \"STATUS_SNAPSHOTS\",\n  \"includeResolved\": false,\n  \"maxIncidents\": 20,\n  \"computeDiff\": true\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-status-notion-signal-1",
+      "name": "IF Status Changed or Degraded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-status-notion-alert",
+              "leftValue": "={{ Boolean(($json.diff && $json.diff.hasChanges) || ($json.overallIndicator && $json.overallIndicator !== 'none') || (Array.isArray($json.incidents) && $json.incidents.length > 0)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "notion-status-page-1",
+      "name": "Create Notion Database Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.notion.com/v1/pages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.NOTION_TOKEN }}"
+            },
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ parent: { database_id: $env.NOTION_DATABASE_ID }, properties: { Name: { title: [{ text: { content: 'Vendor status alert: ' + ($json.pageName || 'unknown') + ' (' + ($json.overallIndicator || 'unknown') + ')' } }] }, Vendor: { rich_text: [{ text: { content: String($json.pageName || $json.sourceUrl || 'unknown') } }] }, Status: { rich_text: [{ text: { content: String($json.overallDescription || $json.overallIndicator || 'unknown') } }] }, Incidents: { number: Array.isArray($json.incidents) ? $json.incidents.length : 0 } }, children: [{ object: 'block', type: 'paragraph', paragraph: { rich_text: [{ type: 'text', text: { content: 'Automated vendor status and SLA diff alert from status-page-sla-monitor for ' + ($json.pageName || 'unknown') + '. Status: ' + ($json.overallDescription || $json.overallIndicator || 'unknown') + ', Active incidents: ' + (Array.isArray($json.incidents) ? $json.incidents.length : 0) + ', New incidents: ' + (($json.diff && Array.isArray($json.diff.newIncidents)) ? $json.diff.newIncidents.length : 0) + ', Updated incidents: ' + (($json.diff && Array.isArray($json.diff.updatedIncidents)) ? $json.diff.updatedIncidents.length : 0) + ', Resolved incidents: ' + (($json.diff && Array.isArray($json.diff.resolvedIncidents)) ? $json.diff.resolvedIncidents.length : 0) + '.' } }] } }] }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Vendor Status Check Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch & Diff Vendor Status (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch & Diff Vendor Status (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Status Changed or Degraded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Status Changed or Degraded": {
+      "main": [
+        [
+          {
+            "node": "Create Notion Database Page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

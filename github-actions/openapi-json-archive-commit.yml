@@ -1,0 +1,208 @@
+name: OpenAPI JSON Snapshot Archive
+# Scheduled weekly OpenAPI snapshot archive via openapi-docs-diff-mcp (memory=256, Authorization: Bearer header auth)
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      spec_url:
+        description: "Public OpenAPI 2.0/3.0/3.1 JSON or YAML spec URL"
+        required: false
+        default: "https://petstore3.swagger.io/api/v3/openapi.json"
+      snapshot_key:
+        description: "Key-Value Store key for baseline diffing across runs"
+        required: false
+        default: "github-actions-openapi-archive"
+      include_schemas:
+        description: "Include compact component schema summary (true/false)"
+        required: false
+        default: "false"
+      max_endpoints:
+        description: "Maximum endpoints to include in the summary"
+        required: false
+        default: "200"
+      snapshot_path:
+        description: "Repository path for the archived JSON snapshot"
+        required: false
+        default: "snapshots/openapi-snapshot.json"
+      commit_mode:
+        description: "When to commit the snapshot JSON (changes-only or always)"
+        required: false
+        default: "changes-only"
+
+permissions:
+  contents: write
+
+jobs:
+  openapi-snapshot-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch OpenAPI summary and diff and write step summary
+        id: fetch
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          SPEC_URL: ${{ github.event.inputs.spec_url || vars.OPENAPI_SPEC_URL || 'https://petstore3.swagger.io/api/v3/openapi.json' }}
+          SNAPSHOT_KEY: ${{ github.event.inputs.snapshot_key || 'github-actions-openapi-archive' }}
+          INCLUDE_SCHEMAS: ${{ github.event.inputs.include_schemas || 'false' }}
+          MAX_ENDPOINTS: ${{ github.event.inputs.max_endpoints || '200' }}
+          SNAPSHOT_PATH: ${{ github.event.inputs.snapshot_path || 'snapshots/openapi-snapshot.json' }}
+          COMMIT_MODE: ${{ github.event.inputs.commit_mode || 'changes-only' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+
+            function buildSummary(first, specUrl, snapshotPath) {
+              const summary = first && first.summary ? first.summary : {};
+              const diff = first && first.diff ? first.diff : null;
+              const breaking = diff && Array.isArray(diff.breakingChanges) ? diff.breakingChanges : [];
+              const nonBreaking = diff && Array.isArray(diff.nonBreakingChanges) ? diff.nonBreakingChanges : [];
+              const breakingCount = diff ? Number(diff.breakingCount ?? breaking.length) : 0;
+              const nonBreakingCount = diff ? Number(diff.nonBreakingCount ?? nonBreaking.length) : 0;
+              const endpointCount = Number(summary.endpointCount ?? summary.totalEndpoints ?? 0);
+              const anyChanges = Boolean(
+                (diff && (diff.hasBreakingChanges || diff.hasChanges)) ||
+                breakingCount > 0 ||
+                nonBreakingCount > 0
+              );
+
+              const lines = [
+                "## OpenAPI JSON Snapshot Archive",
+                "",
+                `Checked \`${summary.title || "OpenAPI Spec"}\` (\`${summary.version || "n/a"}\`) via \`openapi-docs-diff-mcp\` (\`memory=256\`).`,
+                "",
+                `- **Spec URL:** \`${specUrl}\``,
+                `- **Snapshot path:** \`${snapshotPath}\``,
+                "",
+                "| Metric | Value |",
+                "|---|---:|",
+                `| Endpoints | ${endpointCount} |`,
+                `| Breaking changes | ${breakingCount} |`,
+                `| Non-breaking changes | ${nonBreakingCount} |`,
+                "",
+              ];
+
+              if (breaking.length > 0) {
+                lines.push("### Breaking Changes");
+                for (const item of breaking.slice(0, 15)) {
+                  const loc = [item.method, item.path].filter(Boolean).join(" ");
+                  lines.push(`- **${item.type || "BREAKING"}**${loc ? ` \`${loc}\`` : ""}: ${item.detail || ""}`);
+                }
+                lines.push("");
+              }
+
+              if (nonBreaking.length > 0) {
+                lines.push("### Non-Breaking Changes");
+                for (const item of nonBreaking.slice(0, 10)) {
+                  const loc = [item.method, item.path].filter(Boolean).join(" ");
+                  lines.push(`- **${item.type || "CHANGE"}**${loc ? ` \`${loc}\`` : ""}: ${item.detail || ""}`);
+                }
+                lines.push("");
+              }
+
+              return {
+                markdown: lines.join("\n"),
+                anyChanges,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const specUrl = (process.env.SPEC_URL || "").trim();
+              if (!specUrl) {
+                throw new Error("SPEC_URL is required.");
+              }
+
+              const snapshotKey = (process.env.SNAPSHOT_KEY || "").trim() || "github-actions-openapi-archive";
+              const includeSchemas = (process.env.INCLUDE_SCHEMAS || "false").trim().toLowerCase() === "true";
+              const maxEndpoints = Math.max(1, Math.min(2000, Number(process.env.MAX_ENDPOINTS || "200") || 200));
+              const snapshotPath = (process.env.SNAPSHOT_PATH || "snapshots/openapi-snapshot.json").trim();
+              const commitMode = (process.env.COMMIT_MODE || "changes-only").trim().toLowerCase();
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~openapi-docs-diff-mcp/run-sync-get-dataset-items?memory=256";
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  specUrl,
+                  snapshotKey,
+                  includeSchemas,
+                  maxEndpoints,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`openapi-docs-diff-mcp failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const first = Array.isArray(raw) ? raw[0] : null;
+              if (!first) {
+                throw new Error("openapi-docs-diff-mcp returned no dataset items.");
+              }
+
+              const { markdown, anyChanges } = buildSummary(first, specUrl, snapshotPath);
+              console.log(markdown);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown + "\n");
+              }
+
+              const shouldCommit = commitMode === "always" || anyChanges || !fs.existsSync(snapshotPath);
+
+              if (shouldCommit) {
+                fs.mkdirSync(path.dirname(snapshotPath), { recursive: true });
+                const payload = {
+                  generatedAt: new Date().toISOString(),
+                  actor: "thienphucnt/openapi-docs-diff-mcp",
+                  specUrl,
+                  anyChanges,
+                  result: first,
+                };
+                fs.writeFileSync(snapshotPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
+                console.log(`Wrote OpenAPI snapshot to ${snapshotPath}`);
+              } else {
+                console.log("No OpenAPI spec changes detected for changes-only mode; skipping snapshot write.");
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `should_commit=${shouldCommit ? "true" : "false"}\n`);
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, `snapshot_path=${snapshotPath}\n`);
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '
+
+      - name: Commit updated OpenAPI snapshot
+        if: steps.fetch.outputs.should_commit == 'true'
+        env:
+          SNAPSHOT_PATH: ${{ steps.fetch.outputs.snapshot_path }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$SNAPSHOT_PATH"
+          if git diff --cached --quiet; then
+            echo "Snapshot file unchanged; nothing to commit."
+          else
+            git commit -m "chore(openapi): archive OpenAPI snapshot [skip ci]"
+            git push
+          fi

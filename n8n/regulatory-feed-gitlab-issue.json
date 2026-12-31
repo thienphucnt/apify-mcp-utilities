@@ -1,0 +1,172 @@
+{
+  "name": "Regulatory Feed (Federal Register & SEC EDGAR) Alert to GitLab Issue",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-reg-gl-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Regulatory Feed to GitLab Issue\nMonitors Federal Register rules/notices and SEC EDGAR filings (10-K, 10-Q, 8-K) every 24 hours and opens a GitLab Issue only when `diff.hasChanges` is true and new alerts appear.\n\n1. Set environment variables `APIFY_TOKEN`, `GITLAB_PROJECT_ID`, and `GITLAB_TOKEN` (plus optional `GITLAB_BASE_URL` for self-hosted GitLab).\n2. Customize `agencies`, `ciks`, `forms`, and `secUserAgent` in **Fetch Regulatory Feed (Apify)**.\n3. Run once manually to save the initial Key-Value Store baseline before activating the schedule."
+      }
+    },
+    {
+      "id": "sticky-reg-gl-setup-1",
+      "name": "Setup & Filtering Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth headers:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` and `PRIVATE-TOKEN: {{ $env.GITLAB_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **SEC Fair Access:** Set a descriptive `secUserAgent` with your app name and contact email.\n- **Docs:** https://apify.com/thienphucnt/regulatory-feed-structurer"
+      }
+    },
+    {
+      "id": "schedule-reg-gl-trigger-1",
+      "name": "Daily Regulatory Feed Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-reg-gl-run-1",
+      "name": "Fetch Regulatory Feed (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"source\": \"auto\",\n  \"agencies\": [\"securities-and-exchange-commission\"],\n  \"ciks\": [\"0000320193\"],\n  \"forms\": [\"10-K\", \"10-Q\", \"8-K\"],\n  \"secUserAgent\": \"RegulatoryGitLabBot/1.0 (compliance@example.com)\",\n  \"maxItems\": 20,\n  \"snapshotKey\": \"REGULATORY_GITLAB_SNAPSHOTS\"\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-reg-gl-new-alerts-1",
+      "name": "IF New Regulatory Alerts",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-reg-gl-new-alerts",
+              "leftValue": "={{ Boolean($json.diff && $json.diff.hasChanges && ((Array.isArray($json.diff.newAlerts) && $json.diff.newAlerts.length > 0) || (typeof $json.alertsCount === 'number' && $json.alertsCount > 0))) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "gitlab-reg-issue-1",
+      "name": "Create GitLab Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.GITLAB_BASE_URL || 'https://gitlab.com') + '/api/v4/projects/' + encodeURIComponent($env.GITLAB_PROJECT_ID) + '/issues' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "PRIVATE-TOKEN",
+              "value": "={{ $env.GITLAB_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: 'Regulatory alert (' + ($json.source || 'feed') + ' / ' + ($json.target || 'default') + '): ' + ($json.diff && Array.isArray($json.diff.newAlerts) ? $json.diff.newAlerts.length : ($json.alertsCount || 0)) + ' new items', description: 'Automated regulatory feed update from regulatory-feed-structurer.\\n\\n- Source: ' + ($json.source || 'unknown') + '\\n- Target: ' + ($json.target || 'default') + '\\n- New alerts: ' + ($json.diff && Array.isArray($json.diff.newAlerts) ? $json.diff.newAlerts.length : ($json.alertsCount || 0)) + '\\n- Unchanged: ' + ($json.diff && typeof $json.diff.unchangedCount === 'number' ? $json.diff.unchangedCount : 0) + '\\n\\n### New Items\\n' + ($json.diff && Array.isArray($json.diff.newAlerts) ? $json.diff.newAlerts.slice(0, 5).map(function(a) { return '- **[' + (a.category || 'ITEM') + ']** [' + (a.title || 'Untitled') + '](' + (a.url || 'https://apify.com/thienphucnt/regulatory-feed-structurer') + ') (' + (a.publishedDate || 'n/a') + ')'; }).join('\\n') : 'No alert details available'), labels: 'regulatory-monitor,compliance-alert' }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Regulatory Feed Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Regulatory Feed (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Regulatory Feed (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF New Regulatory Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF New Regulatory Alerts": {
+      "main": [
+        [
+          {
+            "node": "Create GitLab Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,259 @@
+name: Status Page SLA Mattermost Alert
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      status_urls_json:
+        description: "JSON array of public status page or RSS/Atom feed URLs"
+        required: false
+        default: '["https://www.githubstatus.com/api/v2/summary.json"]'
+      include_resolved:
+        description: "Include resolved incidents in SLA metrics (true/false)"
+        required: false
+        default: "true"
+      snapshot_store_key:
+        description: "Key-Value Store key for baseline diffing"
+        required: false
+        default: "github-actions-sla-mattermost"
+      alert_mode:
+        description: "When to send optional Mattermost webhook alert: changes-only or always"
+        required: false
+        default: "changes-only"
+      fail_on_incident:
+        description: "Fail the workflow if active incidents, degraded components, or status changes are detected (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  sla-mattermost-alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch status page SLA diffs and post summary/Mattermost alert
+        id: sla_mattermost
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          MATTERMOST_WEBHOOK_URL: ${{ secrets.MATTERMOST_WEBHOOK_URL }}
+          STATUS_URLS_JSON: ${{ github.event.inputs.status_urls_json }}
+          INCLUDE_RESOLVED: ${{ github.event.inputs.include_resolved || 'true' }}
+          SNAPSHOT_STORE_KEY: ${{ github.event.inputs.snapshot_store_key || 'github-actions-sla-mattermost' }}
+          ALERT_MODE: ${{ github.event.inputs.alert_mode || 'changes-only' }}
+          FAIL_ON_INCIDENT: ${{ github.event.inputs.fail_on_incident || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function buildSummary(items) {
+              const lines = [
+                "## Vendor Status Page & SLA Mattermost Alert",
+                "",
+                `Checked ${items.length} status feed(s) via \`status-page-sla-monitor\` (\`memory=256\`).`,
+                "",
+                "| Vendor | Status | Degraded Components | Active | Resolved | MTTR (min) | Diff |",
+                "|---|---|---:|---:|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              let changedCount = 0;
+              let totalActive = 0;
+              let degradedCount = 0;
+              const changedVendors = [];
+              const detailLines = [];
+              const eventBullets = [];
+
+              for (const item of items) {
+                const name = item.pageName || item.sourceUrl || item.statusUrl || "unknown";
+                const indicator = item.overallIndicator || "unknown";
+                const components = Array.isArray(item.components) ? item.components : [];
+                const degraded = components.filter((c) => c && c.status && c.status !== "operational").length;
+                const sla = item.slaMetrics || {};
+                const active = typeof sla.activeIncidents === "number"
+                  ? sla.activeIncidents
+                  : (Array.isArray(item.incidents) ? item.incidents.length : 0);
+                const resolved = typeof sla.resolvedIncidents === "number" ? sla.resolvedIncidents : 0;
+                const mttr = typeof sla.mttrMinutes === "number" ? String(sla.mttrMinutes) : "n/a";
+                const diff = item.diff || null;
+                const changed = Boolean(diff && (diff.hasChanges || diff.hasChanged));
+
+                if (changed) {
+                  anyChanged = true;
+                  changedCount += 1;
+                  changedVendors.push(name);
+                }
+                totalActive += active;
+                degradedCount += degraded;
+
+                lines.push(`| ${name} | ${indicator} | ${degraded} | ${active} | ${resolved} | ${mttr} | ${changed ? "CHANGED" : "steady"} |`);
+
+                if ((changed && diff) || active > 0 || degraded > 0) {
+                  detailLines.push(`### ${name} Details`);
+                  if (diff && diff.previousIndicator && diff.currentIndicator && diff.previousIndicator !== diff.currentIndicator) {
+                    const msg = `Indicator: ${diff.previousIndicator} -> ${diff.currentIndicator}`;
+                    detailLines.push(`- ${msg}`);
+                    eventBullets.push(`- **${name}**: ${msg}`);
+                  }
+                  if (diff && Array.isArray(diff.newIncidents) && diff.newIncidents.length > 0) {
+                    for (const inc of diff.newIncidents.slice(0, 5)) {
+                      const msg = `New incident: ${inc.name || inc.title || inc.id} (${inc.impact || "unknown"}, ${inc.status || "open"})`;
+                      detailLines.push(`- ${msg}`);
+                      eventBullets.push(`- **${name}**: ${msg}`);
+                    }
+                  }
+                  if (diff && Array.isArray(diff.updatedIncidents) && diff.updatedIncidents.length > 0) {
+                    for (const inc of diff.updatedIncidents.slice(0, 5)) {
+                      const msg = `Updated incident: ${inc.name || inc.title || inc.id} (${inc.status || "open"})`;
+                      detailLines.push(`- ${msg}`);
+                      eventBullets.push(`- **${name}**: ${msg}`);
+                    }
+                  }
+                  if (diff && Array.isArray(diff.resolvedIncidents) && diff.resolvedIncidents.length > 0) {
+                    for (const inc of diff.resolvedIncidents.slice(0, 5)) {
+                      const msg = `Resolved incident: ${inc.name || inc.title || inc.id}`;
+                      detailLines.push(`- ${msg}`);
+                      eventBullets.push(`- **${name}**: ${msg}`);
+                    }
+                  }
+                  if (diff && Array.isArray(diff.componentChanges) && diff.componentChanges.length > 0) {
+                    for (const comp of diff.componentChanges.slice(0, 5)) {
+                      const msg = `Component ${comp.name || "component"}: ${comp.previousStatus || "?"} -> ${comp.currentStatus || "?"}`;
+                      detailLines.push(`- ${msg}`);
+                      eventBullets.push(`- **${name}**: ${msg}`);
+                    }
+                  }
+                  if (active > 0 && (!diff || !Array.isArray(diff.newIncidents) || diff.newIncidents.length === 0)) {
+                    eventBullets.push(`- **${name}**: ${active} active incident(s), indicator=${indicator}`);
+                  }
+                  detailLines.push("");
+                }
+              }
+
+              if (detailLines.length > 0) {
+                lines.push("", ...detailLines);
+              }
+
+              return {
+                summary: lines.join("\n"),
+                anyChanged,
+                changedCount,
+                totalActive,
+                degradedCount,
+                vendorCount: items.length,
+                changedVendors,
+                eventBullets,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const statusUrls = parseJsonEnv(process.env.STATUS_URLS_JSON, [
+                "https://www.githubstatus.com/api/v2/summary.json",
+              ]);
+              if (!Array.isArray(statusUrls) || statusUrls.length === 0) {
+                throw new Error("status_urls_json must be a non-empty JSON array.");
+              }
+
+              const includeResolved = (process.env.INCLUDE_RESOLVED || "true") !== "false";
+              const snapshotStoreKey = (process.env.SNAPSHOT_STORE_KEY || "").trim() || "github-actions-sla-mattermost";
+              const alertMode = (process.env.ALERT_MODE || "changes-only").trim().toLowerCase();
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  statusUrls,
+                  computeDiff: true,
+                  includeResolved,
+                  snapshotStoreKey,
+                  maxIncidents: 20,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`status-page-sla-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const items = Array.isArray(raw) ? raw : [];
+              const result = buildSummary(items);
+
+              console.log(result.summary);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary + "\n");
+              }
+
+              let mattermostSent = false;
+              const mattermostUrl = (process.env.MATTERMOST_WEBHOOK_URL || "").trim();
+              const hasIssue = result.anyChanged || result.totalActive > 0 || result.degradedCount > 0;
+              const shouldAlert = alertMode === "always" || hasIssue;
+              if (mattermostUrl && shouldAlert) {
+                const vendorSummary = result.changedVendors.length > 0 ? result.changedVendors.join(", ") : `${result.vendorCount} vendor(s)`;
+                const bulletText = result.eventBullets.slice(0, 15).join("\n");
+
+                const mattermostText = [
+                  `#### [Status SLA] ${result.changedCount}/${result.vendorCount} changed | active=${result.totalActive} | degraded=${result.degradedCount} (${vendorSummary})`,
+                  `Repository: \`${process.env.GITHUB_REPOSITORY || "n/a"}\` | Ref: \`${process.env.GITHUB_REF_NAME || "n/a"}\``,
+                  bulletText ? "\n" + bulletText : "",
+                ].join("\n");
+
+                const mmRes = await fetch(mattermostUrl, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    username: "Status Page SLA Monitor",
+                    text: mattermostText,
+                  }),
+                });
+                if (!mmRes.ok) {
+                  throw new Error(`Mattermost webhook failed: HTTP ${mmRes.status} ${await mmRes.text()}`);
+                }
+                mattermostSent = true;
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(
+                  process.env.GITHUB_OUTPUT,
+                  [
+                    `any_changed=${result.anyChanged}`,
+                    `changed_count=${result.changedCount}`,
+                    `active_incidents=${result.totalActive}`,
+                    `degraded_components=${result.degradedCount}`,
+                    `vendor_count=${result.vendorCount}`,
+                    `mattermost_sent=${mattermostSent}`,
+                  ].join("\n") + "\n"
+                );
+              }
+
+              const failOnIncident = (process.env.FAIL_ON_INCIDENT || "false").trim().toLowerCase();
+              if (hasIssue && failOnIncident === "true") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

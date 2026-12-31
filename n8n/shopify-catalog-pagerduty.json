@@ -1,0 +1,172 @@
+{
+  "name": "Shopify Catalog & Price-Drop Alert to PagerDuty Incident",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-shopify-pagerduty-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Shopify Catalog & Price-Drop Alert to PagerDuty Incident\nScans public Shopify storefronts every 24 hours without headless browsers and triggers a PagerDuty Events API v2 incident (`/v2/enqueue`) only when price drops, out-of-stock products, or installed public apps/pixels are detected.\n\n1. Set environment variables `APIFY_TOKEN`, `PAGERDUTY_ROUTING_KEY`, and optional `PAGERDUTY_SEVERITY` (defaults to `warning`).\n2. Replace `https://allbirds.com` in **Scan Public Shopify Store (Apify)** with your target stores and run once manually to verify the PagerDuty payload."
+      }
+    },
+    {
+      "id": "sticky-shopify-pagerduty-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `$env.PAGERDUTY_ROUTING_KEY` for PagerDuty Events API v2 (`https://events.pagerduty.com/v2/enqueue`) with no secrets hardcoded.\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers on `store-summary` records with discounts/apps or `product` records with `discountPercent > 0` or `available === false`.\n- **Docs:** https://apify.com/thienphucnt/shopify-catalog-techstack-mcp"
+      }
+    },
+    {
+      "id": "schedule-shopify-pagerduty-trigger-1",
+      "name": "Daily Storefront Scan Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-shopify-pagerduty-run-1",
+      "name": "Scan Public Shopify Store (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~shopify-catalog-techstack-mcp/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"storeUrls\": [\n    \"https://allbirds.com\"\n  ],\n  \"maxProductsPerStore\": 50,\n  \"includeTechStack\": true,\n  \"includeCollections\": true,\n  \"requestDelayMs\": 250\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-shopify-pagerduty-signal-1",
+      "name": "IF Price Drop, OOS, or App-Stack Signal",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-shopify-pagerduty-signal",
+              "leftValue": "={{ Boolean(($json.recordType === 'store-summary' && ($json.discountedCount > 0 || ($json.detectedApps && $json.detectedApps.length > 0))) || ($json.recordType === 'product' && ($json.discountPercent > 0 || $json.available === false))) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "pagerduty-shopify-incident-1",
+      "name": "Trigger PagerDuty Incident",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "https://events.pagerduty.com/v2/enqueue",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ routing_key: $env.PAGERDUTY_ROUTING_KEY, event_action: 'trigger', dedup_key: 'shopify-catalog-' + ($json.recordType === 'store-summary' ? ($json.storeName || $json.storeUrl || 'store') : ($json.handle || $json.title || 'product')), payload: { summary: $json.recordType === 'store-summary' ? 'Shopify catalog alert: ' + ($json.storeName || $json.storeUrl || 'store') + ' (' + ($json.discountedCount || 0) + ' discounted, ' + (($json.detectedApps && $json.detectedApps.length) ? $json.detectedApps.length : 0) + ' apps)' : ($json.available === false ? 'Shopify out-of-stock alert: ' + ($json.title || 'product') : 'Shopify price-drop alert: ' + ($json.title || 'product') + ' (' + ($json.discountPercent || 0) + '% off)'), source: $json.storeUrl || $json.url || 'shopify-catalog-techstack-mcp', severity: $env.PAGERDUTY_SEVERITY || 'warning', component: $json.storeName || 'shopify-storefront', group: 'ecommerce-catalog', class: 'shopify-catalog-signal', custom_details: $json.recordType === 'store-summary' ? { recordType: 'store-summary', storeName: $json.storeName || null, storeUrl: $json.storeUrl || null, themeName: $json.themeName || null, discountedCount: $json.discountedCount || 0, avgDiscountPercent: $json.avgDiscountPercent || 0, detectedApps: Array.isArray($json.detectedApps) ? $json.detectedApps.slice(0, 15) : [] } : { recordType: 'product', title: $json.title || null, storeUrl: $json.storeUrl || null, minPrice: $json.minPrice ?? null, compareAtMaxPrice: $json.compareAtMaxPrice ?? null, discountPercent: $json.discountPercent || 0, available: $json.available ?? null, url: $json.url || null } }, links: ($json.url || $json.storeUrl) ? [{ href: $json.url || $json.storeUrl, text: 'Shopify Storefront' }] : [] }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily Storefront Scan Trigger": {
+      "main": [
+        [
+          {
+            "node": "Scan Public Shopify Store (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan Public Shopify Store (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Price Drop, OOS, or App-Stack Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Price Drop, OOS, or App-Stack Signal": {
+      "main": [
+        [
+          {
+            "node": "Trigger PagerDuty Incident",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

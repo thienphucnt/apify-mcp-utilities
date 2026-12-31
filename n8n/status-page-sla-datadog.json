@@ -1,0 +1,176 @@
+{
+  "name": "Vendor Status Page & SLA to Datadog Event",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-status-datadog-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Vendor Status Page & SLA to Datadog Event\nPolls public vendor status pages (Statuspage.io, Instatus, or RSS/Atom) every 15 minutes against a persistent Apify Key-Value Store snapshot and posts a Datadog Events API v1 event only when an incident opens, changes, or degrades.\n\n1. Set environment variables `APIFY_TOKEN` and `DATADOG_API_KEY`.\n2. Edit `statusUrls` and `snapshotStoreKey` in **Fetch & Diff Vendor Status (Apify)** and run once manually to save your baseline snapshot."
+      }
+    },
+    {
+      "id": "sticky-status-datadog-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` for Apify and `DD-API-KEY: {{ $env.DATADOG_API_KEY }}` for Datadog (`https://api.datadoghq.com/api/v1/events`) with no secrets hardcoded.\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **First run:** Saves baseline snapshot in Apify Key-Value Store (`diff.hasChanges` is `false` on run #1 when healthy).\n- **Docs:** https://apify.com/thienphucnt/status-page-sla-monitor"
+      }
+    },
+    {
+      "id": "schedule-status-datadog-trigger-1",
+      "name": "15-Min Status Page Poll Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-status-datadog-run-1",
+      "name": "Fetch & Diff Vendor Status (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"statusUrls\": [\n    \"https://www.githubstatus.com/api/v2/summary.json\"\n  ],\n  \"snapshotStoreKey\": \"STATUS_DATADOG_SNAPSHOTS\",\n  \"includeResolved\": false,\n  \"maxIncidents\": 20,\n  \"computeDiff\": true\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-status-datadog-changed-1",
+      "name": "IF Status Changed or Degraded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-status-datadog-changed",
+              "leftValue": "={{ Boolean(($json.diff && $json.diff.hasChanges) || ($json.overallIndicator && $json.overallIndicator !== 'none') || (Array.isArray($json.incidents) && $json.incidents.length > 0)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "datadog-status-event-1",
+      "name": "Post Datadog Event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.datadoghq.com/api/v1/events",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "DD-API-KEY",
+              "value": "={{ $env.DATADOG_API_KEY }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: 'Vendor Status Alert: ' + ($json.pageName || 'Vendor') + ' [' + ($json.overallIndicator || 'none') + '] (' + (Array.isArray($json.incidents) ? $json.incidents.length : 0) + ' active incidents)', text: '%%%\\n**Vendor:** ' + ($json.pageName || 'Vendor') + '\\n**Status URL:** ' + ($json.statusUrl || 'n/a') + '\\n**Indicator:** ' + ($json.overallIndicator || 'none') + ' (' + ($json.overallDescription || 'n/a') + ')\\n**Active incidents:** ' + (Array.isArray($json.incidents) ? $json.incidents.length : 0) + '\\n\\n' + (Array.isArray($json.incidents) ? $json.incidents.slice(0, 5).map(function (i) { return '- [' + (i.status || 'open') + '] ' + (i.name || i.id || 'Incident'); }).join('\\n') : '') + '\\n%%%', alert_type: ($json.overallIndicator === 'critical' || $json.overallIndicator === 'major') ? 'error' : (($json.overallIndicator && $json.overallIndicator !== 'none') || (Array.isArray($json.incidents) && $json.incidents.length > 0) ? 'warning' : 'info'), priority: ($json.overallIndicator === 'critical' || $json.overallIndicator === 'major') ? 'normal' : 'low', source_type_name: 'apify', aggregation_key: 'status-page-' + ($json.pageName || 'vendor').toLowerCase().replace(/[^a-z0-9]+/g, '-'), tags: ['source:apify', 'actor:status-page-sla-monitor', 'event:status-page-sla', 'indicator:' + ($json.overallIndicator || 'none')] }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "15-Min Status Page Poll Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch & Diff Vendor Status (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch & Diff Vendor Status (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Status Changed or Degraded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Status Changed or Degraded": {
+      "main": [
+        [
+          {
+            "node": "Post Datadog Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

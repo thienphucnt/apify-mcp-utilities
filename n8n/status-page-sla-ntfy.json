@@ -1,0 +1,159 @@
+{
+  "name": "Status Page SLA & Incident ntfy.sh Push Alert",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "sticky-status-sla-ntfy-overview-1",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 40],
+      "parameters": {
+        "width": 520,
+        "height": 180,
+        "content": "## Status Page SLA & Incident ntfy.sh Push Alert\nMonitors public vendor status pages every 15 minutes against a persistent Apify Key-Value Store snapshot and sends an ntfy.sh push notification when incidents or component statuses change or degrade.\n\n1. Set environment variables `APIFY_TOKEN`, `NTFY_TOPIC`, and optional `NTFY_BASE_URL` (defaults to `https://ntfy.sh`).\n2. Edit `statusUrls` and `snapshotStoreKey` in **Run Status Page SLA Monitor (Apify)**.\n3. Run once manually to seed the Key-Value Store snapshot before activating the schedule."
+      }
+    },
+    {
+      "id": "sticky-status-sla-ntfy-setup-1",
+      "name": "Setup & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 40],
+      "parameters": {
+        "width": 440,
+        "height": 180,
+        "content": "## Setup Checklist\n- **Auth header:** Uses `Authorization: Bearer {{ $env.APIFY_TOKEN }}` (no secrets hardcoded).\n- **Memory:** Pinned to `memory=256` (0.25 CU) for low Apify compute cost.\n- **Filtering:** Triggers only when `diff.hasChanges`, `newIncidents`, `updatedIncidents`, `resolvedIncidents`, `componentChanges` are non-empty or `overallIndicator !== 'none'`.\n- **Docs:** https://apify.com/thienphucnt/status-page-sla-monitor"
+      }
+    },
+    {
+      "id": "schedule-status-sla-ntfy-trigger-1",
+      "name": "15-Min Status Page SLA ntfy Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 320],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "apify-status-sla-ntfy-run-1",
+      "name": "Run Status Page SLA Monitor (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 320],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"statusUrls\": [\n    \"https://www.githubstatus.com/api/v2/summary.json\"\n  ],\n  \"snapshotStoreKey\": \"status-page-sla-ntfy-snapshots\",\n  \"includeResolved\": false,\n  \"maxIncidents\": 20,\n  \"computeDiff\": true\n}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "if-status-sla-ntfy-changed-1",
+      "name": "IF Status Changed or Degraded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 320],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-status-sla-ntfy-changed",
+              "leftValue": "={{ Boolean(($json.diff && ($json.diff.hasChanges || (Array.isArray($json.diff.newIncidents) && $json.diff.newIncidents.length > 0) || (Array.isArray($json.diff.updatedIncidents) && $json.diff.updatedIncidents.length > 0) || (Array.isArray($json.diff.resolvedIncidents) && $json.diff.resolvedIncidents.length > 0) || (Array.isArray($json.diff.componentChanges) && $json.diff.componentChanges.length > 0))) || ($json.overallIndicator && $json.overallIndicator !== 'none')) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "ntfy-status-sla-send-1",
+      "name": "Send Status Page SLA Push (ntfy.sh)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 280],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.NTFY_BASE_URL || 'https://ntfy.sh').replace(/\\/$/, '') }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ topic: $env.NTFY_TOPIC, title: '[Status Alert] ' + ($json.pageName || $json.statusUrl || 'Vendor Status') + ' (' + ($json.overallIndicator || 'unknown') + ')', priority: ($json.overallIndicator === 'critical' || $json.overallIndicator === 'major') ? 5 : ($json.overallIndicator === 'minor' ? 4 : 3), tags: ['warning', 'desktop_computer'], message: (function () { var d = $json.diff || {}; var ni = Array.isArray(d.newIncidents) ? d.newIncidents : []; var ui = Array.isArray(d.updatedIncidents) ? d.updatedIncidents : []; var ri = Array.isArray(d.resolvedIncidents) ? d.resolvedIncidents : []; var cc = Array.isArray(d.componentChanges) ? d.componentChanges : []; var active = Array.isArray($json.incidents) ? $json.incidents : []; var target = $json.pageName || $json.statusUrl || 'unknown'; return 'Vendor Status Update for ' + target + ' (' + ($json.overallIndicator || 'none') + ': ' + ($json.overallDescription || 'Status update') + ')\\nActive incidents: ' + active.length + ' | New: ' + ni.length + ' | Updated: ' + ui.length + ' | Resolved: ' + ri.length + ' | Component changes: ' + cc.length + (ni.length > 0 ? '\\n\\nNew incidents:\\n' + ni.slice(0, 5).map(function (i) { return '- ' + (i.name || i.title || 'Incident') + (i.impact ? ' [' + i.impact + ']' : ''); }).join('\\n') : '') + (cc.length > 0 ? '\\n\\nComponent changes:\\n' + cc.slice(0, 5).map(function (c) { return '- ' + (c.name || 'Component') + ': ' + (c.previousStatus || '?') + ' -> ' + (c.currentStatus || '?'); }).join('\\n') : ''); })() }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "15-Min Status Page SLA ntfy Trigger": {
+      "main": [
+        [
+          {
+            "node": "Run Status Page SLA Monitor (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Status Page SLA Monitor (Apify)": {
+      "main": [
+        [
+          {
+            "node": "IF Status Changed or Degraded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Status Changed or Degraded": {
+      "main": [
+        [
+          {
+            "node": "Send Status Page SLA Push (ntfy.sh)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

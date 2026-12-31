@@ -1,0 +1,264 @@
+name: Regulatory Feed Opsgenie Alert
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Regulatory source: auto, federal-register, or sec-edgar"
+        required: false
+        default: "auto"
+      query:
+        description: "Optional Federal Register search query"
+        required: false
+        default: ""
+      ciks_json:
+        description: "JSON array of SEC EDGAR CIKs"
+        required: false
+        default: '["0000320193"]'
+      forms_json:
+        description: "JSON array of SEC form types"
+        required: false
+        default: '["10-K", "10-Q", "8-K"]'
+      sec_user_agent:
+        description: "Descriptive User-Agent for SEC EDGAR fair-access policy"
+        required: false
+        default: "ComplianceOpsgenieBot/1.0 (compliance@example.com)"
+      snapshot_key:
+        description: "Key-Value Store key for baseline diffing"
+        required: false
+        default: "github-actions-regulatory-opsgenie"
+      alert_mode:
+        description: "When to create optional Opsgenie alert: changes-only or always"
+        required: false
+        default: "changes-only"
+      priority:
+        description: "Opsgenie alert priority: P1, P2, P3, P4, or P5"
+        required: false
+        default: "P3"
+      fail_on_alerts:
+        description: "Fail the workflow if any new regulatory alerts are detected (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  regulatory-feed-opsgenie:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check regulatory feeds & SEC EDGAR filings and create optional Opsgenie alert
+        id: regulatory_opsgenie
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          OPSGENIE_API_KEY: ${{ secrets.OPSGENIE_API_KEY }}
+          OPSGENIE_API_URL: ${{ vars.OPSGENIE_API_URL || 'https://api.opsgenie.com/v2/alerts' }}
+          REG_SOURCE: ${{ github.event.inputs.source }}
+          REG_QUERY: ${{ github.event.inputs.query }}
+          CIKS_JSON: ${{ github.event.inputs.ciks_json }}
+          FORMS_JSON: ${{ github.event.inputs.forms_json }}
+          SEC_USER_AGENT: ${{ github.event.inputs.sec_user_agent }}
+          SNAPSHOT_KEY: ${{ github.event.inputs.snapshot_key }}
+          ALERT_MODE: ${{ github.event.inputs.alert_mode || 'changes-only' }}
+          OPSGENIE_PRIORITY: ${{ github.event.inputs.priority || 'P3' }}
+          FAIL_ON_ALERTS: ${{ github.event.inputs.fail_on_alerts || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function buildSummary(feeds) {
+              const lines = [
+                "## Regulatory Feed Opsgenie Alert (Federal Register & SEC EDGAR)",
+                "",
+                `Checked ${feeds.length} feed(s) via \`regulatory-feed-structurer\` (\`memory=256\`).`,
+                "",
+                "| Source | Target | Alerts | New | Status |",
+                "|---|---|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              let totalAlerts = 0;
+              let totalNewAlerts = 0;
+              const flaggedFeeds = [];
+              const highlights = [];
+
+              for (const feed of feeds) {
+                const feedSource = feed.source || "unknown";
+                const target = feed.target || "unknown";
+                const alertCount = typeof feed.alertCount === "number" ? feed.alertCount : 0;
+                const diff = feed.diff || null;
+                const newAlerts = diff && Array.isArray(diff.newAlerts) ? diff.newAlerts : [];
+                const changed = Boolean(diff && diff.hasChanges && newAlerts.length > 0);
+
+                if (changed) {
+                  anyChanged = true;
+                  flaggedFeeds.push(`${feedSource}:${target}`);
+                }
+                totalAlerts += alertCount;
+                totalNewAlerts += newAlerts.length;
+
+                lines.push(`| ${feedSource} | ${target} | ${alertCount} | ${newAlerts.length} | ${changed ? "ALERT" : "steady"} |`);
+
+                for (const alert of newAlerts.slice(0, 5)) {
+                  highlights.push(`- [${alert.category || feedSource}] ${alert.title} (${alert.publishedDate || "n/a"}) - ${alert.url}`);
+                }
+              }
+
+              if (highlights.length > 0) {
+                lines.push("", "### New Regulatory Alerts", ...highlights.slice(0, 15));
+              }
+
+              return {
+                summary: lines.join("\n"),
+                anyChanged,
+                feedCount: feeds.length,
+                totalAlerts,
+                totalNewAlerts,
+                flaggedFeeds,
+                highlights,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const source = (process.env.REG_SOURCE || "auto").trim() || "auto";
+              const query = (process.env.REG_QUERY || "").trim();
+              const ciks = parseJsonEnv(process.env.CIKS_JSON, ["0000320193"]);
+              const forms = parseJsonEnv(process.env.FORMS_JSON, ["10-K", "10-Q", "8-K"]);
+              if (!Array.isArray(ciks) || !Array.isArray(forms)) {
+                throw new Error("ciks_json and forms_json must be JSON arrays.");
+              }
+
+              const secUserAgent = (process.env.SEC_USER_AGENT || "").trim() || "ComplianceOpsgenieBot/1.0 (compliance@example.com)";
+              const snapshotKey = (process.env.SNAPSHOT_KEY || "").trim() || "github-actions-regulatory-opsgenie";
+              const alertMode = (process.env.ALERT_MODE || "changes-only").trim().toLowerCase();
+
+              const payload = {
+                source,
+                ciks,
+                forms,
+                secUserAgent,
+                snapshotKey,
+                maxItems: 20,
+              };
+              if (query) {
+                payload.query = query;
+              }
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+              });
+
+              if (!res.ok) {
+                throw new Error(`regulatory-feed-structurer failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const feeds = Array.isArray(raw) ? raw : [];
+              const result = buildSummary(feeds);
+
+              console.log(result.summary);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary + "\n");
+              }
+
+              let opsgenieAlertCreated = false;
+              const opsgenieApiKey = (process.env.OPSGENIE_API_KEY || "").trim();
+              if (opsgenieApiKey && (alertMode === "always" || result.anyChanged)) {
+                const opsgenieUrl = (process.env.OPSGENIE_API_URL || "https://api.opsgenie.com/v2/alerts").trim() || "https://api.opsgenie.com/v2/alerts";
+                const rawPriority = (process.env.OPSGENIE_PRIORITY || "P3").trim().toUpperCase();
+                const priority = /^P[1-5]$/.test(rawPriority) ? rawPriority : "P3";
+                const feedSummary = result.flaggedFeeds.length > 0 ? result.flaggedFeeds.join(", ") : "all steady";
+                const slug = (result.flaggedFeeds[0] || "all").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "all";
+                const topBullets = result.highlights.slice(0, 8).join("\n");
+
+                const opsgeniePayload = {
+                  message: `Regulatory Feed Alert: ${result.totalNewAlerts} new filing/rule alert(s) across ${result.feedCount} feed(s) (${feedSummary})`,
+                  alias: `regulatory-feed-${slug}`,
+                  description: [
+                    `Feeds checked: ${result.feedCount} | Total alerts: ${result.totalAlerts}`,
+                    `New alerts: ${result.totalNewAlerts}`,
+                    `Flagged feeds: ${feedSummary}`,
+                    `Repository: ${process.env.GITHUB_REPOSITORY || "n/a"}`,
+                    `Ref: ${process.env.GITHUB_REF_NAME || "n/a"}`,
+                    topBullets ? "\nNew regulatory alerts:\n" + topBullets : "",
+                  ].join("\n"),
+                  priority,
+                  source: process.env.GITHUB_REPOSITORY || "regulatory-feed-structurer",
+                  entity: feedSummary,
+                  tags: [
+                    "source:apify",
+                    "actor:regulatory-feed-structurer",
+                    "event:regulatory-feed",
+                  ],
+                  details: {
+                    feedCount: String(result.feedCount),
+                    totalAlerts: String(result.totalAlerts),
+                    newAlertCount: String(result.totalNewAlerts),
+                    flaggedFeeds: feedSummary,
+                    repository: process.env.GITHUB_REPOSITORY || "unknown",
+                  },
+                };
+
+                const ogRes = await fetch(opsgenieUrl, {
+                  method: "POST",
+                  headers: {
+                    Accept: "application/json",
+                    "Content-Type": "application/json",
+                    Authorization: `GenieKey ${opsgenieApiKey}`,
+                  },
+                  body: JSON.stringify(opsgeniePayload),
+                });
+                if (!ogRes.ok) {
+                  throw new Error(`Opsgenie Alerts API v2 failed: HTTP ${ogRes.status} ${await ogRes.text()}`);
+                }
+                opsgenieAlertCreated = true;
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(
+                  process.env.GITHUB_OUTPUT,
+                  [
+                    `has_changes=${result.anyChanged}`,
+                    `feed_count=${result.feedCount}`,
+                    `total_alerts=${result.totalAlerts}`,
+                    `new_alert_count=${result.totalNewAlerts}`,
+                    `opsgenie_alert_created=${opsgenieAlertCreated}`,
+                  ].join("\n") + "\n"
+                );
+              }
+
+              const failOnAlerts = (process.env.FAIL_ON_ALERTS || "false").trim().toLowerCase();
+              if (result.anyChanged && failOnAlerts === "true") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

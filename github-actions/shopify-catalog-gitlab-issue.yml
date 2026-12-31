@@ -1,0 +1,280 @@
+name: Shopify Catalog GitLab Issue Alert
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      store_urls_json:
+        description: "JSON array of public Shopify store URLs"
+        required: false
+        default: '["https://allbirds.com"]'
+      max_products_per_store:
+        description: "Maximum products to extract per store (1-5000)"
+        required: false
+        default: "25"
+      include_tech_stack:
+        description: "Detect Shopify theme and public apps/pixels (true/false)"
+        required: false
+        default: "true"
+      include_collections:
+        description: "Fetch /collections.json count (true/false)"
+        required: false
+        default: "true"
+      alert_mode:
+        description: "When to create optional GitLab Issue: changes-only or always"
+        required: false
+        default: "changes-only"
+      gitlab_labels:
+        description: "Comma-separated GitLab Issue labels"
+        required: false
+        default: "shopify-monitor,catalog-signal"
+      fail_on_changes:
+        description: "Fail the workflow if discounted products or catalog/price changes are detected (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  shopify-gitlab-issue:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch Shopify catalog & tech-stack and open optional GitLab Issue
+        id: shopify_gitlab_issue
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GITLAB_PROJECT_ID: ${{ secrets.GITLAB_PROJECT_ID }}
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GITLAB_BASE_URL: ${{ vars.GITLAB_BASE_URL || 'https://gitlab.com' }}
+          STORE_URLS_JSON: ${{ github.event.inputs.store_urls_json }}
+          MAX_PRODUCTS: ${{ github.event.inputs.max_products_per_store || '25' }}
+          INCLUDE_TECH_STACK: ${{ github.event.inputs.include_tech_stack || 'true' }}
+          INCLUDE_COLLECTIONS: ${{ github.event.inputs.include_collections || 'true' }}
+          ALERT_MODE: ${{ github.event.inputs.alert_mode || 'changes-only' }}
+          GITLAB_LABELS: ${{ github.event.inputs.gitlab_labels || 'shopify-monitor,catalog-signal' }}
+          FAIL_ON_CHANGES: ${{ github.event.inputs.fail_on_changes || 'false' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            function parseJsonEnv(raw, fallback) {
+              if (!raw || !raw.trim()) return fallback;
+              return JSON.parse(raw);
+            }
+
+            function buildSummary(records) {
+              const summaries = records.filter((r) => r && r.recordType === "store-summary");
+              const products = records.filter((r) => r && r.recordType === "product");
+
+              const lines = [
+                "## Shopify Catalog & Tech-Stack GitLab Issue Gate",
+                "",
+                `Checked ${summaries.length} store(s) and ${products.length} product(s) via \`shopify-catalog-techstack-mcp\` (\`memory=256\`).`,
+                "",
+                "| Store | Currency | Products | In Stock | Discounted | Avg Price | Theme | Detected Apps |",
+                "|---|---|---:|---:|---:|---:|---|---|",
+              ];
+
+              let discountedCount = 0;
+              let diffChangedCount = 0;
+              let priceChangeCount = 0;
+              const storeNames = [];
+              const eventBullets = [];
+
+              for (const s of summaries) {
+                const name = s.storeName || s.storeUrl || "unknown";
+                storeNames.push(name);
+                const currency = s.currency || "n/a";
+                const count = typeof s.productsExtracted === "number" ? s.productsExtracted : 0;
+                const inStock = typeof s.inStockCount === "number" ? s.inStockCount : 0;
+                const discounted = typeof s.discountedCount === "number" ? s.discountedCount : 0;
+                const avgPrice = typeof s.avgPrice === "number" ? s.avgPrice.toFixed(2) : "n/a";
+                const theme = s.themeName || "unknown";
+                const apps = Array.isArray(s.detectedApps) && s.detectedApps.length > 0
+                  ? s.detectedApps.slice(0, 5).join(", ")
+                  : "none";
+
+                discountedCount += discounted;
+                if (s.diff && (s.diff.hasChanges || s.diff.hasChanged || s.diff.changed)) {
+                  diffChangedCount += 1;
+                  eventBullets.push(`- **${name}**: catalog diff detected (theme=${theme}, apps=${apps})`);
+                }
+                if (Array.isArray(s.priceChanges) && s.priceChanges.length > 0) {
+                  priceChangeCount += s.priceChanges.length;
+                  eventBullets.push(`- **${name}**: ${s.priceChanges.length} price change(s)`);
+                }
+                if (discounted > 0) {
+                  eventBullets.push(`- **${name}**: ${discounted} discounted product(s), theme=${theme}`);
+                }
+
+                lines.push(`| ${name} | ${currency} | ${count} | ${inStock} | ${discounted} | ${avgPrice} | ${theme} | ${apps} |`);
+              }
+
+              const discountedProducts = products
+                .filter((p) => typeof p.discountPercent === "number" && p.discountPercent > 0)
+                .sort((a, b) => b.discountPercent - a.discountPercent);
+
+              if (discountedCount === 0 && discountedProducts.length > 0) {
+                discountedCount = discountedProducts.length;
+              }
+
+              for (const r of records) {
+                if (r && r.recordType !== "store-summary") {
+                  if (r.diff && (r.diff.hasChanges || r.diff.hasChanged || r.diff.changed)) {
+                    diffChangedCount += 1;
+                  }
+                  if (Array.isArray(r.priceChanges) && r.priceChanges.length > 0) {
+                    priceChangeCount += r.priceChanges.length;
+                  }
+                }
+              }
+
+              if (discountedProducts.length > 0) {
+                lines.push("", "### Top Discounted Products");
+                for (const p of discountedProducts.slice(0, 10)) {
+                  const bullet = `- ${p.title || "Product"} (${p.discountPercent}% off, min ${p.minPrice ?? "n/a"}) - ${p.url || ""}`;
+                  lines.push(bullet);
+                  eventBullets.push(bullet);
+                }
+              }
+
+              const hasChanges = discountedCount > 0 || diffChangedCount > 0 || priceChangeCount > 0;
+
+              return {
+                summary: lines.join("\n"),
+                storeCount: summaries.length,
+                productCount: products.length,
+                discountedCount,
+                diffChangedCount,
+                priceChangeCount,
+                hasChanges,
+                storeNames,
+                eventBullets,
+              };
+            }
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const storeUrls = parseJsonEnv(process.env.STORE_URLS_JSON, ["https://allbirds.com"]);
+              if (!Array.isArray(storeUrls) || storeUrls.length === 0) {
+                throw new Error("store_urls_json must be a non-empty JSON array.");
+              }
+
+              const maxProductsPerStore = Math.max(1, Math.min(5000, Number.parseInt(process.env.MAX_PRODUCTS || "25", 10) || 25));
+              const includeTechStack = (process.env.INCLUDE_TECH_STACK || "true").trim() !== "false";
+              const includeCollections = (process.env.INCLUDE_COLLECTIONS || "true").trim() !== "false";
+              const alertMode = (process.env.ALERT_MODE || "changes-only").trim().toLowerCase();
+
+              const endpoint = "https://api.apify.com/v2/acts/thienphucnt~shopify-catalog-techstack-mcp/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  storeUrls,
+                  maxProductsPerStore,
+                  includeTechStack,
+                  includeCollections,
+                  requestDelayMs: 250,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`shopify-catalog-techstack-mcp failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const raw = await res.json();
+              const records = Array.isArray(raw) ? raw : [];
+              const result = buildSummary(records);
+
+              console.log(result.summary);
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.summary + "\n");
+              }
+
+              let gitlabIssueCreated = false;
+              let gitlabIssueUrl = "";
+              const gitlabProjectId = (process.env.GITLAB_PROJECT_ID || "").trim();
+              const gitlabToken = (process.env.GITLAB_TOKEN || "").trim();
+              const gitlabBaseUrl = ((process.env.GITLAB_BASE_URL || "https://gitlab.com").trim() || "https://gitlab.com").replace(/\/+$/, "");
+              const shouldAlert = alertMode === "always" || result.hasChanges;
+
+              if (gitlabProjectId && gitlabToken && shouldAlert) {
+                const storeLabel = result.storeNames.length > 0 ? result.storeNames.join(", ") : `${result.storeCount} store(s)`;
+                const bulletText = result.eventBullets.slice(0, 15).join("\n");
+                const issueTitle = `Shopify catalog alert: discounted=${result.discountedCount} | diffs=${result.diffChangedCount} | price_changes=${result.priceChangeCount} (${storeLabel})`;
+                const issueDescription = [
+                  `Automated Shopify catalog & tech-stack report from \`shopify-catalog-techstack-mcp\` (\`memory=256\`).`,
+                  "",
+                  `- **Repository:** \`${process.env.GITHUB_REPOSITORY || "n/a"}\``,
+                  `- **Ref:** \`${process.env.GITHUB_REF_NAME || "n/a"}\``,
+                  `- **Stores checked:** ${result.storeCount}`,
+                  `- **Products scanned:** ${result.productCount}`,
+                  `- **Discounted products:** ${result.discountedCount}`,
+                  `- **Diff changes:** ${result.diffChangedCount}`,
+                  `- **Price changes:** ${result.priceChangeCount}`,
+                  bulletText ? "\n### Detected Signals\n\n" + bulletText : "",
+                  "",
+                  "Actor: https://apify.com/thienphucnt/shopify-catalog-techstack-mcp",
+                ].join("\n");
+
+                const gitlabEndpoint = `${gitlabBaseUrl}/api/v4/projects/${encodeURIComponent(gitlabProjectId)}/issues`;
+                const gitlabRes = await fetch(gitlabEndpoint, {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "PRIVATE-TOKEN": gitlabToken,
+                  },
+                  body: JSON.stringify({
+                    title: issueTitle,
+                    description: issueDescription,
+                    labels: (process.env.GITLAB_LABELS || "shopify-monitor,catalog-signal").trim(),
+                  }),
+                });
+                if (!gitlabRes.ok) {
+                  throw new Error(`GitLab Issues API failed: HTTP ${gitlabRes.status} ${await gitlabRes.text()}`);
+                }
+                const createdIssue = await gitlabRes.json();
+                gitlabIssueCreated = true;
+                gitlabIssueUrl = (createdIssue && createdIssue.web_url) ? String(createdIssue.web_url) : "";
+              }
+
+              if (process.env.GITHUB_OUTPUT) {
+                fs.appendFileSync(
+                  process.env.GITHUB_OUTPUT,
+                  [
+                    `store_count=${result.storeCount}`,
+                    `product_count=${result.productCount}`,
+                    `discounted_count=${result.discountedCount}`,
+                    `has_changes=${result.hasChanges}`,
+                    `gitlab_issue_created=${gitlabIssueCreated}`,
+                    `gitlab_issue_url=${gitlabIssueUrl}`,
+                  ].join("\n") + "\n"
+                );
+              }
+
+              const failOnChanges = (process.env.FAIL_ON_CHANGES || "false").trim().toLowerCase();
+              if (result.hasChanges && failOnChanges === "true") {
+                process.exitCode = 1;
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

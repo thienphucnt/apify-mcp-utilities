@@ -1,0 +1,166 @@
+name: Regulatory Feed Weekly Digest
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Regulatory source: auto, federal-register, or sec-edgar"
+        required: false
+        default: "auto"
+      query:
+        description: "Optional Federal Register search query"
+        required: false
+        default: ""
+      ciks_json:
+        description: "JSON array of SEC EDGAR CIKs"
+        required: false
+        default: '["0000320193"]'
+      forms_json:
+        description: "JSON array of SEC form types"
+        required: false
+        default: '["10-K", "10-Q", "8-K"]'
+      sec_user_agent:
+        description: "Descriptive User-Agent for SEC EDGAR fair-access policy"
+        required: false
+        default: "ComplianceDigestBot/1.0 (compliance@example.com)"
+      snapshot_key:
+        description: "Key-Value Store key for baseline diffing"
+        required: false
+        default: "github-actions-regulatory-digest"
+      digest_mode:
+        description: "When to send optional Slack webhook: always or changes-only"
+        required: false
+        default: "always"
+
+permissions:
+  contents: read
+
+jobs:
+  regulatory-weekly-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch Federal Register and SEC EDGAR alerts via Apify
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          REG_SOURCE: ${{ github.event.inputs.source }}
+          REG_QUERY: ${{ github.event.inputs.query }}
+          CIKS_JSON: ${{ github.event.inputs.ciks_json }}
+          FORMS_JSON: ${{ github.event.inputs.forms_json }}
+          SEC_USER_AGENT: ${{ github.event.inputs.sec_user_agent }}
+          SNAPSHOT_KEY: ${{ github.event.inputs.snapshot_key }}
+          DIGEST_MODE: ${{ github.event.inputs.digest_mode }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const source = (process.env.REG_SOURCE || "auto").trim() || "auto";
+              const query = (process.env.REG_QUERY || "").trim();
+              const rawCiks = (process.env.CIKS_JSON || "").trim();
+              const rawForms = (process.env.FORMS_JSON || "").trim();
+              const ciks = rawCiks ? JSON.parse(rawCiks) : ["0000320193"];
+              const forms = rawForms ? JSON.parse(rawForms) : ["10-K", "10-Q", "8-K"];
+              const secUserAgent = (process.env.SEC_USER_AGENT || "").trim() || "ComplianceDigestBot/1.0 (compliance@example.com)";
+              const snapshotKey = (process.env.SNAPSHOT_KEY || "").trim() || "github-actions-regulatory-digest";
+              const digestMode = (process.env.DIGEST_MODE || "always").trim();
+
+              if (!Array.isArray(ciks) || !Array.isArray(forms)) {
+                throw new Error("ciks_json and forms_json must be JSON arrays.");
+              }
+
+              const payload = {
+                source,
+                ciks,
+                forms,
+                secUserAgent,
+                snapshotKey,
+                maxItems: 20,
+              };
+              if (query) {
+                payload.query = query;
+              }
+
+              const url = "https://api.apify.com/v2/acts/thienphucnt~regulatory-feed-structurer/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(url, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+              });
+
+              if (!res.ok) {
+                throw new Error(`regulatory-feed-structurer failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const items = await res.json();
+              const feeds = Array.isArray(items) ? items : [];
+
+              const lines = [
+                "## Weekly Regulatory Feed Digest (Federal Register & SEC EDGAR)",
+                "",
+                "| Source | Target | Alerts | New | Status |",
+                "|---|---|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              const highlights = [];
+              for (const feed of feeds) {
+                const feedSource = feed.source || "unknown";
+                const target = feed.target || "unknown";
+                const alertCount = typeof feed.alertCount === "number" ? feed.alertCount : 0;
+                const diff = feed.diff || null;
+                const newAlerts = diff && Array.isArray(diff.newAlerts) ? diff.newAlerts : [];
+                const changed = Boolean(diff && diff.hasChanges);
+                if (changed) anyChanged = true;
+
+                lines.push(`| ${feedSource} | ${target} | ${alertCount} | ${newAlerts.length} | ${changed ? "changed" : "steady"} |`);
+                for (const alert of newAlerts.slice(0, 5)) {
+                  highlights.push(`- [${alert.category || feedSource}] ${alert.title} (${alert.publishedDate || "n/a"}) - ${alert.url}`);
+                }
+              }
+
+              if (highlights.length > 0) {
+                lines.push("", "### New Alerts", ...highlights.slice(0, 15));
+              }
+
+              const digest = lines.join("\n");
+              console.log(digest);
+
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, digest + "\n");
+              }
+
+              const slackUrl = process.env.SLACK_WEBHOOK_URL;
+              if (slackUrl && (digestMode === "always" || anyChanged)) {
+                const slackRes = await fetch(slackUrl, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ text: digest }),
+                });
+                if (!slackRes.ok) {
+                  throw new Error(`Slack webhook failed: HTTP ${slackRes.status}`);
+                }
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '

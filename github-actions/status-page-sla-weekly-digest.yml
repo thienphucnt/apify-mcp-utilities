@@ -1,0 +1,136 @@
+name: Status Page SLA Weekly Digest
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      status_urls_json:
+        description: "JSON array of public status page or RSS/Atom feed URLs"
+        required: false
+        default: '["https://www.githubstatus.com/api/v2/summary.json"]'
+      include_resolved:
+        description: "Include resolved incidents in SLA metrics (true/false)"
+        required: false
+        default: "true"
+      snapshot_store_key:
+        description: "Key-Value Store key for baseline diffing"
+        required: false
+        default: "github-actions-weekly-sla"
+      digest_mode:
+        description: "When to send optional Slack webhook: always or changes-only"
+        required: false
+        default: "always"
+
+permissions:
+  contents: read
+
+jobs:
+  sla-weekly-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch vendor SLA metrics via Apify
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          STATUS_URLS_JSON: ${{ github.event.inputs.status_urls_json }}
+          INCLUDE_RESOLVED: ${{ github.event.inputs.include_resolved }}
+          SNAPSHOT_STORE_KEY: ${{ github.event.inputs.snapshot_store_key }}
+          DIGEST_MODE: ${{ github.event.inputs.digest_mode }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+
+            async function main() {
+              const token = process.env.APIFY_TOKEN;
+              if (!token) {
+                throw new Error("APIFY_TOKEN secret is required.");
+              }
+
+              const rawUrls = (process.env.STATUS_URLS_JSON || "").trim();
+              const statusUrls = rawUrls
+                ? JSON.parse(rawUrls)
+                : ["https://www.githubstatus.com/api/v2/summary.json"];
+
+              if (!Array.isArray(statusUrls) || statusUrls.length === 0) {
+                throw new Error("status_urls_json must be a non-empty JSON array.");
+              }
+
+              const includeResolved = (process.env.INCLUDE_RESOLVED || "true") !== "false";
+              const snapshotStoreKey = (process.env.SNAPSHOT_STORE_KEY || "").trim() || "github-actions-weekly-sla";
+              const digestMode = (process.env.DIGEST_MODE || "always").trim();
+
+              const url = "https://api.apify.com/v2/acts/thienphucnt~status-page-sla-monitor/run-sync-get-dataset-items?memory=256";
+              // Auth via Authorization: Bearer header
+              const res = await fetch(url, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  statusUrls,
+                  computeDiff: true,
+                  includeResolved,
+                  snapshotStoreKey,
+                  maxIncidents: 20,
+                }),
+              });
+
+              if (!res.ok) {
+                throw new Error(`status-page-sla-monitor failed: HTTP ${res.status} ${await res.text()}`);
+              }
+
+              const items = await res.json();
+              const rows = Array.isArray(items) ? items : [];
+
+              const lines = [
+                "## Weekly Vendor Status Page & SLA Digest",
+                "",
+                "| Vendor | Status | Active | Resolved | MTTR (min) | Diff |",
+                "|---|---|---:|---:|---:|---|",
+              ];
+
+              let anyChanged = false;
+              for (const item of rows) {
+                const name = item.pageName || item.sourceUrl || "unknown";
+                const indicator = item.overallIndicator || "unknown";
+                const sla = item.slaMetrics || {};
+                const active = typeof sla.activeIncidents === "number" ? sla.activeIncidents : 0;
+                const resolved = typeof sla.resolvedIncidents === "number" ? sla.resolvedIncidents : 0;
+                const mttr = typeof sla.mttrMinutes === "number" ? String(sla.mttrMinutes) : "n/a";
+                const changed = Boolean(item.diff && item.diff.hasChanges);
+                if (changed) anyChanged = true;
+                lines.push(`| ${name} | ${indicator} | ${active} | ${resolved} | ${mttr} | ${changed ? "changed" : "steady"} |`);
+              }
+
+              const digest = lines.join("\n");
+              console.log(digest);
+
+              if (process.env.GITHUB_STEP_SUMMARY) {
+                fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, digest + "\n");
+              }
+
+              const slackUrl = process.env.SLACK_WEBHOOK_URL;
+              if (slackUrl && (digestMode === "always" || anyChanged)) {
+                const slackRes = await fetch(slackUrl, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ text: digest }),
+                });
+                if (!slackRes.ok) {
+                  throw new Error(`Slack webhook failed: HTTP ${slackRes.status}`);
+                }
+              }
+            }
+
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '
