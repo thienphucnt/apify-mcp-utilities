@@ -718,9 +718,121 @@ function initPlayground() {
   const listBreaking = document.getElementById("list-breaking");
   const listNonBreaking = document.getElementById("list-nonbreaking");
   const prPreviewEl = document.getElementById("pr-comment-preview");
+  const automateBridgeEl = document.getElementById("diff-automate-bridge");
+  const automateSummaryEl = document.getElementById("diff-automate-summary");
+  const automateGhaEl = document.getElementById("diff-automate-gha");
+  const automateScheduleEl = document.getElementById("diff-automate-schedule");
 
   let lastResult = null;
   const alertPreview = initDiffAlertPreview();
+
+  function slugifyKey(raw) {
+    const cleaned = String(raw || "api-spec")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    return cleaned || "api-spec";
+  }
+
+  function extractServerSpecUrl(spec, fallbackUrl) {
+    const servers = Array.isArray(spec && spec.servers) ? spec.servers : [];
+    for (const srv of servers) {
+      const url = srv && typeof srv.url === "string" ? srv.url.trim() : "";
+      if (/^https?:\/\//i.test(url)) {
+        return url.replace(/\/+$/, "") + "/openapi.json";
+      }
+    }
+    return fallbackUrl;
+  }
+
+  function matchPresetForInputs(baseText, currText) {
+    if (typeof OPENAPI_DIFF_PRESETS === "undefined" || !Array.isArray(OPENAPI_DIFF_PRESETS)) {
+      return null;
+    }
+    try {
+      const bObj = JSON.parse(baseText);
+      const cObj = JSON.parse(currText);
+      const bTitle = bObj && bObj.info && bObj.info.title;
+      const cVer = cObj && cObj.info && cObj.info.version;
+      return (
+        OPENAPI_DIFF_PRESETS.find(
+          (p) =>
+            p.baseline &&
+            p.baseline.info &&
+            p.baseline.info.title === bTitle &&
+            p.current &&
+            p.current.info &&
+            p.current.info.version === cVer
+        ) || null
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  function updateAutomateBridge(baseSpec, currSpec, result, baseText, currText) {
+    if (!automateBridgeEl || !automateGhaEl || !automateScheduleEl) return;
+    const matchedPreset = matchPresetForInputs(baseText, currText);
+    const title = (currSpec && currSpec.info && currSpec.info.title) || (baseSpec && baseSpec.info && baseSpec.info.title) || "OpenAPI Spec";
+    const snapshotKey = slugifyKey(title) + "-openapi";
+    const defaultHeadUrl = matchedPreset ? matchedPreset.headSpecUrl : "https://api.example.com/openapi.json";
+    const defaultBaseUrl = matchedPreset ? matchedPreset.baseSpecUrl : "https://api.example.com/v1/openapi.json";
+    const headSpecUrl = extractServerSpecUrl(currSpec, defaultHeadUrl);
+    const baseSpecUrl = extractServerSpecUrl(baseSpec, defaultBaseUrl);
+
+    if (automateSummaryEl) {
+      const statusNote = result.hasBreakingChanges
+        ? `${result.breakingChanges.length} breaking change(s) found in ${title}.`
+        : `No breaking changes in ${title}.`;
+      automateSummaryEl.textContent = `${statusNote} Run this check on every PR with openapi-diff-action@v1 or daily with an Apify Schedule (memory=256).`;
+    }
+
+    automateGhaEl.textContent = [
+      "name: OpenAPI Breaking Change Check",
+      "on:",
+      "  pull_request:",
+      "    paths:",
+      "      - '**/openapi*.json'",
+      "      - '**/openapi*.yaml'",
+      "permissions:",
+      "  contents: read",
+      "  pull-requests: write",
+      "jobs:",
+      "  openapi-diff:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - uses: actions/checkout@v4",
+      "      - uses: thienphucnt/openapi-diff-action@v1",
+      "        with:",
+      "          apify_token: ${{ secrets.APIFY_TOKEN }}",
+      `          spec_url: "${headSpecUrl}"`,
+      `          baseline_url: "${baseSpecUrl}"`,
+      `          snapshot_key: "${snapshotKey}"`,
+      "          fail_on_breaking: 'true'",
+      "          memory: '256'",
+    ].join("\n");
+
+    const schedulePayload = {
+      actorId: "thienphucnt/openapi-docs-diff-mcp",
+      memoryMbytes: 256,
+      cronExpression: "0 9 * * *",
+      input: {
+        mode: "diff",
+        baseSpecUrl,
+        headSpecUrl,
+        snapshotKey,
+        failOnBreaking: true,
+      },
+    };
+    automateScheduleEl.textContent = JSON.stringify(schedulePayload, null, 2);
+    automateBridgeEl.hidden = false;
+  }
+
+  function hideAutomateBridge() {
+    if (automateBridgeEl) {
+      automateBridgeEl.hidden = true;
+    }
+  }
 
   function showError(message) {
     errorEl.textContent = message;
@@ -771,6 +883,7 @@ function initPlayground() {
       if (prPreviewEl) {
         prPreviewEl.textContent = formatPrCommentMarkdown(result);
       }
+      updateAutomateBridge(baseSpec, currSpec, result, baseText, currText);
       alertPreview.update(result);
     } catch (err) {
       lastResult = null;
@@ -779,6 +892,7 @@ function initPlayground() {
       if (prPreviewEl) {
         prPreviewEl.textContent = "Fix spec JSON errors and re-run comparison to generate PR comment Markdown.";
       }
+      hideAutomateBridge();
       alertPreview.update(null);
       showError(err instanceof Error ? err.message : String(err));
     }
@@ -815,6 +929,7 @@ function initPlayground() {
     if (prPreviewEl) {
       prPreviewEl.textContent = "Run a comparison to generate a GitHub PR comment preview.";
     }
+    hideAutomateBridge();
     alertPreview.update(null);
   });
 

@@ -194,6 +194,36 @@
             <pre><code id="pr-comment-preview">Run a comparison to generate a GitHub PR comment preview.</code></pre>
           </div>
         </div>
+
+        <div id="diff-automate-bridge" class="panel" style="margin-top: 1.25rem;" hidden>
+          <div class="diff-list-head">
+            <div>
+              <h3 style="margin: 0;">Automate this check</h3>
+              <p id="diff-automate-summary" class="calc-note" style="margin: 0.25rem 0 0;">Run this check on every PR with <code>openapi-diff-action@v1</code> or daily with an Apify Schedule (<code>memory=256</code>).</p>
+            </div>
+            <span class="badge">256 MB (0.25 CU)</span>
+          </div>
+          <div class="diff-results-grid" style="margin-top: 0.85rem;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>.github/workflows/openapi-diff.yml</span>
+                <button type="button" class="btn-copy" data-copy-target="diff-automate-gha">Copy GitHub Action</button>
+              </div>
+              <pre><code id="diff-automate-gha"></code></pre>
+            </div>
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-schedule-input.json (memory=256)</span>
+                <button type="button" class="btn-copy" data-copy-target="diff-automate-schedule">Copy Schedule JSON</button>
+              </div>
+              <pre><code id="diff-automate-schedule"></code></pre>
+            </div>
+          </div>
+          <div class="hero-actions" style="margin-top: 0.85rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/openapi-docs-diff-mcp?memory=256" target="_blank" rel="noopener noreferrer">Schedule on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="https://github.com/thienphucnt/openapi-diff-action" target="_blank" rel="noopener noreferrer">Use openapi-diff-action@v1</a>
+          </div>
+        </div>
       </div>
     </section>
 

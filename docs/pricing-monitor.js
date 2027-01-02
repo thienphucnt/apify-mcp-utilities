@@ -289,8 +289,93 @@
   const badgeUpdatesEl = document.getElementById("pm-badge-updates");
   const listAlertsEl = document.getElementById("pm-list-alerts");
   const listUpdatesEl = document.getElementById("pm-list-updates");
+  const automateBridgeEl = document.getElementById("pm-automate-bridge");
+  const automateSummaryEl = document.getElementById("pm-automate-summary");
+  const automateGhaEl = document.getElementById("pm-automate-gha");
+  const automateScheduleEl = document.getElementById("pm-automate-schedule");
 
   let lastDiff = null;
+
+  function resolvePricingTarget(diff) {
+    const rawDomain = String((diff && diff.domain) || "example.com").trim();
+    const cleanDomain = rawDomain.replace(/^https?:\/\//i, "").replace(/\/.*$/, "") || "example.com";
+    const meta = PRICING_PRESET_META[activePresetId];
+    const isPresetDomain = meta && (cleanDomain === meta.domain || (PRESETS[activePresetId] && PRESETS[activePresetId].current.domain === cleanDomain));
+    const pricingUrl = isPresetDomain ? meta.pricingUrl : "https://" + cleanDomain + "/pricing";
+    const changelogUrl = isPresetDomain ? meta.changelogUrl : "https://" + cleanDomain + "/changelog";
+    const snapshotKey = cleanDomain.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") + "-pricing";
+    return { domain: cleanDomain, pricingUrl, changelogUrl, snapshotKey };
+  }
+
+  function updateAutomateBridge(diff) {
+    if (!automateBridgeEl || !automateGhaEl || !automateScheduleEl) return;
+    const target = resolvePricingTarget(diff);
+
+    if (automateSummaryEl) {
+      const alertNote = diff.alerts.length > 0
+        ? diff.alerts.length + " pricing/removal alert(s) detected for " + target.domain + "."
+        : "Diff computed for " + target.domain + ".";
+      automateSummaryEl.textContent = alertNote + " Schedule this check daily on Apify (memory=256) or run it from GitHub Actions.";
+    }
+
+    const apiInput = JSON.stringify({
+      targets: [
+        {
+          domain: target.domain,
+          pricingUrl: target.pricingUrl,
+          changelogUrl: target.changelogUrl
+        }
+      ],
+      computeDiff: true,
+      snapshotKey: target.snapshotKey
+    });
+
+    automateGhaEl.textContent = [
+      "name: SaaS Pricing & Changelog Monitor",
+      "on:",
+      "  schedule:",
+      "    - cron: '0 9 * * *'",
+      "  workflow_dispatch: {}",
+      "jobs:",
+      "  monitor-pricing:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - name: Run saas-pricing-changelog-monitor (256 MB)",
+      "        env:",
+      "          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}",
+      "        run: |",
+      "          curl -sS -X POST \\",
+      "            \"https://api.apify.com/v2/acts/thienphucnt~saas-pricing-changelog-monitor/run-sync-get-dataset-items?memory=256\" \\",
+      "            -H \"Authorization: Bearer $APIFY_TOKEN\" \\",
+      "            -H \"Content-Type: application/json\" \\",
+      "            -d '" + apiInput + "' > pricing-diff.json"
+    ].join("\n");
+
+    const schedulePayload = {
+      actorId: "thienphucnt/saas-pricing-changelog-monitor",
+      memoryMbytes: 256,
+      cronExpression: "0 9 * * *",
+      input: {
+        targets: [
+          {
+            domain: target.domain,
+            pricingUrl: target.pricingUrl,
+            changelogUrl: target.changelogUrl
+          }
+        ],
+        computeDiff: true,
+        snapshotKey: target.snapshotKey
+      }
+    };
+    automateScheduleEl.textContent = JSON.stringify(schedulePayload, null, 2);
+    automateBridgeEl.hidden = false;
+  }
+
+  function hideAutomateBridge() {
+    if (automateBridgeEl) {
+      automateBridgeEl.hidden = true;
+    }
+  }
 
   function showError(msg) {
     if (!errorEl) return;
@@ -518,10 +603,12 @@
 
       renderList(listAlertsEl, diff.alerts, "No price increases, removed tiers, or removed features.", true);
       renderList(listUpdatesEl, diff.updates, "No new tiers, price drops, or new changelog entries.", false);
+      updateAutomateBridge(diff);
       if (alertPreview) {
         alertPreview.update(diff);
       }
     } catch (err) {
+      hideAutomateBridge();
       showError(err instanceof Error ? err.message : "Invalid JSON input.");
     }
   }
@@ -651,6 +738,7 @@
     badgeUpdatesEl.textContent = "0";
     renderList(listAlertsEl, [], "Paste baseline and current JSON, then click Compute Semantic Diff.", true);
     renderList(listUpdatesEl, [], "Paste baseline and current JSON, then click Compute Semantic Diff.", false);
+    hideAutomateBridge();
     if (alertPreview) {
       alertPreview.update(null);
     }

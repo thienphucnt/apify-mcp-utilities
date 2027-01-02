@@ -207,6 +207,36 @@
             </ul>
           </div>
         </div>
+
+        <div id="pm-automate-bridge" class="panel" style="margin-top: 1.25rem;" hidden>
+          <div class="diff-list-head">
+            <div>
+              <h3 style="margin: 0;">Automate this check</h3>
+              <p id="pm-automate-summary" class="calc-note" style="margin: 0.25rem 0 0;">Run this check daily on an Apify Schedule (<code>memory=256</code>) or in GitHub Actions.</p>
+            </div>
+            <span class="badge">256 MB (0.25 CU)</span>
+          </div>
+          <div class="diff-results-grid" style="margin-top: 0.85rem;">
+            <div class="code-panel">
+              <div class="code-head">
+                <span>.github/workflows/pricing-monitor.yml</span>
+                <button type="button" class="btn-copy" data-copy-target="pm-automate-gha">Copy GitHub Action</button>
+              </div>
+              <pre><code id="pm-automate-gha"></code></pre>
+            </div>
+            <div class="code-panel">
+              <div class="code-head">
+                <span>apify-schedule-input.json (memory=256)</span>
+                <button type="button" class="btn-copy" data-copy-target="pm-automate-schedule">Copy Schedule JSON</button>
+              </div>
+              <pre><code id="pm-automate-schedule"></code></pre>
+            </div>
+          </div>
+          <div class="hero-actions" style="margin-top: 0.85rem; margin-bottom: 0;">
+            <a class="btn btn-primary" href="https://apify.com/thienphucnt/saas-pricing-changelog-monitor?memory=256" target="_blank" rel="noopener noreferrer">Schedule on Apify (256 MB)</a>
+            <a class="btn btn-secondary" href="./quickstart.html?actor=saas-pricing-changelog-monitor">Open Run Builder</a>
+          </div>
+        </div>
       </div>
     </section>
 
